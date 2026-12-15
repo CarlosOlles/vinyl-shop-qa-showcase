@@ -74,3 +74,29 @@
 **Remaining issues:** none. Note for Task 07: the build output is `frontend/dist/`.
 
 **PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/6
+
+## Review (round 1): APPROVED
+
+**Reviewer verification (Node 24.22.1, npm 12.2.1, run in the task worktree):**
+- `npm --prefix frontend ci`: OK; `npm audit`: 0 vulnerabilities.
+- `npm --prefix frontend test`: 3/3 passed (1 file).
+- `npm --prefix frontend run test:pact`: exit 0 with no tests.
+- `npm --prefix frontend run build`: `tsc --noEmit` + `vite build` OK; `frontend/dist/` contains `index.html`, `record.html`, `cart.html`.
+- `npm --prefix frontend run lint`: ESLint and Prettier check clean.
+- Suite separation, re-checked with a throwaway `src/api/probe.pact.test.ts` (deleted afterwards): `npm test` still ran only the 3 unit tests; `test:pact` ran only the probe (1/1).
+- Mutation check: removing the `!` in `apiUrl`'s guard turns all 3 unit tests red, so the tests do catch a regression. File restored.
+
+**TypeScript pin claim checked against the npm registry:** `typescript-eslint@8.76.0` (current `latest`) and `@typescript-eslint/typescript-estree@8.76.0` declare peer `typescript: >=4.8.4 <6.1.0`, and `typescript` `latest` is 7.0.2. Pinning 6.0.3 is correct; the decision is recorded in the handoff. Other peers/engines are consistent: vitest 5.1.2 accepts vite ^8 and @types/node >=24; vite 8.4.4 and eslint 10.17.0 accept Node 24.
+
+**Acceptance criteria:** all met. Three entry pages with shared modules in `src/shared/`; strict tsconfig with extra safety flags; `src/api/` is the API layer; two Vitest projects with separate scripts; ESLint (`strictTypeChecked`) plus Prettier; `/api` proxy to `localhost:8080`; Node pinned in `.nvmrc` and `engines`; CLAUDE.md Commands updated (Commands section only).
+
+**Scope:** `git diff --name-only main...HEAD` lists only `frontend/**`, `CLAUDE.md` (Commands section only) and the 06 card. Nothing in `app/**`, `gradle/**` or `README.md`.
+
+**Docs:** Config files have headers explaining the choices, with links to D1/D10/D11 and ADR 0003/0004/0005. `pacts/` is ignored by Prettier and ESLint, which matches D11 (`frontend/pacts/`). The handoff is accurate. Leaving README unchanged is fine: it is not an owned path.
+
+**Findings (none blocking):**
+- Nit: one tsconfig with `node` types lets `src/` use Node-only globals without a compile error. This trade-off is documented in the file. A later task could split it into `tsconfig.app.json` and `tsconfig.node.json`, as the Vite template does.
+- FYI: `vitest.config.ts` merges `vite.config.ts`, so the 8080 proxy is also present in test runs. It has no effect because tests do not start a server.
+- FYI for Task 07: build output is `frontend/dist/`.
+
+**Verdict:** APPROVED.
