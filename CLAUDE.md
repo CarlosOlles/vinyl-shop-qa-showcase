@@ -18,7 +18,7 @@ Portfolio project: a small online record shop (Spring Boot + PostgreSQL + vanill
 - **Decisions go in `docs/adr/`** and code comments link to them.
 - **No secrets in Git**, ever: env vars locally (`.env`, ignored) and GitHub Secrets in CI.
 - **Check library usage against official docs** before writing it; versions live in `gradle/libs.versions.toml` and `package.json`.
-- The quality bar is in `CONSTRAINTS.md` (created in Task 13).
+- **Quality bar:** read [`CONSTRAINTS.md`](CONSTRAINTS.md) before writing code or tests. Do not weaken it to make a change pass; only the owner changes it.
 
 ## Commands
 Filled in as the build exists: each task that adds a build, test or run command adds it here (Tasks 02, 06, 09 and later).
