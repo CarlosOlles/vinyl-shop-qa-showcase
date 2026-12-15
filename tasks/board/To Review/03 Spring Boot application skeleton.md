@@ -56,4 +56,6 @@
 
 **Documentation.** New `app/README.md`: layout, profiles, environment variables, endpoints, how to run, and JVM memory settings for Render's free plan (512 MB, less than one CPU): `-XX:MaxRAMPercentage=75`, `-XX:+UseSerialGC`, `-XX:MaxMetaspaceSize=128m`, `-Xss512k`, optional `-XX:TieredStopAtLevel=1`, to be applied in Task 08 through `JAVA_TOOL_OPTIONS`. `CLAUDE.md` Commands: `:app:test` and `:app:bootRun` with the `local` profile. Root README not touched (not owned); it could link `app/README.md` later.
 
+**PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/7
+
 **Remaining issues.** Manual startup check waits for Task 04. Task 05 should add the real-database context test (health including the `db` component).
