@@ -1,3 +1,17 @@
+## Review (round 2, 2026-12-15): APPROVED
+
+**Round 1 findings resolved (commit 3ada291, wording only, no threshold changed).**
+1. "Frontend lint and format" now says `npm run lint` enforces ESLint errors and Prettier only, and that "0 warnings" is checked in review until Task 10 adds `--max-warnings 0`. This is accurate: in round 1 a warning was confirmed to exit 0.
+2. "Test suites" now separates "100% pass" (the listed commands) from "0 skipped" (review under F1 until Task 34 makes the PR pipeline fail on a skipped count above 0). This is consistent with F1.
+
+**Still true from round 1.** The owner's answers (Q1 a+b, Q2 80/70/80, Q3 block everywhere, Q4 15 min) match the document, the links resolve and `CLAUDE.md` points to `CONSTRAINTS.md`. The PR changes only owned paths.
+
+**Checks run (round 2).** `npm --prefix frontend run lint`: exit 0. `npm --prefix frontend test`: 3/3 passed. `npm --prefix frontend run typecheck`: exit 0. Gradle was not run because no Java, Gradle or app file changed.
+
+**Follow-ups for the orchestrator.** Card 10: add `--max-warnings 0` to the frontend `lint` script. Card 34: report the skipped-test count per layer and fail when it is above 0. Card 33: add `@vitest/coverage-v8` with an 80% lines threshold. Card 34: add the dependency-vulnerability step.
+
+---
+
 ## Review (round 1, 2026-12-15): CHANGES_REQUESTED
 
 **Scope.** PR #15 (`chore/13-constraints`): `CONSTRAINTS.md` (new), `CLAUDE.md` (one Rules line), this card. No files outside the owned paths; nothing under `app/**`, `gradle/**` or `tasks/orchestration/**`.
