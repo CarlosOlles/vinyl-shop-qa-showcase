@@ -56,3 +56,24 @@
 **PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/16 (first commit holds only the card move because staging aborted on a stale path; squash merge makes it irrelevant).
 
 **Remaining issues:** none. Note for Task 10: CI must run `:app:test` on a runner with Docker (GitHub-hosted Ubuntu has it).
+
+## Review (round 1): APPROVED
+
+**Reviewer verdict:** APPROVED, no blocking findings.
+
+**Scope check:** PR #16 changes only owned paths (`app/src/test/**`, `app/build.gradle.kts`, `gradle/libs.versions.toml`, `CLAUDE.md` Commands, this card). `origin/main` (7f31e90, Task 13) merged into the branch without conflicts; CLAUDE.md keeps both sides.
+
+**Acceptance criteria:**
+- `@ServiceConnection` on a `PostgreSQLContainer` bean in a `@TestConfiguration` (`support/PostgresTestcontainer`), the mechanism the Spring Boot reference recommends for sharing one container per cached context; image `postgres:18.7-alpine` matches `docker-compose.yml`, and `PostgresImageInSyncTest` guards the drift. Met.
+- Health `UP` asserted on `components.db` (not just the overall status), Flyway `V1__baseline.sql` success, `unaccent` installed and callable. Met.
+- Javadoc headers on all new test classes give layer, risk, why this layer, real vs mocked, and link ADR 0001. Config comments in `build.gradle.kts` and `libs.versions.toml` (CONSTRAINTS F8). Met.
+
+**Verification (run by the reviewer, Docker engine 29.10.2, JDK 25.0.5):**
+- `./gradlew build --rerun-tasks`: passed; `:app:test` 11/11 (ApplicationConfigTest 2, ApplicationIntegrationTest 4, ApplicationSmokeTest 4, PostgresImageInSyncTest 1).
+- Mutation: replaced `CREATE EXTENSION IF NOT EXISTS unaccent;` with `SELECT 1;` in V1 -> `unaccentExtensionIsInstalledAndWorks` failed (1 of 4), file restored. Complements the worker's broken-migration and image-drift checks.
+
+**Findings:**
+- Nit: `runsOnThePinnedPostgresVersion` uses `startsWith("18.7")`, which would also accept a hypothetical `18.70`; harmless while the tag is pinned.
+- FYI: Task 10 must run `:app:test` on a runner with Docker (already noted in the handoff).
+
+**Documentation:** CLAUDE.md Commands accurately describes the Docker requirement, reuse via `@Import(PostgresTestcontainer.class)` and the single-class run. The rationale for leaving `app/README.md` unchanged holds (it already says Testcontainers replaces the datasource in the `test` profile).
