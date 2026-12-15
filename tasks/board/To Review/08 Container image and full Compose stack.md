@@ -56,3 +56,5 @@
 **Documentation:** app/README (new "Container image" section; JVM memory section now marked applied with the measured heap/RSS; env table gains `APP_PORT`, `JAR_SOURCE`, `JAVA_TOOL_OPTIONS`; Endpoints table lists `/`, `/record.html`, `/cart.html` per the Task 07 review); README "Running it locally"; CLAUDE.md Commands.
 
 **Remaining issues:** none. Note for reviewers: verifying with the default project name and `down -v` would delete the owner's existing `vinyl-shop_postgres-data` volume; use `-p <other-name>`.
+
+**PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/19
