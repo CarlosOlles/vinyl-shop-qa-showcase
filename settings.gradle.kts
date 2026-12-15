@@ -1,5 +1,6 @@
 // Single Gradle build for every JVM module of the shop (decision D2: Gradle with
-// the Kotlin DSL and the ./gradlew wrapper). The frontend joins it in Task 07.
+// the Kotlin DSL and the ./gradlew wrapper). The frontend is built by :app
+// (Task 07), which runs its npm scripts and packages the output.
 
 pluginManagement {
     repositories {
@@ -24,6 +25,24 @@ dependencyResolutionManagement {
     repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
     repositories {
         mavenCentral()
+        // Node.js downloads for the frontend build (Task 07). The node-gradle plugin
+        // normally adds this repository itself, which FAIL_ON_PROJECT_REPOS forbids,
+        // so it is declared here instead and app/build.gradle.kts sets
+        // distBaseUrl = null. The content filter keeps every other dependency off it.
+        // https://github.com/node-gradle/gradle-node-plugin/blob/main/docs/faq.md
+        ivy {
+            name = "Node.js"
+            setUrl("https://nodejs.org/dist/")
+            patternLayout {
+                artifact("v[revision]/[artifact](-v[revision]-[classifier]).[ext]")
+            }
+            metadataSources {
+                artifact()
+            }
+            content {
+                includeModule("org.nodejs", "node")
+            }
+        }
     }
 }
 
