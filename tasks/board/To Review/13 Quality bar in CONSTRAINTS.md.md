@@ -97,6 +97,17 @@ After the answers, the worker updates `CONSTRAINTS.md`, removes the "proposal" n
 
 The same answer approves the document (the card's verification item).
 
+## Handoff (round 2)
+
+**Findings addressed.** Wording only in `CONSTRAINTS.md`; no threshold changed.
+1. "Frontend lint and format": `npm run lint` is now said to enforce errors and Prettier only (ESLint exits 0 on warnings); "0 warnings" is review-only until Task 10 adds `--max-warnings 0`, marked "planned, Task 10".
+2. "Test suites": the listed commands enforce "100% pass"; "0 skipped" is review (F1) until the PR pipeline reports and fails on skipped counts, marked "planned, Task 34", consistent with F1.
+Nit (duplicated date) left as is, as the reviewer allowed: "Last reviewed" is the field later reviews update.
+
+**Tests.** Docs only; nothing run. Diff touches `CONSTRAINTS.md` and this card only.
+
+**Follow-up for the orchestrator (added).** Card 10 (or whichever task next owns `frontend/package.json`) should add `--max-warnings 0` to the `lint` script; card 34 should report the skipped-test count per layer and fail when it is above 0.
+
 ## Handoff (round 1, final)
 
 **Finalisation after the owner's answers.** Removed the "proposal" note and "(proposed)" label; added "every numbered check blocks" (Q3) to "How this file is used"; moved frontend unit coverage (≥ 80% lines in `frontend/src`, Vitest `coverage.thresholds` with `@vitest/coverage-v8`, wired in Task 33, PR in Task 34) and dependency vulnerabilities (0 high or critical, scanner chosen in Task 34) into "Enforced with numbers"; "Measured, not yet enforced" is now empty. All acceptance criteria and the verification item are met.
