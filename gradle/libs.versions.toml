@@ -70,6 +70,13 @@ node-gradle = "7.1.0"
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
 allure-bom = { module = "io.qameta.allure:allure-bom", version.ref = "allure" }
 
+# --- App (versions managed by the Spring Boot BOM: no version on purpose) ---
+spring-boot-starter-webmvc = { module = "org.springframework.boot:spring-boot-starter-webmvc" }
+spring-boot-starter-actuator = { module = "org.springframework.boot:spring-boot-starter-actuator" }
+spring-boot-starter-data-jpa = { module = "org.springframework.boot:spring-boot-starter-data-jpa" }
+spring-boot-starter-webmvc-test = { module = "org.springframework.boot:spring-boot-starter-webmvc-test" }
+postgresql = { module = "org.postgresql:postgresql" }
+
 # --- App (versions not managed by Spring Boot) ---
 springdoc-openapi-webmvc-ui = { module = "org.springdoc:springdoc-openapi-starter-webmvc-ui", version.ref = "springdoc" }
 pact-provider-junit5 = { module = "au.com.dius.pact.provider:junit5", version.ref = "pact-jvm" }
