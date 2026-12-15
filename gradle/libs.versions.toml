@@ -1,0 +1,95 @@
+# Version catalog: the single place for every JVM dependency and Gradle plugin
+# version (decision D2). Modules refer to aliases (libs.xxx), never to versions.
+# Frontend (npm) versions live in frontend/package.json instead.
+#
+# Every version below was checked on 2026-12-15 against the official docs and
+# release metadata for Java 25 (D7) and Spring Boot 4.2; the findings are in the
+# Task 02 pull request. Versions for later tasks are pinned now so the whole
+# Phase 1 toolchain is known to fit together before any of it is used.
+#
+# Libraries whose version Spring Boot already manages (Spring, Flyway,
+# Testcontainers, PostgreSQL driver, JUnit in :app, Jackson, AssertJ, Mockito...)
+# are declared WITHOUT a version when the tasks that need them add them: the
+# Spring Boot BOM is the source of truth for those, so they always match the
+# Boot version below. https://docs.spring.io/spring-boot/gradle-plugin/managing-dependencies.html
+
+[versions]
+# Java LTS used by every module's toolchain (D7, ADR 0006).
+java = "25"
+
+# Spring Boot 4.2 supports Java 17 to 27 and Gradle 8.14+ / 9.x.
+# It manages Spring Framework 7.1, Flyway 12.11, Testcontainers 2.0.5,
+# JUnit 6.1.3, AssertJ 3.27.7 and the PostgreSQL driver 42.7.
+spring-boot = "4.2.0"
+# Same version the Spring Boot 4.2 plugin itself depends on.
+spring-dependency-management = "1.1.7"
+
+# springdoc 3.x is the line for Spring Boot 4; 3.3.0 is built on Boot 4.2.0.
+# It emits OpenAPI 3.1 by default, but openapi-diff only understands 3.0, so the
+# app must set springdoc.api-docs.version=openapi_3_0 (Task 23).
+springdoc = "3.3.0"
+
+# Used by :api-tests, which does not import the Spring Boot BOM.
+# Kept equal to the versions Spring Boot 4.2 manages so both modules agree.
+junit = "6.1.3"
+assertj = "3.27.7"
+
+# REST Assured 7 sends requests with the JDK HttpClient and no longer bundles
+# Groovy; JSON path support is the separate json-path-gpath module.
+rest-assured = "7.0.0"
+# Atlassian's validator moved from swagger-request-validator-* to
+# openapi-request-validator-* in 3.0.0 (needs Java 21+). It validates OpenAPI 3.0.
+openapi-request-validator = "3.0.0"
+# Detects breaking changes between the committed OpenAPI baseline and the
+# generated spec. Supports OpenAPI 3.0 only (3.1 support is still open upstream).
+openapi-diff = "2.1.7"
+
+# Pact JVM 4.7.x supports JDK 17+ (tested up to 27); the spring7 module is the
+# provider integration for Spring 7 / Spring Boot 4.
+pact-jvm = "4.7.7"
+
+# Mutation testing (D2: Gradle plugin instead of the Maven one).
+# gradle-pitest-plugin 1.19.0 is the first stable release for Gradle 9.
+gradle-pitest-plugin = "1.19.0"
+pitest = "1.31.0"
+pitest-junit5-plugin = "1.2.3"
+
+# JaCoCo officially supports Java 25 since 0.8.14; 0.8.16 also covers 26 and 27.
+jacoco = "0.8.16"
+
+# Allure Java 3.x (JUnit Platform adapter, built on JUnit 6.1) and the Gradle
+# plugin that collects the results and builds the report.
+allure = "3.2.0"
+allure-gradle = "4.3.1"
+
+# Runs the frontend's npm build from Gradle (Task 07).
+node-gradle = "7.1.0"
+
+[libraries]
+# --- BOMs ---
+junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
+allure-bom = { module = "io.qameta.allure:allure-bom", version.ref = "allure" }
+
+# --- App (versions not managed by Spring Boot) ---
+springdoc-openapi-webmvc-ui = { module = "org.springdoc:springdoc-openapi-starter-webmvc-ui", version.ref = "springdoc" }
+pact-provider-junit5 = { module = "au.com.dius.pact.provider:junit5", version.ref = "pact-jvm" }
+pact-provider-spring7 = { module = "au.com.dius.pact.provider:spring7", version.ref = "pact-jvm" }
+openapi-diff-core = { module = "org.openapitools.openapidiff:openapi-diff-core", version.ref = "openapi-diff" }
+
+# --- API tests ---
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+assertj-core = { module = "org.assertj:assertj-core", version.ref = "assertj" }
+rest-assured = { module = "io.rest-assured:rest-assured", version.ref = "rest-assured" }
+rest-assured-json-path = { module = "io.rest-assured:json-path-gpath", version.ref = "rest-assured" }
+openapi-request-validator-restassured = { module = "com.atlassian.oai:openapi-request-validator-restassured", version.ref = "openapi-request-validator" }
+
+# --- Reporting ---
+allure-junit-platform = { module = "io.qameta.allure:allure-junit-platform" }
+
+[plugins]
+spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
+spring-dependency-management = { id = "io.spring.dependency-management", version.ref = "spring-dependency-management" }
+pitest = { id = "info.solidsoft.pitest", version.ref = "gradle-pitest-plugin" }
+allure = { id = "io.qameta.allure", version.ref = "allure-gradle" }
+node = { id = "com.github.node-gradle.node", version.ref = "node-gradle" }

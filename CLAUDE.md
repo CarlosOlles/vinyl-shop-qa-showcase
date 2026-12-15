@@ -22,3 +22,9 @@ Portfolio project: a small online record shop (Spring Boot + PostgreSQL + vanill
 
 ## Commands
 Filled in as the build exists: each task that adds a build, test or run command adds it here (Tasks 02, 06, 09 and later).
+
+Gradle needs a JDK 17+ on the machine to start (`JAVA_HOME` or `PATH`); it compiles and tests with the Java 25 toolchain and downloads it if no JDK 25 is installed. On Windows, use `gradlew.bat` (or `.\gradlew` in PowerShell).
+- `./gradlew build`: compile, test and assemble every module.
+- `./gradlew projects`: list the modules (`:app`, `:api-tests`).
+- `./gradlew :app:build` / `./gradlew :api-tests:build`: build one module.
+- `./gradlew javaToolchains`: show which JDK the Java 25 toolchain resolved to.
