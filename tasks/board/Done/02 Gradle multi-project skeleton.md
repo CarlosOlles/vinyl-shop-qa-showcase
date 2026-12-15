@@ -81,3 +81,25 @@
 **Remaining issues.** None blocking. The residual risks for Tasks 23, 29, 33 and 36 are listed above. This machine has no JDK installed, so the owner needs JDK 17+ (25 recommended) locally to run `./gradlew`.
 
 **PR.** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/4
+
+---
+
+## Review (round 1, 2026-12-15): APPROVED
+
+**Scope reviewed.** `settings.gradle.kts`, `build.gradle.kts`, `app/build.gradle.kts`, `api-tests/build.gradle.kts`, `gradle/libs.versions.toml`, `gradle/wrapper/*`, `gradlew`, `gradlew.bat`, the `CLAUDE.md` Commands section, this card and the PR #4 description. `git diff --name-only main...HEAD` lists only owned paths.
+
+**Verification run by the reviewer** (portable Eclipse Temurin 25.0.5.1+2 from the session scratchpad, `JAVA_HOME` set for these commands only):
+- `./gradlew build --warning-mode all`: BUILD SUCCESSFUL, no deprecation warnings (all test tasks NO-SOURCE, as expected for an empty skeleton).
+- `./gradlew projects`: lists `:api-tests` and `:app`.
+- `./gradlew javaToolchains`: Temurin JDK 25 detected, auto-download enabled.
+- Wrapper jar SHA-256 `621008af…cdaf8` equals the official `https://services.gradle.org/distributions/gradle-9.9.4-wrapper.jar.sha256`; `distributionSha256Sum` equals the official `gradle-9.9.4-bin.zip.sha256`. `gradlew` is committed with mode 100755, `gradlew.bat` with CRLF.
+- All five plugins in the catalog resolved during the build. The library coordinates and versions in the catalog (springdoc 3.3.0, pact `junit5`/`spring7` 4.7.7, openapi-diff-core 2.1.7, rest-assured and json-path-gpath 7.0.0, openapi-request-validator-restassured 3.0.0, junit-bom 6.1.3, allure-bom 3.2.0, assertj 3.27.7, pitest 1.31.0, pitest-junit5-plugin 1.2.3, jacoco 0.8.16) all exist on Maven Central.
+
+**Acceptance criteria.** All met. The Java 25 compatibility findings are recorded in the PR description and the handoff; the OpenAPI 3.1 vs 3.0 gap is correctly treated as a configuration choice for Task 23 (`springdoc.api-docs.version=openapi_3_0`), not a D7 conflict. Build files explain the non-obvious settings (`apply false`, `FAIL_ON_PROJECT_REPOS`, foojay version outside the catalog, per-module toolchain).
+
+**Documentation.** `CLAUDE.md` Commands lists the build commands and the JDK 17+ prerequisite accurately. Leaving README and `docs/` unchanged is justified (outside owned paths).
+
+**Non-blocking notes.**
+- The toolchain comments link to ADR 0006, which does not exist yet; Task 12 creates it (plan D7). Task 12 should keep that number.
+- `junit-jupiter`, `junit-platform-launcher` and `allure-junit-platform` have no version and rely on a BOM; Task 09 must import `platform(libs.junit.bom)` and `platform(libs.allure.bom)` in `:api-tests`, which does not get the Spring Boot BOM.
+- Residual risks for Tasks 23, 29, 33 and 36 (listed in the handoff) carry forward.
