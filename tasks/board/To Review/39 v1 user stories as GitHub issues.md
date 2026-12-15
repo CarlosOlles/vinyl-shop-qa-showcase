@@ -593,3 +593,5 @@ Feature: Cart
 **Documentation:** README updated. `docs/ai-assisted-development.md` unchanged: the workflow did not change.
 
 **Remaining issues:** `docs/api-conventions.md` (Task 15) must record default 20 / maximum 100 / capped, which issue #8 states as the owner's decision.
+
+**PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/13 (branch `chore/39-user-story-issues`, rebased on `27caa34`).
