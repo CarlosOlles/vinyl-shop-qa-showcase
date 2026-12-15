@@ -38,6 +38,8 @@ Local database and app (needs a running Docker engine):
 - `docker compose up -d --wait postgres`: start PostgreSQL 18 and wait until healthy. `docker compose down` stops it; `down -v` also wipes the data.
 - `java -jar app/build/libs/app.jar` (with `DB_USERNAME`/`DB_PASSWORD` from `.env` and `SPRING_PROFILES_ACTIVE=local`): run the packaged jar; the shop is at `http://localhost:8080/`.
 - `./gradlew :app:bootRun`: run the app with the `local` profile and the `.env` credentials against the Compose database; Flyway applies `app/src/main/resources/db/migration` on startup. Profiles, environment variables and endpoints (`/actuator/health`, `/v3/api-docs`, `/swagger-ui.html`) are in [`app/README.md`](app/README.md).
+- `docker compose up --build -d --wait`: build the app image (root `Dockerfile`) and start PostgreSQL plus the app on port 8080; returns once both are healthy. Needs only Docker.
+- `docker build --build-arg JAR_SOURCE=prebuilt -t vinyl-shop-app .`: package the jar from `./gradlew :app:bootJar` instead of compiling inside the image (what CI does).
 
 Frontend (`frontend/`, Node 24 pinned to an exact version in `frontend/.nvmrc` (read by Gradle, nvm and CI) and to the major in `engines`; run `npm --prefix frontend ci` once first):
 - `npm --prefix frontend run dev`: Vite dev server; proxies `/api` to the app on `localhost:8080`.

@@ -20,7 +20,16 @@ docker compose up -d --wait postgres # PostgreSQL 18, same major version as prod
 ./gradlew :app:bootRun               # applies the Flyway migrations and starts on port 8080
 ```
 
-`http://localhost:8080/actuator/health` then reports `UP`. Details are in [`app/README.md`](app/README.md).
+`http://localhost:8080/actuator/health` then reports `UP` and `http://localhost:8080/` serves the shop.
+
+Or run the whole stack in containers, with only a Docker engine and no JDK:
+
+```sh
+cp .env.example .env                 # once
+docker compose up --build -d --wait  # builds the app image and starts PostgreSQL plus the app on port 8080
+```
+
+That image (root [`Dockerfile`](Dockerfile)) is the same one CI and the deployment run. Details are in [`app/README.md`](app/README.md).
 
 ## How changes land
 
