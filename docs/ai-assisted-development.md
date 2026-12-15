@@ -26,7 +26,7 @@ The owner (a human) writes the plan, takes every product and architecture decisi
 
 A **skill** is a packaged set of instructions that Claude Code loads when a piece of work matches it: a process, a checklist and the mistakes to avoid. Skills make the agent's behaviour repeatable: the same kind of task is done the same way every time, and the rules can be improved like any other file.
 
-The skills and agent definitions are maintained privately, outside this repository; overviews of the custom pieces are in [`tooling/`](tooling/). Each agent chooses the skills a task needs and records them in the task card, so every card shows which skills were used for it.
+The skills and agent definitions are maintained privately, outside this repository; overviews of the custom pieces are in [`tooling/`](tooling/). Each agent chooses the skills a task needs and records them in the task card, so every card shows which skills were used for it. The one exception is the reviewer, which always starts with `code-review-and-quality` loaded: every review needs that checklist, so it is not left to a choice made per task. It can still add other skills (security, testing) when a task calls for them.
 
 | Stage | Skill | Why it is used here |
 |---|---|---|
@@ -44,7 +44,7 @@ The skills and agent definitions are maintained privately, outside this reposito
 | Delivery | `git-workflow-and-versioning` | Branches, conventional commits, releases and changelog. |
 | Delivery | `shipping-and-launch` | Deployment to Render + Neon and the final publication. |
 | Documentation | `documentation-and-adrs` | Test strategy, ADRs and the triage guide. |
-| Review | `code-review-and-quality` | The reviewer's checklist: correctness, tests, architecture, security, documentation. |
+| Review | `code-review-and-quality` | The reviewer's checklist: correctness, tests, architecture, security, documentation. Always loaded into the reviewer agent at startup. |
 | QA skills (Phase 3) | `skill-creator` | Creates and evaluates the project's own QA skills in `.claude/skills/`. |
 | Orchestration | `backlog-orchestrator` | Runs the board with several agents (section 3). |
 
