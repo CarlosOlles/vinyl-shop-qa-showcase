@@ -54,3 +54,5 @@
 **Documentation changes:** this task is documentation. Not touched (not owned): `README.md` and `CLAUDE.md` could link to `docs/test-strategy.md` and `docs/adr/`; suggested for the orchestrator or a later task (e.g. the final README task).
 
 **Remaining issues:** Mutation testing section is a placeholder until Task 33 (by design).
+
+**PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/3 (branch `docs/12-test-strategy-adrs`, 3 commits, squash on merge). Note: the first commit only contains the card rename because a pathspec error aborted the first `git add`; the second commit carries the content.
