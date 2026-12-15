@@ -1,5 +1,7 @@
-// The Spring Boot service: REST API, OpenAPI docs and Actuator health. Task 07
-// adds the static frontend.
+// The Spring Boot service: REST API, OpenAPI docs, Actuator health and the static
+// frontend built from ../frontend (one deployable, ADR 0003).
+
+import com.github.gradle.node.npm.task.NpmTask
 
 plugins {
     java
@@ -8,6 +10,10 @@ plugins {
     // Imports the Spring Boot BOM, so the Boot-managed libraries below need no version.
     // https://docs.spring.io/spring-boot/gradle-plugin/managing-dependencies.html
     alias(libs.plugins.spring.dependency.management)
+    // Runs the frontend's npm scripts from Gradle, so one `./gradlew build` (or
+    // `:app:bootJar`) produces the jar with the frontend inside (Task 07).
+    // https://github.com/node-gradle/gradle-node-plugin/blob/main/docs/usage.md
+    alias(libs.plugins.node)
 }
 
 java {
@@ -48,6 +54,90 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+}
+
+// --- Frontend (Task 07, ADR 0003) -----------------------------------------------
+// Gradle installs the frontend's dependencies, runs its unit tests and builds it
+// with Vite; the output goes into the jar's static/ resources at build time. The
+// generated files live only under build/ and frontend/dist/, never in src/.
+
+val frontendDir = rootProject.layout.projectDirectory.dir("frontend")
+
+node {
+    // Download the exact Node version pinned in frontend/.nvmrc, the same file nvm
+    // and actions/setup-node read, so Gradle, developers and CI never disagree and
+    // building the jar needs only a JDK. The plugin needs an exact version
+    // (x.y.z), which is why .nvmrc holds one instead of just the major.
+    download = true
+    version = providers.fileContents(frontendDir.file(".nvmrc")).asText.map { it.trim() }
+    // The Node.js download repository is declared in settings.gradle.kts, because
+    // the build forbids repositories added by a project or plugin.
+    distBaseUrl = null
+    // `npm ci` installs exactly what package-lock.json says and fails if the lock
+    // file and package.json disagree, instead of silently updating the lock file.
+    npmInstallCommand = "ci"
+    nodeProjectDir = frontendDir.asFile
+    // One shared Node download for the whole build, in the git-ignored root .gradle/.
+    workDir = rootProject.layout.projectDirectory.dir(".gradle/nodejs").asFile
+    npmWorkDir = rootProject.layout.projectDirectory.dir(".gradle/npm").asFile
+}
+
+// Everything the frontend's tests and build read: sources, pages and config files.
+// Generated or installed folders are left out so they do not make the tasks rerun.
+val frontendSources = fileTree(frontendDir) {
+    exclude("node_modules/", "dist/", "coverage/", ".vite/", "pacts/")
+}
+
+// Frontend unit tests (`npm test`: the Vitest `unit` project). The Pact consumer
+// suite is not run here: it belongs to the contract tests (Tasks 28 and 29).
+// The JUnit XML report is the task's output, so Gradle skips the run when nothing
+// in the frontend changed, and CI can publish it with the backend results.
+val frontendTest = tasks.register<NpmTask>("frontendTest") {
+    group = "verification"
+    description = "Runs the frontend unit tests (npm test)."
+    dependsOn(tasks.npmInstall)
+    val report = layout.buildDirectory.file("test-results/frontendTest/vitest-junit.xml")
+    npmCommand = listOf("test")
+    args = report.map {
+        listOf("--", "--reporter=default", "--reporter=junit", "--outputFile.junit=${it.asFile.absolutePath}")
+    }
+    inputs.files(frontendSources).withPathSensitivity(PathSensitivity.RELATIVE)
+    outputs.file(report)
+}
+
+// Type-checks and builds the three pages into frontend/dist (`npm run build`).
+val frontendBuild = tasks.register<NpmTask>("frontendBuild") {
+    group = "build"
+    description = "Builds the frontend with Vite (npm run build)."
+    dependsOn(tasks.npmInstall)
+    // In `./gradlew build` the tests run first, so a failing test is reported
+    // before the slower build; `bootJar` alone does not run them, like the Java tests.
+    mustRunAfter(frontendTest)
+    npmCommand = listOf("run", "build")
+    inputs.files(frontendSources).withPathSensitivity(PathSensitivity.RELATIVE)
+    outputs.dir(frontendDir.dir("dist"))
+}
+
+tasks.check {
+    dependsOn(frontendTest)
+}
+
+// Spring Boot serves classpath:/static/ as plain files: `/` is index.html (the
+// welcome page), `/record.html` and `/cart.html` are themselves. No SPA fallback
+// is needed because every screen is a real HTML file (D10, ADR 0005).
+tasks.processResources {
+    from(frontendBuild) {
+        into("static")
+    }
+}
+
+// Only the executable Boot jar is built. The extra "-plain" jar is not runnable
+// and no module depends on :app, so dropping it leaves exactly one file in
+// build/libs/ and `java -jar app/build/libs/*.jar` (and the image in Task 08)
+// cannot pick the wrong one.
+// https://docs.spring.io/spring-boot/gradle-plugin/packaging.html#packaging-executable.and-plain-archives
+tasks.jar {
+    enabled = false
 }
 
 // `./gradlew :app:bootRun` is only for a developer machine, so it runs with the

@@ -24,19 +24,22 @@ Portfolio project: a small online record shop (Spring Boot + PostgreSQL + vanill
 Filled in as the build exists: each task that adds a build, test or run command adds it here (Tasks 02, 06, 09 and later).
 
 Gradle needs a JDK 17+ on the machine to start (`JAVA_HOME` or `PATH`); it compiles and tests with the Java 25 toolchain and downloads it if no JDK 25 is installed. On Windows, use `gradlew.bat` (or `.\gradlew` in PowerShell).
-- `./gradlew build`: compile, test and assemble every module.
+- `./gradlew build`: compile, test and assemble every module, including the frontend (`npm ci`, `npm test`, `npm run build` through the node-gradle plugin, which downloads the Node version in `frontend/.nvmrc` into `.gradle/nodejs`; no Node install needed).
 - `./gradlew projects`: list the modules (`:app`, `:api-tests`).
 - `./gradlew :app:build` / `./gradlew :api-tests:build`: build one module.
 - `./gradlew javaToolchains`: show which JDK the Java 25 toolchain resolved to.
 - `./gradlew :app:test`: run the app's tests. Needs a running Docker engine: the integration tests start PostgreSQL (same image as Compose) with Testcontainers; no `.env` or `DB_*` variables needed. New database-backed tests reuse it with `@Import(PostgresTestcontainer.class)` (`app/src/test/java/.../support/`).
 - `./gradlew :app:test --tests '*ApplicationIntegrationTest'`: run one test class.
+- `./gradlew :app:bootJar`: build the single deployable `app/build/libs/app.jar` with the frontend in its `static/` (ADR 0003); `:app:frontendTest` / `:app:frontendBuild` run the frontend unit tests / Vite build alone (also part of `check` / `processResources`).
+- Configuration cache (`--configuration-cache`) is not supported yet: node-gradle 7.1.0's `nodeSetup` task cannot be serialized on Gradle 9.
 
 Local database and app (needs a running Docker engine):
 - `cp .env.example .env`: once per clone; Compose and `bootRun` both read `.env` (git-ignored, throwaway local values only, ADR 0007). CI creates it the same way.
 - `docker compose up -d --wait postgres`: start PostgreSQL 18 and wait until healthy. `docker compose down` stops it; `down -v` also wipes the data.
+- `java -jar app/build/libs/app.jar` (with `DB_USERNAME`/`DB_PASSWORD` from `.env` and `SPRING_PROFILES_ACTIVE=local`): run the packaged jar; the shop is at `http://localhost:8080/`.
 - `./gradlew :app:bootRun`: run the app with the `local` profile and the `.env` credentials against the Compose database; Flyway applies `app/src/main/resources/db/migration` on startup. Profiles, environment variables and endpoints (`/actuator/health`, `/v3/api-docs`, `/swagger-ui.html`) are in [`app/README.md`](app/README.md).
 
-Frontend (`frontend/`, Node 24 pinned in `frontend/.nvmrc` and `engines`; run `npm --prefix frontend ci` once first):
+Frontend (`frontend/`, Node 24 pinned to an exact version in `frontend/.nvmrc` (read by Gradle, nvm and CI) and to the major in `engines`; run `npm --prefix frontend ci` once first):
 - `npm --prefix frontend run dev`: Vite dev server; proxies `/api` to the app on `localhost:8080`.
 - `npm --prefix frontend run build`: type-check and build the three pages into `frontend/dist/`.
 - `npm --prefix frontend test`: unit tests (Vitest), excluding `*.pact.test.ts`.

@@ -27,3 +27,7 @@ The frontend and the API remain separate modules with separate tests, and they a
 - E2E tests run against a single application started by Docker Compose or Testcontainers.
 - The frontend build is part of the Gradle build, so a frontend failure fails the application build; the Node toolchain is required to build the image.
 - Frontend and backend release together. Independent release cadence is not needed here; the contract tests keep the boundary honest anyway.
+
+## Implementation note (Task 07)
+
+The Vite output is copied into the jar's `static/` classpath folder by `processResources` at build time (`app/build/resources/main/static/`), not into `app/src/main/resources/static/`: generated files are never written to, or committed under, `src/`. Gradle downloads the exact Node version in `frontend/.nvmrc` through the node-gradle plugin, so building the jar needs only a JDK. See `app/build.gradle.kts`.
