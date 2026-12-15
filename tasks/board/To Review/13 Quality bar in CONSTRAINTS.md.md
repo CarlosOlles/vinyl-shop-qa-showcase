@@ -72,6 +72,8 @@ The same answer approves the document (the card's verification item).
 
 **Finalisation after the owner's answers.** Removed the "proposal" note and "(proposed)" label; added "every numbered check blocks" (Q3) to "How this file is used"; moved frontend unit coverage (≥ 80% lines in `frontend/src`, Vitest `coverage.thresholds` with `@vitest/coverage-v8`, wired in Task 33, PR in Task 34) and dependency vulnerabilities (0 high or critical, scanner chosen in Task 34) into "Enforced with numbers"; "Measured, not yet enforced" is now empty. All acceptance criteria and the verification item are met.
 
+**PR.** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/15 (branch `chore/13-constraints`, rebased onto `9d1f50c`; no conflict in `CLAUDE.md`).
+
 **Follow-up for the orchestrator.** Cards 33 and 34 are not owned here: card 33 should mention adding `@vitest/coverage-v8` with an 80% lines threshold, and card 34 the dependency-vulnerability step and the frontend coverage run on PRs.
 
 ## Handoff (round 1, draft)
