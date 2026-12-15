@@ -1,0 +1,24 @@
+# CLAUDE.md
+
+Portfolio project: a small online record shop (Spring Boot + PostgreSQL + vanilla TypeScript frontend) whose real purpose is to show a complete QA automation setup. The full plan is in [`vinyl-shop-qa-showcase-plan.md`](vinyl-shop-qa-showcase-plan.md); decisions D1–D11 at the end of it are binding. The repo is public at `github.com/CarlosOlles/vinyl-shop-qa-showcase` (MIT) from the first push.
+
+## Backlog
+- Tasks.md board in [`tasks/board/`](tasks/board/); ordered index in [`tasks/plan.md`](tasks/plan.md); workflow and the `docker run` command in [`tasks/README.md`](tasks/README.md).
+- Move cards one lane at a time (`TODO` → `In Progress` → `To Review` → `In Review` → `Done`). Never mark your own work `Done`.
+- Checkpoint cards (`C1`…`C6`) are verification tasks: collect the evidence, then stop with a `NEEDS-OWNER` question. Only the owner signs them off, and the tasks after a checkpoint depend on it.
+- How skills, the board and the orchestrator work together is documented in [`docs/ai-assisted-development.md`](docs/ai-assisted-development.md). Update it in the same change whenever that workflow changes.
+
+## Rules
+- **English everywhere:** code, comments, docs, issues, PRs, commits (conventional commits).
+- **One branch and one PR per task**, named `<type>/<ID>-<slug>` (e.g. `feat/17-catalogue-pagination`), squash-merged into `main`. Never commit to `main` directly (the initial commit is the only exception).
+- **Lowest layer first:** test each case at the lowest layer that can catch it; UI E2E only for what needs a browser.
+- **Never skip a test that catches a real bug**, never weaken an assertion or threshold to get green, never use `waitForTimeout`.
+- **Every test class/file has a header** (Javadoc/TSDoc): pyramid layer, risk covered, why this layer, what is real and what is mocked. Non-obvious tests get a comment naming the edge case. Comments explain *why*, not *what*.
+- **Config is commented too:** GitHub Actions jobs, PIT, Testcontainers, Playwright, Allure, Slack.
+- **Decisions go in `docs/adr/`** and code comments link to them.
+- **No secrets in Git**, ever: env vars locally (`.env`, ignored) and GitHub Secrets in CI.
+- **Check library usage against official docs** before writing it; versions live in `gradle/libs.versions.toml` and `package.json`.
+- The quality bar is in `CONSTRAINTS.md` (created in Task 13).
+
+## Commands
+Filled in as the build exists: each task that adds a build, test or run command adds it here (Tasks 02, 06, 09 and later).

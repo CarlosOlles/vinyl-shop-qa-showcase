@@ -1,0 +1,44 @@
+# Line endings for a monorepo developed on Windows and built on Linux (CI).
+# Text files are normalised to LF in the repository and in the working tree,
+# whatever the local core.autocrlf setting, so scripts run unchanged in CI.
+* text=auto eol=lf
+
+# Unix scripts must keep LF or the shebang breaks on Linux.
+gradlew text eol=lf
+*.sh    text eol=lf
+
+# Source and config files: always LF.
+*.java       text eol=lf
+*.kt         text eol=lf
+*.kts        text eol=lf
+*.gradle     text eol=lf
+*.ts         text eol=lf
+*.tsx        text eol=lf
+*.js         text eol=lf
+*.mjs        text eol=lf
+*.cjs        text eol=lf
+*.json       text eol=lf
+*.html       text eol=lf
+*.css        text eol=lf
+*.sql        text eol=lf
+*.xml        text eol=lf
+*.yml        text eol=lf
+*.yaml       text eol=lf
+*.toml       text eol=lf
+*.properties text eol=lf
+*.md         text eol=lf
+
+# Windows scripts need CRLF to run in cmd.exe.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary files: never touch them.
+*.jar  binary
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.ico  binary
+*.webp binary
+*.woff binary
+*.woff2 binary

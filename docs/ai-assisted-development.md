@@ -1,0 +1,163 @@
+# AI-assisted development workflow
+
+This project is built with [Claude Code](https://claude.com/claude-code). This document explains the approach: which skills are used and why, how the backlog is kept as a Kanban board made of folders, and how an orchestrator coordinates several agents while keeping the same review bar a human team would have.
+
+> Scope: this is about *building* the project. AI applied to the QA work itself (the six QA skills versioned in `.claude/skills/`: test design, exploration, writing, review, triage and fixing) is described in `docs/ai-in-qa.md` (written in Phase 3).
+
+## At a glance
+
+```mermaid
+flowchart LR
+    P[Project plan<br/>written by the owner] --> S[Planning skill]
+    S --> B[(Board<br/>tasks/board/)]
+    B --> O[Orchestrator]
+    O --> W[Worker agent<br/>implements + tests + docs]
+    W --> R[Reviewer agent<br/>independent review]
+    R -->|approved: one squash-merged PR per task| G[(main)]
+    R -->|changes requested| B
+    O -.->|decisions,<br/>checkpoints| H((Owner))
+```
+
+The owner (a human) writes the plan, takes every product and architecture decision, and signs off checkpoints. Agents plan the work, implement it, review each other's work and land it, and every step leaves a trace in the repository.
+
+---
+
+## 1. Skills
+
+A **skill** is a packaged set of instructions that Claude Code loads when a piece of work matches it: a process, a checklist and the mistakes to avoid. Skills make the agent's behaviour repeatable: the same kind of task is done the same way every time, and the rules can be improved like any other file.
+
+The skills and agent definitions are maintained privately, outside this repository; overviews of the custom pieces are in [`tooling/`](tooling/). Each agent chooses the skills a task needs and records them in the task card, so every card shows which skills were used for it.
+
+| Stage | Skill | Why it is used here |
+|---|---|---|
+| Planning | `planning-and-task-breakdown` | Turns the project plan into small, ordered tasks with acceptance criteria and verification, and creates the board. |
+| Planning | `constraint-driven-development` | Writes the quality bar (`CONSTRAINTS.md`) as a contract and watches for anything that lowers it: skipped tests, weakened assertions, lowered thresholds. For a QA portfolio this is the most important guard-rail. |
+| Planning | `context-engineering` | Keeps `CLAUDE.md` short and useful, so every session and every agent starts with the project's rules. |
+| Implementation | `incremental-implementation` | Builds each task in thin slices that are checked one by one, so the system stays in a working state. |
+| Implementation | `test-driven-development` | Business rules (cart total, discounts, rounding, accent-insensitive search) are written test-first. |
+| Implementation | `api-and-interface-design` | The REST API's shared rules (errors, pagination, money) are settled before any endpoint, because Pact contracts and the OpenAPI baseline freeze them. |
+| Implementation | `source-driven-development` | Library usage (Spring Boot, Testcontainers, Pact, Playwright, PIT) is checked against official documentation instead of memory, because these APIs change between versions. |
+| Implementation | `frontend-ui-engineering`, `fixing-accessibility` | Framework-free TypeScript frontend with semantic, accessible markup, which also gives Playwright robust role-based selectors. |
+| Implementation | `security-and-hardening` | JWT, roles and secrets handling (v3 and v4). |
+| Implementation | `debugging-and-error-recovery` | Root-cause analysis when something fails, instead of retrying or guessing. |
+| Delivery | `ci-cd-and-automation` | The PR, nightly and deploy workflows, Allure and Slack. |
+| Delivery | `git-workflow-and-versioning` | Branches, conventional commits, releases and changelog. |
+| Delivery | `shipping-and-launch` | Deployment to Render + Neon and the final publication. |
+| Documentation | `documentation-and-adrs` | Test strategy, ADRs and the triage guide. |
+| Review | `code-review-and-quality` | The reviewer's checklist: correctness, tests, architecture, security, documentation. |
+| QA skills (Phase 3) | `skill-creator` | Creates and evaluates the project's own QA skills in `.claude/skills/`. |
+| Orchestration | `backlog-orchestrator` | Runs the board with several agents (section 3). |
+
+---
+
+## 2. The backlog: a Kanban board made of folders
+
+The backlog is not in Jira or GitHub Projects. It is a folder in the repository, compatible with [Tasks.md](https://github.com/BaldissaraMatheus/Tasks.md):
+
+```
+tasks/
+├── plan.md            # ordered index, decisions, risks, open questions
+├── README.md          # workflow rules and how to run the board UI
+└── board/
+    ├── TODO/          # one Markdown file per card
+    ├── In Progress/
+    ├── To Review/
+    ├── In Review/
+    └── Done/
+```
+
+**A lane is a folder, a card is a file, and moving a card is moving the file.**
+
+Every card has the same structure: description, acceptance criteria, verification, priority, dependencies, likely files and size. As work progresses, the card collects the implementer's handoff and the reviewer's report. When a task is done, its card is its full record: what was asked, what was built, how it was tested and who approved it.
+
+### Rules
+
+- Cards move forward **one lane at a time**. The only way back is a rejected review, which returns the card to `TODO` with the findings at the top.
+- Nothing reaches `Done` without an **independent review**. The implementer never approves their own work.
+- **Checkpoint cards** (`C1`…`C6`) are gates between groups of tasks. A worker runs the checks on the card (tests green, the app works end to end) and records the evidence, then stops for the owner's sign-off. The tasks after a checkpoint depend on it, so the orchestrator cannot start them before the owner signs.
+- A task that turns out too large becomes a parent of smaller tasks and is closed only when all of them are done and reviewed together.
+
+### Why folders instead of a SaaS tracker
+
+- **Versioned with the code.** A card's move travels in the same change as the work it describes, so the history shows both.
+- **Native to agents.** Agents read and update cards as plain files, with no integrations or tokens to manage.
+- **Reviewable.** Changes to scope, acceptance criteria or review findings show up in diffs like any other file.
+- **Free and offline**, and readable without any tool. Tasks.md serves the same folders as a visual Kanban board (see [`tasks/README.md`](../tasks/README.md)).
+
+### Board vs GitHub Issues
+
+They are kept apart on purpose:
+
+- **GitHub Issues** hold the *product* work the project demonstrates: user stories with Gherkin acceptance criteria, bug reports from nightly triage and `flaky` issues.
+- **The board** holds the *engineering* tasks that implement them.
+
+A task card links to the issue it serves.
+
+---
+
+## 3. The orchestrator
+
+The orchestrator coordinates several Claude Code agents working on the board at the same time. It never writes code itself: it decides what is ready, hands it out, keeps track of the run and checks the results.
+
+### Roles
+
+| Role | Responsibility |
+|---|---|
+| **Orchestrator** | Picks the tasks that are ready, decides which files each agent may touch, dispatches agents, tracks progress, checks every result before accepting it. |
+| **Worker agent** | Implements one task: code, tests and documentation of its own change. Hands it off for review. |
+| **Reviewer agent** | Independent of the worker. Runs the tests itself, reviews code and docs, and either approves (the task lands as one commit) or sends it back with findings. |
+| **Documenter agent** | Optional, for documentation work too large for the worker. |
+| **Owner** | Answers the questions agents should not answer, signs off checkpoints, approves anything outward-facing. |
+
+### Principles
+
+- **Separation of duties.** The one who builds a change never approves it, exactly as in a human team with mandatory code review.
+- **Parallel work without collisions.** Several workers run at once, but each one owns a defined set of files and no two agents edit the same file at the same time.
+- **Dependencies first.** A task starts only when everything it depends on has landed. Priority only decides between tasks that are already ready.
+- **Resumable by design.** The state of a run lives in the repository, not in an agent's memory. Any session can stop, and the next one picks up exactly where it left off, adopting anything the owner changed in between.
+- **Bounded sessions.** Long backlogs are processed in short sessions that end cleanly, so quality does not degrade as work piles up.
+- **Lean communication.** Details go into the task card; agents report back in a few lines. This keeps coordination cheap and the record complete.
+- **Escalate, don't guess.** When a decision belongs to the owner, the agent writes the question with its options and a recommendation, and the work that depends on it waits. Questions are collected and answered together.
+- **Same gates as humans.** Once the repository is on GitHub, every task lands as its own pull request and must pass the same required checks (`pr.yml`) as any human change. Protections are never bypassed.
+
+### Per-task flow
+
+```mermaid
+sequenceDiagram
+    participant O as Orchestrator
+    participant W as Worker
+    participant R as Reviewer
+    participant B as Board
+    O->>W: assign task + owned files
+    W->>B: TODO → In Progress
+    W->>W: implement, test, document
+    W->>B: handoff in card → To Review
+    O->>R: request independent review
+    R->>B: → In Review
+    R->>R: run tests, review code + docs
+    alt approved
+        R->>B: → Done (in the PR), squash-merge once pr-gate is green
+        O->>O: verify the squash commit contains only that task
+    else changes requested
+        R->>B: findings at top of card → TODO
+        O->>W: rework (escalated if it keeps failing)
+    end
+```
+
+---
+
+## 4. Where the human stays in the loop
+
+- The **plan** and decisions D1–D11 are the owner's; agents propose and the owner decides.
+- **Checkpoint cards** stop the flow until the owner signs off the evidence collected for them.
+- **Owner questions** are never answered by an agent.
+- **Outward-facing actions** need explicit confirmation: the first push, repository settings, creating issues, secrets, Slack. The repository is public, so everything pushed is published.
+- The **quality bar** in `CONSTRAINTS.md` can only be changed by the owner.
+
+## 5. Injected bugs do not go through the orchestrator
+
+Part of this project simulates a developer who introduces bugs that the test suites must catch: some are blocked by the PR pipeline, others only by the nightly regression (see the plan, section 6). Those PRs are created **deliberately and by hand**, outside the orchestrator: an independent reviewer would reject a change with a known bug. Every injected bug is recorded in `docs/bug-log.md` (created in Task 38) with the PR that introduced it, so it is always clear which changes were sabotage on purpose and which were normal work.
+
+## 6. Keeping this document current
+
+This document describes the workflow as it is used. When a skill is added or dropped, or the board rules change, this file is updated in the same change.

@@ -1,0 +1,70 @@
+# --- Secrets and local environment ---
+# Real values live in .env (local) and GitHub Secrets (CI); never in Git.
+.env
+.env.*
+# The template with placeholder values is committed (Task 04).
+!.env.example
+
+# --- Gradle / Java ---
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+*.class
+*.log
+hs_err_pid*
+replay_pid*
+
+# --- Node / frontend / Playwright ---
+node_modules/
+dist/
+coverage/
+.vite/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.tsbuildinfo
+
+# --- Test reports and artifacts ---
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+allure-results/
+allure-report/
+.allure/
+
+# --- IDEs and editors ---
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+.vscode/*
+!.vscode/extensions.json
+.settings/
+.project
+.classpath
+.factorypath
+*.swp
+*~
+
+# --- OS files ---
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# --- Tasks.md board ---
+# Runtime config written by the Tasks.md container; only the folder placeholder is kept.
+tasks/.tasksmd-config/*
+!tasks/.tasksmd-config/.gitkeep
+
+# --- Backlog orchestration ---
+# Orchestrator configuration and run state are private and never committed.
+tasks/orchestration/
+
+# --- Claude Code ---
+# Personal settings stay local; shared .claude/skills/ are committed (Phase 3).
+.claude/settings.local.json
