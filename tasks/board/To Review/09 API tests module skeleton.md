@@ -65,3 +65,5 @@
 **Documentation.** `CLAUDE.md` Commands updated. No ADR needed (no new architectural decision). `docs/test-strategy.md` already describes the API E2E layer and the PR-smoke / nightly-full split; not touched (not owned).
 
 **Remaining issues.** None. CI wiring of `apiSmokeTest` is Task 10/34's job; the post-deploy run against the public URL is Phase 2.
+
+**PR.** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/20
