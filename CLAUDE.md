@@ -30,3 +30,11 @@ Gradle needs a JDK 17+ on the machine to start (`JAVA_HOME` or `PATH`); it compi
 - `./gradlew javaToolchains`: show which JDK the Java 25 toolchain resolved to.
 - `./gradlew :app:test`: run the app's tests (no database needed yet; Testcontainers from Task 05).
 - `DB_USERNAME=... DB_PASSWORD=... ./gradlew :app:bootRun --args='--spring.profiles.active=local'`: start the app against the local database (needs Task 04's Compose database). Profiles, environment variables and endpoints (`/actuator/health`, `/v3/api-docs`, `/swagger-ui.html`) are in [`app/README.md`](app/README.md).
+
+Frontend (`frontend/`, Node 24 pinned in `frontend/.nvmrc` and `engines`; run `npm --prefix frontend ci` once first):
+- `npm --prefix frontend run dev`: Vite dev server; proxies `/api` to the app on `localhost:8080`.
+- `npm --prefix frontend run build`: type-check and build the three pages into `frontend/dist/`.
+- `npm --prefix frontend test`: unit tests (Vitest), excluding `*.pact.test.ts`.
+- `npm --prefix frontend run test:pact`: Pact consumer contract tests only (passes when there are none).
+- `npm --prefix frontend run lint`: ESLint plus Prettier check; `npm --prefix frontend run format` rewrites formatting.
+- `npm --prefix frontend run typecheck`: `tsc --noEmit` only.
