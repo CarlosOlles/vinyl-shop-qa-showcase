@@ -14,6 +14,10 @@ A small online record shop (Spring Boot, PostgreSQL, REST API, vanilla TypeScrip
 
 Every change goes through its own branch and pull request, squash-merged into `main`. The only exception is the bootstrap commit that created this layout, which went to `main` directly.
 
+The repository only allows squash merges (merge commits and rebase merges are disabled) and deletes head branches after merge. Secret scanning and push protection are on, so a commit containing a recognised secret is rejected at push time. Branch protection on `main` (required reviews and status checks) starts at Task 14b, once there are CI checks to require.
+
+Engineering tasks live in the Markdown board under [`tasks/board/`](tasks/board/). Product user stories (Task 39) are tracked on a separate [GitHub Projects board](https://github.com/users/CarlosOlles/projects/1) with the lanes Backlog → In progress → In review → Done.
+
 ## Licence
 
 [MIT](LICENSE).
