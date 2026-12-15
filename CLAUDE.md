@@ -28,3 +28,11 @@ Gradle needs a JDK 17+ on the machine to start (`JAVA_HOME` or `PATH`); it compi
 - `./gradlew projects`: list the modules (`:app`, `:api-tests`).
 - `./gradlew :app:build` / `./gradlew :api-tests:build`: build one module.
 - `./gradlew javaToolchains`: show which JDK the Java 25 toolchain resolved to.
+
+Frontend (`frontend/`, Node 24 pinned in `frontend/.nvmrc` and `engines`; run `npm --prefix frontend ci` once first):
+- `npm --prefix frontend run dev`: Vite dev server; proxies `/api` to the app on `localhost:8080`.
+- `npm --prefix frontend run build`: type-check and build the three pages into `frontend/dist/`.
+- `npm --prefix frontend test`: unit tests (Vitest), excluding `*.pact.test.ts`.
+- `npm --prefix frontend run test:pact`: Pact consumer contract tests only (passes when there are none).
+- `npm --prefix frontend run lint`: ESLint plus Prettier check; `npm --prefix frontend run format` rewrites formatting.
+- `npm --prefix frontend run typecheck`: `tsc --noEmit` only.

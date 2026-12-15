@@ -1,0 +1,43 @@
+/**
+ * Vitest configuration: two separate suites (D11, ADR 0004).
+ *
+ * - `unit` (`npm test`): fast unit tests, every `*.test.ts` except contract tests.
+ * - `pact` (`npm run test:pact`): only `*.pact.test.ts` consumer contract tests,
+ *   which start a Pact mock server and write the contracts to `pacts/`. They are
+ *   kept out of the unit run so a unit run never rewrites the committed contracts.
+ *
+ * Both projects reuse the Vite config (`extends: true`) so tests resolve modules
+ * exactly as the build does. The environment is `node`: unit tests cover logic,
+ * not the DOM; anything that needs a real browser belongs to Playwright.
+ */
+import { configDefaults, defineConfig, mergeConfig } from 'vitest/config';
+import viteConfig from './vite.config.ts';
+
+const pactTests = 'src/**/*.pact.test.ts';
+
+export default mergeConfig(
+  viteConfig,
+  defineConfig({
+    test: {
+      projects: [
+        {
+          extends: true,
+          test: {
+            name: 'unit',
+            environment: 'node',
+            include: ['src/**/*.test.ts'],
+            exclude: [...configDefaults.exclude, pactTests],
+          },
+        },
+        {
+          extends: true,
+          test: {
+            name: 'pact',
+            environment: 'node',
+            include: [pactTests],
+          },
+        },
+      ],
+    },
+  }),
+);
