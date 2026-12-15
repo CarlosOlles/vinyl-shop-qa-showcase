@@ -1,0 +1,75 @@
+# Test strategy
+
+This document explains what is tested in the Vinyl Shop, at which layer, when it runs and why. It is the reference that test headers, code comments and pull requests link to. The decisions behind it are recorded as [architecture decision records](adr/).
+
+## Goals
+
+- Catch every defect at the cheapest layer that can catch it.
+- Keep the pull-request feedback loop fast enough to be required for merging.
+- Cover the risks that only appear when pieces are combined (cross-feature flows, frontend wiring across pages) with a full regression that runs every night.
+- Make every layer earn its place: the bug log shows which layer caught each defect, and where (pull request or nightly).
+
+## Pyramid
+
+| Layer | Tools | What it covers | Where it lives | When it runs |
+|---|---|---|---|---|
+| **Unit** | JUnit 5, Mockito, AssertJ; Vitest on the frontend | Business rules: cart total, discounts, rounding, search normalisation (accents), validations; pure frontend logic | `app/src/test`, `frontend/src/**/*.test.ts` | Every PR |
+| **Integration (slices)** | `@WebMvcTest` + MockMvc with the service mocked; `@DataJpaTest` + Testcontainers (real PostgreSQL) | Controllers (status codes, validation, serialisation, error format) and queries and filters against real PostgreSQL | `app/src/test` | Every PR |
+| **Service integration** | `@SpringBootTest` + Testcontainers; WireMock for any external HTTP dependency | Service and database flow without a browser | `app/src/test` | Every PR |
+| **Contract (frontend ↔ API)** | Pact JS + Vitest (consumer), `pact-jvm` with JUnit 5 (provider), `openapi-diff` against the committed OpenAPI baseline | The API keeps returning exactly what the frontend uses (fields, types, formats, status codes, errors), and the frontend relies on nothing the API does not promise | `frontend/src/**/*.pact.test.ts`, `frontend/pacts/`, `app/src/test`, `docs/openapi.yaml` | Every PR |
+| **API E2E** | REST Assured + JUnit 5, responses validated against the OpenAPI schema | Full flows through the running API: search, cart, checkout, authentication and permissions, error codes | `api-tests/` | PR (smoke) + nightly (full) |
+| **UI E2E** | Playwright + TypeScript (page objects, fixtures) | Golden paths and the critical cases that need a browser. State is prepared through the API, not the UI | `e2e/` | PR (`@smoke`) + nightly (`@regression`) |
+| **Test quality** | PIT (mutation testing), JaCoCo (coverage) | Whether the unit tests catch real changes in the code, not just execute it | `app/` build configuration | Nightly |
+
+The layers map to the risks they own. A layer higher up keeps only the representative cases that prove the wiring; the variants stay below. For example, search variants (case, extra spaces, special characters, empty term) are covered by integration tests, and the UI keeps a single "search without accents finds the accented record" case.
+
+## Principles
+
+1. **Lowest layer first.** Each case is tested at the lowest layer that can catch it. Anything that does not need a browser does not go into UI E2E; anything that does not need the running application does not go into API E2E.
+2. **No duplication across layers without a reason.** When a case appears in more than one layer, each occurrence covers a different risk (for example, the rule in a unit test and its wiring in an E2E test). The traceability matrix (`docs/traceability.md`) shows this per acceptance criterion.
+3. **Real dependencies where behaviour differs.** Tests that touch the database use real PostgreSQL through Testcontainers, never an in-memory substitute ([ADR 0001](adr/0001-testcontainers-instead-of-h2.md)).
+4. **Independent tests.** Every test creates its own data, does not depend on execution order, and leaves the environment clean.
+5. **A test that catches a real bug is never skipped.** It stays red until the fix lands. Assertions and thresholds are never weakened to get a green build.
+6. **Flaky tests are investigated, not hidden.** Retries exist to detect flakiness. A test that passes only on retry is reported as flaky, logged and fixed.
+7. **No fixed waits.** UI tests wait for conditions (web-first assertions, network events), never for time (`waitForTimeout` is not used).
+8. **Tests document themselves.** Every test class or file has a header stating its pyramid layer, the risk it covers, why it sits at that layer, and what is real and what is mocked. Non-obvious tests name the edge case they check. Comments explain why, not what.
+
+## PR fast suite and nightly full regression
+
+Two pipelines split the work ([ADR 0002](adr/0002-fast-pr-suite-and-full-nightly-regression.md)).
+
+| Suite | Trigger | Contents | Purpose |
+|---|---|---|---|
+| **Fast suite** (`pr.yml`) | Every pull request to `main`; required check for merging | Build, unit, integration (Testcontainers), contract (Pact consumer, provider verification, pact drift check, `openapi-diff`), API smoke, UI `@smoke` | Shift-left: a defect in anything this suite covers blocks the merge and never reaches `main` |
+| **Full regression** (`nightly.yml`) | Daily schedule + manual dispatch | Every layer in full: all API E2E, all UI `@regression`, mutation testing, coverage, unified report, Slack notification | Catches defects that live between pieces tested on their own: combined features, flows across services, frontend wiring across pages |
+| **Post-deploy smoke** (`deploy.yml`) | Push to `main` | Smoke checks against the deployed application | Confirms the deployment itself works |
+
+Because every rule is tested at the lowest layer that can catch it, a defect that breaks a single rule is caught on the pull request. A defect reaches the nightly only when it lives between pieces that each pass their own tests. The bug log records both outcomes.
+
+## Contract testing
+
+The frontend and the API live in the same repository but are treated as if separate teams owned them: the contract ties them together, not the fact that they are deployed together. Pact checks what the consumer actually uses; `openapi-diff` checks what the provider publishes. Neither replaces the other ([ADR 0004](adr/0004-pact-in-addition-to-openapi-checks.md)).
+
+- **Consumer side.** Every function in the frontend API client (`frontend/src/api/`) has its own Pact test, run with Vitest against the Pact mock server. Matchers check type and format (for example, prices as decimal strings with two decimals), not exact values, so the contract is not brittle.
+- **Provider side.** A `pact-jvm` test in `app/` starts the application with `@SpringBootTest` and Testcontainers and replays every interaction. Provider states (for example, "a record with stock 0 exists") set up data with the same builders as the integration tests.
+- **Committed contracts.** Pact files are committed in `frontend/pacts/`; no broker is needed. A clean checkout verifies the provider without running the frontend first, and any contract change shows up in the pull-request diff.
+- **Drift check.** The PR pipeline regenerates the pact files and fails if the result differs from the committed files, so a stale contract cannot pass.
+- **Separate suite.** Contract tests run on their own (`npm run test:pact` on the consumer side, `./gradlew contractTest` for the whole chain), separate from the unit suites (`npm test`, `./gradlew test`), so each layer reports its own results.
+- **OpenAPI baseline.** The specification generated by springdoc is compared with the committed baseline `docs/openapi.yaml`. A breaking change (removed field, changed type, narrowed enum) fails the pull request, and so does any undeclared change: the baseline is updated on purpose (`./gradlew updateOpenApiBaseline`), never left stale. REST Assured tests also validate every response against the schema.
+- **Out of scope.** Business logic and UI behaviour stay in unit and E2E tests. The contract only guarantees that the frontend and the API speak the same language.
+
+## Mutation testing
+
+> Placeholder. This section is completed by the mutation-testing task (Task 33), which adds the PIT configuration, its scope and its thresholds. The thresholds live in `CONSTRAINTS.md`.
+
+What is fixed already:
+
+- **Tool.** PIT through its Gradle plugin (`info.solidsoft.pitest`).
+- **What it answers.** Coverage shows which lines the tests execute; mutation testing shows whether the tests would notice if those lines were wrong. PIT makes small changes to the code (mutants, such as `>=` becoming `>`) and runs the unit tests against each one. A mutant that no test kills points to a missing or weak assertion.
+- **Scope.** Only the `domain` and `service` packages are mutated, and only unit tests run against the mutants, so the run stays fast enough for the nightly and services have Mockito unit tests in addition to their integration tests.
+- **When.** Nightly, as part of the full regression.
+
+## Related documents
+
+- Architecture decision records: [`docs/adr/`](adr/)
+- Project plan and binding decisions: [`vinyl-shop-qa-showcase-plan.md`](../vinyl-shop-qa-showcase-plan.md)
