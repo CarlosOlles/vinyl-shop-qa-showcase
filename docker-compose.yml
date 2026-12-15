@@ -1,5 +1,8 @@
-# Local and CI infrastructure. For now only the database; Task 08 adds the app
-# service so the whole stack starts with one command.
+# Local and CI stack: PostgreSQL plus the app built from the Dockerfile, so the
+# whole shop starts with one command (Task 08):
+#
+#   docker compose up --build -d --wait   # both services healthy, app on :8080
+#   docker compose up -d --wait postgres  # only the database, for ./gradlew :app:bootRun
 #
 # Setup (once): cp .env.example .env
 # Compose reads .env from this folder automatically and substitutes the DB_*
@@ -34,12 +37,54 @@ services:
       - postgres-data:/var/lib/postgresql
     healthcheck:
       # Healthy only once the server accepts connections to the app's database,
-      # so `docker compose up --wait` and later services (Task 08) can depend on it.
+      # so `docker compose up --wait` and the app service can depend on it.
       test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
       interval: 5s
       timeout: 5s
       retries: 10
       start_period: 10s
+
+  app:
+    # The same image that CI's end-to-end jobs and Render run (Dockerfile). Built
+    # from source by default; CI builds it from its already-tested jar instead
+    # (JAR_SOURCE=prebuilt, see the Dockerfile).
+    build:
+      context: .
+      args:
+        JAR_SOURCE: ${JAR_SOURCE:-source}
+    image: vinyl-shop-app:local
+    depends_on:
+      # Start only once PostgreSQL accepts connections: Flyway migrates on startup
+      # and the app exits if the database is not reachable.
+      postgres:
+        condition: service_healthy
+    environment:
+      # No Spring profile: the container runs with the production defaults of
+      # application.yml, only pointed at the Compose database. The host is the
+      # service name on the Compose network, so DB_URL from .env (which points
+      # at localhost for bootRun) is deliberately not used here.
+      DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-vinyl_shop}
+      DB_USERNAME: ${DB_USERNAME:?set DB_USERNAME in .env (cp .env.example .env)}
+      DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env (cp .env.example .env)}
+    ports:
+      # Set APP_PORT in .env if 8080 is taken on the host.
+      - "${APP_PORT:-8080}:8080"
+    deploy:
+      resources:
+        limits:
+          # Same memory as Render's free web service, so a JVM that does not fit
+          # there fails here first (JVM flags in the Dockerfile).
+          memory: 512M
+    healthcheck:
+      # Healthy when Actuator reports UP: wget exits non-zero on the 503 that
+      # /actuator/health returns while DOWN. busybox wget ships with the image.
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8080/actuator/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      # Spring Boot plus Flyway needs a while to start on a small CPU share;
+      # failed checks during this grace period do not count.
+      start_period: 60s
 
 volumes:
   # Named volume: data survives `docker compose down`; `down -v` resets it.

@@ -1,0 +1,43 @@
+# Keeps the Docker build context small and free of secrets. Everything the image
+# build does not read stays out; see the Dockerfile for what it copies.
+# https://docs.docker.com/build/concepts/context/#dockerignore-files
+
+# Secrets and local environment: never sent to the builder, never in a layer.
+.env
+.env.*
+**/*.pem
+**/*.key
+
+# VCS, IDE and OS files.
+.git/
+.github/
+.idea/
+.vscode/
+**/.DS_Store
+**/Thumbs.db
+
+# Installed dependencies and caches: the build installs its own (npm ci, Gradle).
+**/node_modules/
+.gradle/
+**/.gradle/
+**/.vite/
+
+# Build output and reports. The one exception is the Boot jar, which the
+# JAR_SOURCE=prebuilt build copies from app/build/libs/.
+**/build/
+!app/build/libs/
+**/dist/
+**/coverage/
+**/test-results/
+**/playwright-report/
+**/allure-results/
+**/allure-report/
+
+# Project material the image does not need.
+docs/
+tasks/
+**/*.md
+LICENSE
+docker-compose.yml
+Dockerfile
+.dockerignore
