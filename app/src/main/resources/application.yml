@@ -26,6 +26,15 @@ spring:
     # Keep the persistence context inside the service layer: lazy loading from a
     # controller or a JSON serializer would hide N+1 queries.
     open-in-view: false
+  flyway:
+    # Migrations run on startup from classpath:db/migration (the default, stated
+    # here so it is easy to find); production, CI and local databases are all
+    # built by the same scripts. https://docs.spring.io/spring-boot/how-to/data-initialization.html
+    locations: classpath:db/migration
+    # Flyway silently skips a file whose name does not follow V<n>__<name>.sql
+    # (e.g. "V2_catalogue.sql"), so a typo would leave the schema behind without
+    # any error. Fail at startup instead.
+    validate-migration-naming: true
 
 management:
   endpoints:

@@ -23,6 +23,9 @@ Environment variables (never committed: a git-ignored `.env` locally, GitHub Sec
 | `DB_URL` | yes (except with `local`) | JDBC URL, e.g. `jdbc:postgresql://host:5432/vinyl_shop?sslmode=require` |
 | `DB_USERNAME` | yes | database user |
 | `DB_PASSWORD` | yes | database password |
+| `DB_NAME`, `DB_PORT` | no | Compose only: database name (default `vinyl_shop`) and host port (default `5432`) |
+
+Locally all of them come from the root `.env` (template: [`.env.example`](../.env.example)), read by both Compose and `bootRun` ([ADR 0007](../docs/adr/0007-database-settings-from-db-env-vars.md)).
 
 `ApplicationConfigTest` fails the build if a username or password in `application.yml` gets a literal value or a `${VAR:default}` fallback.
 
@@ -36,11 +39,26 @@ Environment variables (never committed: a git-ignored `.env` locally, GitHub Sec
 
 ## Running it
 
-The app needs PostgreSQL to start; Task 04 adds the Compose database. With it running:
+The app needs PostgreSQL to start. Locally that is the Compose database (needs a running Docker engine):
 
 ```sh
-DB_USERNAME=... DB_PASSWORD=... ./gradlew :app:bootRun --args='--spring.profiles.active=local'
+cp .env.example .env                 # once; throwaway local credentials
+docker compose up -d --wait postgres # PostgreSQL 18, healthy when it accepts connections
+./gradlew :app:bootRun               # local profile, credentials from .env
+curl localhost:8080/actuator/health  # {"status":"UP",...}
 ```
+
+`bootRun` reads the root `.env` and activates the `local` profile unless `SPRING_PROFILES_ACTIVE` is already set; variables set in the shell win over `.env` ([ADR 0007](../docs/adr/0007-database-settings-from-db-env-vars.md)). `docker compose down` stops the database and keeps the data; `docker compose down -v` also deletes the volume, which is needed after changing the credentials in `.env`.
+
+## Schema migrations
+
+Flyway owns the schema: on startup it applies the scripts in [`src/main/resources/db/migration`](src/main/resources/db/migration), and Hibernate only validates the entities against the result (`ddl-auto: validate`). Files must be named `V<n>__<description>.sql`; a misnamed file fails startup (`validate-migration-naming`) instead of being skipped silently. An applied migration is never edited: a change is a new version.
+
+| Version | Content | Task |
+| --- | --- | --- |
+| V1 | `unaccent` extension (accent-insensitive search) | 04 |
+| V2–V3 | reserved: catalogue schema and seed data | 16 |
+| V4 | reserved: cart | 21 |
 
 ## JVM memory on the free hosting plan (documented, not applied yet)
 
