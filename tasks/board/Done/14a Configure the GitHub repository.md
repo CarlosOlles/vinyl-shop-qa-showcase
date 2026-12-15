@@ -63,3 +63,19 @@
 **Documentation:** README updated as above. I did not touch `docs/ai-assisted-development.md`: the engineering workflow is unchanged, and the Projects board holds product stories (Task 39), not engineering tasks.
 
 **Remaining issues:** board visibility, see above. Branch protection belongs to Task 14b.
+
+## Review (round 1, 2026-12-15): APPROVED
+
+**Reviewer verification (run independently with `gh`)**
+- `gh repo view --json visibility,squashMergeAllowed,mergeCommitAllowed,rebaseMergeAllowed,deleteBranchOnMerge` returned `{"deleteBranchOnMerge":true,"mergeCommitAllowed":false,"rebaseMergeAllowed":false,"squashMergeAllowed":true,"visibility":"PUBLIC"}`. Pass.
+- `gh api repos/CarlosOlles/vinyl-shop-qa-showcase --jq .security_and_analysis` shows `secret_scanning` and `secret_scanning_push_protection` both `enabled`. Pass.
+- `gh project field-list 1 --owner CarlosOlles`: the Status field options are exactly Backlog, In progress, In review, Done. The project has 0 items. Pass.
+- GraphQL `repository.projectsV2` lists project #1, "Vinyl Shop — product user stories", so the board is linked to the repo. Pass.
+- README: the new paragraphs are accurate. They cover squash-only merging, automatic branch deletion, secret scanning with push protection, branch protection starting at Task 14b, and the board link with its lanes. Pass.
+- Scope: `git diff --name-only main...HEAD` lists only `README.md` and this card's lane move. No changes outside the owned paths, and no secrets in the diff.
+- Tests: there is no build or test command yet (the CLAUDE.md "Commands" section is empty), so this configuration-only task has no automated tests to run.
+- The reason for leaving `docs/ai-assisted-development.md` unchanged is valid: the engineering workflow did not change.
+
+**Findings**
+- None blocking.
+- Non-blocking, owner decision: project #1 is still private (`public: false`), so README visitors following the board link get a 404 until the owner runs `gh project edit 1 --owner CarlosOlles --visibility PUBLIC`. The worker recorded this correctly as an open item. The acceptance criteria do not require a public board, and the reviewer did not change it.
