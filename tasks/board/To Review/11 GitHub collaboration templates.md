@@ -65,3 +65,5 @@
 **Documentation changes:** none outside owned paths. The templates carry their own explanatory comments. `docs/ai-assisted-development.md` and CLAUDE.md are not affected (no workflow or command change).
 
 **Remaining issues:** manual post-merge check above; optional triage labels need owner approval.
+
+**PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/2 (title in commit-subject form so the squash commit follows the convention).
