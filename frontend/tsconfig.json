@@ -1,0 +1,32 @@
+{
+  // Type checking only: Vite (via its bundler) transpiles, `tsc --noEmit` checks.
+  // Settings follow the Vite vanilla-ts template, with strict mode and extra
+  // safety flags on, because the frontend has no framework to catch mistakes.
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "moduleDetection": "force",
+    // "node" is only needed by vite.config.ts and vitest.config.ts. One tsconfig
+    // keeps the scaffold simple; the trade-off is that the compiler does not
+    // stop Node-only APIs (e.g. `process`) from being used in src/.
+    "types": ["vite/client", "node"],
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "erasableSyntaxOnly": true
+  },
+  "include": ["src", "vite.config.ts", "vitest.config.ts"]
+}
