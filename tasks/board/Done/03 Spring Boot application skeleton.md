@@ -59,3 +59,30 @@
 **PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/7
 
 **Remaining issues.** Manual startup check waits for Task 04. Task 05 should add the real-database context test (health including the `db` component).
+
+## Review (round 1, reviewer): APPROVED
+
+**Scope checked.** PR #7 diff against `main` (`git diff main...HEAD`): only `CLAUDE.md` (Commands section), `app/**`, `gradle/libs.versions.toml` and this card. Nothing outside the owned paths; no secrets in the diff.
+
+**Verification run by the reviewer.** `./gradlew build --rerun-tasks` with Temurin 25.0.5.1: BUILD SUCCESSFUL; `:app:test` 6/6 passed, 0 skipped (ApplicationConfigTest 2, ApplicationSmokeTest 4). Manual startup against a database is deferred to Task 04, as the card says; accepted.
+
+**Acceptance criteria.**
+- Application class plus `application.yml` with `local` and `test` profiles: met. Credentials are bare `${DB_USERNAME}` / `${DB_PASSWORD}` in every document; only the `local` URL has a default, and it holds no secret. `ApplicationConfigTest` enforces this and cannot pass vacuously (minimum-count asserts).
+- `/actuator/health`, `/v3/api-docs` and Swagger UI: met and covered by `ApplicationSmokeTest` through the real DispatcherServlet. Only `health` is exposed, and the test asserts `/actuator/env` and `/actuator/beans` return 404.
+- JVM memory settings for the free plan: documented in `app/README.md` and not applied, as required. The flags and their reasons are sound.
+
+**Five axes.**
+- Correctness: Boot 4 artifact names (`starter-webmvc`, `starter-webmvc-test`) and the auto-configuration class names in the exclusion match Boot 4.2. The context starts, so the excluded class names resolve.
+- Architecture: the layered packages with `package-info.java` rules match the plan. Boot-managed libraries have no version, as the catalog's own rule says. `open-in-view: false` and `ddl-auto: validate` are the right defaults with Flyway owning the schema.
+- Security: secrets come only from the environment; Actuator exposure is minimal; health details are `never` by default. Keeping Swagger UI public is a deliberate choice for the showcase and is commented.
+- Performance: nothing relevant at this stage.
+- Docs: `app/README.md` covers layout, profiles, env vars, endpoints, running and JVM memory. The CLAUDE.md Commands entries are accurate.
+
+**Non-blocking findings.**
+- Consider: no test asserts the production (no-profile) health `show-details: never`. The smoke test runs under `test`, which shows details on purpose. Task 05 or a later task could add a small no-profile check that `/actuator/health` has no `components`.
+- Consider: the env-var contract (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`) is a convention later tasks (04, 08, 10) depend on. A short ADR when Task 04 wires `.env`/Compose would make it binding. No ADR is needed for this task.
+- FYI: with `DB_URL` unset outside `local`, startup fails with an unresolved-placeholder or driver error rather than a named "DB_URL missing" message. That is acceptable now.
+- FYI: PR #6 also edits the CLAUDE.md Commands section; whichever lands second needs a trivial rebase there.
+- FYI: Mockito's dynamic-agent warning on JDK 25 shows in the test output; Task 33 or the test setup can add `-XX:+EnableDynamicAgentLoading` or the Mockito agent configuration later.
+
+**Verdict: APPROVED.** Merging is held for owner approval (orchestrator instruction).
