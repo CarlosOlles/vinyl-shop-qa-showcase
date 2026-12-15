@@ -53,4 +53,6 @@
 
 **Documentation:** CLAUDE.md Commands updated. `app/README.md` and `application.yml` (not owned) already describe the `test` profile as "Testcontainers replaces the datasource", which is now true, so no change needed there.
 
+**PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/16 (first commit holds only the card move because staging aborted on a stale path; squash merge makes it irrelevant).
+
 **Remaining issues:** none. Note for Task 10: CI must run `:app:test` on a runner with Docker (GitHub-hosted Ubuntu has it).
