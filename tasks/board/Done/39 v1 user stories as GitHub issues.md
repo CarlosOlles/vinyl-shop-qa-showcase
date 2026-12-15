@@ -595,3 +595,33 @@ Feature: Cart
 **Remaining issues:** `docs/api-conventions.md` (Task 15) must record default 20 / maximum 100 / capped, which issue #8 states as the owner's decision.
 
 **PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/13 (branch `chore/39-user-story-issues`, rebased on `27caa34`).
+
+## Review (round 1, 2026-12-15)
+
+**Verdict:** APPROVED.
+
+**Checked**
+- **Issues match the approved drafts.** The bodies of #8-#12 (`gh issue view --json body`) are byte-identical to Drafts 1-5 on this card (diffed after normalising line endings and trailing blank lines). Titles match the commands. All five are open and labelled `enhancement, user-story, v1`, which is the owner's label decision.
+- **Labels.** `user-story` (#C2E0C6) and `v1` (#FEF2C0) exist with the descriptions in the commands.
+- **Board.** All five issues are items on board #1 ("Vinyl Shop — product user stories") with Status `Backlog` (`gh issue view --json projectItems`).
+- **Verification command.** `gh issue list --label user-story --label v1` lists exactly five issues (#8-#12).
+- **Owner decisions are reflected.** Default page size 20, maximum 100, size above the maximum capped (#8). Stock is not checked in v1 (#12 Notes). An empty or blank search returns the whole catalogue (D9, #11).
+- **Template shape.** Each body has the five sections of `.github/ISSUE_TEMPLATE/user-story.yml` (User story, Acceptance criteria (Gherkin), Test layers, Why these layers, Notes). The test-layer checkboxes match the layers named in "Why these layers".
+- **Edge cases in acceptance criterion 2.** Every listed case has a scenario: default and maximum page size, invalid page/size → 400, missing record → 404, inclusive year bounds, `yearFrom > yearTo` → 400, combined filters with no results, case, accents and extra spaces, `AC/DC`, `'` and `%` matched literally (plus `_`), empty or blank search → whole catalogue, no results → empty state, increment on re-add, quantity ≥ 1, Σ price × quantity, reload survival, and stock not checked. Worked example in #12: 19.99 × 3 + 24.50 = 84.47, which is correct.
+- **Scenario → task acceptance criteria.** I mapped each scenario by hand against cards 15-32:
+  - #8: Tasks 15, 17 and 24.
+  - #9: Tasks 15, 18, 24 and 25.
+  - #10: Tasks 19, 24, 26 and 32.
+  - #11: Tasks 16, 20, 26 and 32.
+  - #12: Tasks 15, 21, 22, 27 and 32.
+
+  Every scenario maps, with the one exception below.
+- **Cards 16-27.** Each card gained only the `**Issue:** #n` line under its priority, and the lines follow the mapping table. `tasks/plan.md` is unchanged.
+- **Owned paths.** The PR changes only `README.md`, cards 16-27 and this card. `CLAUDE.md` and `CONSTRAINTS.md` are untouched. The change has no secrets.
+- **README.** The paragraph no longer links the private board, which would 404 for the public. It now links the public `user-story` issue query, which is correct. `docs/ai-assisted-development.md` needs no change because the workflow did not change. That rationale is valid.
+
+**Findings (none blocking)**
+- **Consider (follow-up for Task 17):** #8's scenario "Page past the last one" (empty page, totals still describe the whole catalogue) is not stated in any task's acceptance criteria. Task 17's service integration test walks the pages up to the last one but not beyond it. "Why these layers" assigns the scenario to Tasks 16 and 17. Spring Data's default behaviour makes it very likely to pass anyway. The fix lies outside this task's owned paths (the AC of card 17), and the issue text is owner-approved, so this does not block. Recommendation: the Task 17 worker covers it in the `@SpringBootTest` (or the orchestrator adds it to card 17's acceptance criteria).
+- **FYI:** Task 15 must record default 20 / maximum 100 / capped in `docs/api-conventions.md`. The worker already lists this under Remaining issues.
+
+**Tests:** no build or test command applies, because the change is Markdown and GitHub issues only and touches no code. The verification commands above were run by the reviewer.
