@@ -67,3 +67,29 @@
 **Remaining issues:** manual post-merge check above; optional triage labels need owner approval.
 
 **PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/2 (title in commit-subject form so the squash commit follows the convention).
+## Review (round 1, reviewer): APPROVED
+
+**Scope reviewed:** PR #2 diff and files on disk: `.github/ISSUE_TEMPLATE/{user-story,bug-report,config}.yml`, `.github/pull_request_template.md`, `.github/dependabot.yml`, this card. No changes outside the owned paths (`git diff --name-only main...HEAD`).
+
+**Acceptance criteria**
+- User story form: "As a / I want / so that", Gherkin acceptance criteria (`render: gherkin`, prefilled skeleton), "Test layers" checkboxes plus a required "Why these layers" field. Met.
+- Bug report form: expected/actual, steps, test data, logs, Playwright trace/report link, suspected root cause, version/commit, triage category dropdown with product/test/data/infrastructure/flaky (required). Also "where detected" and "test and layer that caught it", which match plan section 6 and `docs/bug-log.md`. Met.
+- PR template: what changes, linked issue, affected layers, how it was tested, plus a checklist that follows the CLAUDE.md rules. Met.
+- `dependabot.yml`: gradle `/`, npm `/frontend` + `/e2e`, github-actions `/`, all weekly. Met. The folder names match the plan's repository layout.
+
+**Verification (re-run by reviewer, scratch venv)**
+- `yamllint -d "{extends: default, rules: {line-length: {max: 160}, document-start: disable, truthy: {check-keys: false}}}" .github/`: passed. With plain defaults, the only findings are cosmetic line-length > 80.
+- `check-jsonschema --builtin-schema vendor.dependabot .github/dependabot.yml`: ok.
+- `check-jsonschema --builtin-schema vendor.github-issue-forms` on both forms: ok.
+- `check-jsonschema --builtin-schema vendor.github-issue-config .github/ISSUE_TEMPLATE/config.yml`: ok.
+- Labels referenced (`bug`, `enhancement`) exist in the repo (`gh label list`). No labels were created.
+- No secrets in the diff.
+- Manual GitHub check: GitHub only serves templates from the default branch, so this can only run after the merge. The reviewer checks it after the squash-merge (GraphQL `issueTemplates` / `pullRequestTemplates`) and reports the result to the orchestrator.
+
+**Non-blocking notes**
+- The `dependabot.yml` comment only says the npm directories are missing for now. The Gradle build (Task 02) and `.github/workflows` (Task 10) do not exist yet either, so those ecosystems will also log "nothing to update / not found" until then. Nothing breaks.
+- Consider adding a `docker` ecosystem once the `Dockerfile` lands (Task 08). This is outside this card's AC.
+- The triage labels (`flaky`, etc.) still need an owner decision, as the handoff says. Plan section 5 expects a `flaky` label for flaky issues (Task 38 / owner).
+
+**Documentation:** the files carry their own explanatory comments with links to the GitHub docs. CLAUDE.md, README and `docs/ai-assisted-development.md` do not need changes, because no command or workflow changed. The rationale is verified.
+
