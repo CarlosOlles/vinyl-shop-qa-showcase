@@ -66,3 +66,32 @@
 - Task 10 (CI) must create `.env` with `cp .env.example .env` as documented.
 - Compose project name is fixed (`vinyl-shop`), so all worktrees share one local database volume; intended (one local DB), but parallel tasks that run different migrations against it can conflict; `docker compose down -v` resets it.
 - On Neon, `unaccent` relies on the default role (member of `neon_superuser`) and the extension being trusted; to be confirmed in the deployment phase.
+
+## Review (round 1, reviewer): APPROVED
+
+**Scope reviewed:** PR #14 (`feat/04-postgres-flyway` vs `main`): `docker-compose.yml`, `.env.example`, `app/build.gradle.kts`, `application.yml`, `V1__baseline.sql`, `ApplicationSmokeTest` (Javadoc), `app/README.md`, `README.md`, `CLAUDE.md` (Commands only), `gradle/libs.versions.toml`, ADR 0007 and its index row, this card. All changes are inside the owned paths; `CONSTRAINTS.md` and the CLAUDE.md Rules section are untouched.
+
+**Verification (all executed by the reviewer, Java 25.0.5.1, Docker engine 29.10.2 already running)**
+- `./gradlew build --rerun-tasks`: BUILD SUCCESSFUL; `:app:test` 6/6 passed (ApplicationConfigTest 2, ApplicationSmokeTest 4), 0 skipped.
+- Without `.env`: `docker compose config` fails with "required variable DB_PASSWORD/DB_USERNAME is missing a value: set ... in .env (cp .env.example .env)".
+- `cp .env.example .env && docker compose up -d --wait postgres`: `vinyl-shop-postgres-1` on `postgres:18.7-alpine`, `Up (healthy)`.
+- `./gradlew :app:bootRun`: profile `local`, `Database: ... (PostgreSQL 18.7)`, `Migrating schema "public" to version "1 - baseline"`, `Successfully applied 1 migration ... now at version v1`; `GET /actuator/health` → `"status":"UP"`, `db` UP.
+- psql: `unaccent` 1.1 installed, `unaccent('Camarón')` → `Camaron`.
+- Experiment: a misnamed `V2_typo.sql` makes bootRun fail with "Invalid versioned migration name format" (file removed afterwards), so `validate-migration-naming` works as claimed.
+- Experiment: `DB_PASSWORD=wrong ./gradlew :app:bootRun` fails with "password authentication failed", so a shell variable does win over `.env` as ADR 0007 states.
+- Cleaned up: app stopped, `docker compose down -v`, local `.env` removed.
+
+**Checks against decisions and official sources**
+- D1-D11 say nothing about the Postgres version; plan section 1 names Neon as production. Neon's version policy (fetched 2026-12-15): "Postgres 18 is the default version for new projects", and Neon runs 18.7, so `postgres:18.7-alpine` matches the major and even the minor. The tag exists on Docker Hub.
+- `unaccent`: listed for PG14-19 on Neon's extensions page; `contrib/unaccent/unaccent.control` on REL_18_STABLE has `trusted = true`, so the ADR/migration comment that it needs no superuser is correct.
+- The postgres 18+ image volume path (`/var/lib/postgresql`) is correct for the 18 image layout.
+- Secrets: `.env` is git-ignored (`.gitignore:3`), `!.env.example` kept; `.env.example` holds only throwaway values (`local-dev-only`); no credential in `application.yml` (still enforced by `ApplicationConfigTest`); nothing secret in the diff.
+- ADR 0007 is well reasoned (alternatives, consequences) and indexed as Accepted. Docs (root README, app/README, CLAUDE.md Commands) describe the setup step, the commands and the limits accurately.
+
+**Findings (none blocking)**
+- Nit: the `bootRun` `.env` reader handles plain `KEY=VALUE` and double quotes only; Compose also accepts single quotes and ` # inline comments` on unquoted values, so a `.env` that Compose reads correctly could give the app a different value. The limit is documented in ADR 0007 Consequences; fine for now.
+- Nit: one comment line in `V1__baseline.sql` ("(Neon's default role is not a real superuser). IF NOT EXISTS ...") is not wrapped like the rest.
+- FYI: the fixed Compose project name means all worktrees share one database volume (noted in the handoff); parallel tasks with different migrations should `down -v` between runs.
+- FYI: no migration test here by design; Task 05's Testcontainers context test must exercise V1 (and should assert the Flyway history), as the smoke-test Javadoc now says.
+
+**Verdict:** APPROVED.
