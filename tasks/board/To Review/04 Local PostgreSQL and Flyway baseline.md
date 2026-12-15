@@ -32,7 +32,7 @@
 
 ## Handoff (round 1, worker)
 
-**Branch:** `feat/04-postgres-flyway`. **PR:** see the PR linked from this branch.
+**Branch:** `feat/04-postgres-flyway`. **PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/14
 
 **Summary**
 - `docker-compose.yml`: `postgres` service on `postgres:18.7-alpine` (Neon's default major for new projects is 18, checked 2026-12-15 on neon.com/docs/postgresql/postgres-version-policy; minor pinned too), named volume `postgres-data` mounted at `/var/lib/postgresql` (the 18+ image layout), `pg_isready` healthcheck. Credentials come from `.env` via `DB_USERNAME`/`DB_PASSWORD` (`:?` makes Compose fail with a "cp .env.example .env" hint if missing); optional `DB_NAME`, `DB_PORT`.
