@@ -72,3 +72,5 @@
 **Documentation:** `CLAUDE.md` Commands lists the frontend commands. Config files carry headers explaining why (D1, D10, D11, ADR 0003/0004/0005). No README change (not owned; README is shared).
 
 **Remaining issues:** none. Note for Task 07: the build output is `frontend/dist/`.
+
+**PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/6
