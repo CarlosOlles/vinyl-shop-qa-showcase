@@ -97,4 +97,5 @@ None blocking. No new task proposals: the only related observation is that secre
 - **Tests run:** `./gradlew build --rerun-tasks --no-build-cache`: 11/11 passed, failures none. Manual checks as above.
 - **Skills used:** none beyond the checkpoint procedure (verification only, no code).
 - **Documentation:** no change needed; the checkpoint changes no capability, command or configuration.
-- **Commit:** on `chore/C1-backend-foundation`, pushed; PR: see below.
+- **Commit:** on `chore/C1-backend-foundation`, pushed.
+- **PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/17
