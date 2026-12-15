@@ -79,3 +79,5 @@
 **Documentation.** `CLAUDE.md` Commands now lists the build commands. README and `docs/` were not touched because they are outside this task's owned paths. A "Running it locally" note in the README (JDK 17+ needed to start Gradle) may be worth adding in a later task.
 
 **Remaining issues.** None blocking. The residual risks for Tasks 23, 29, 33 and 36 are listed above. This machine has no JDK installed, so the owner needs JDK 17+ (25 recommended) locally to run `./gradlew`.
+
+**PR.** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/4
