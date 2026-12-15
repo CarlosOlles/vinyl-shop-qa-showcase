@@ -7,13 +7,13 @@
 **Description:** Verification gate. Confirms the backend foundation works before the frontend is packaged into it. The worker runs every check below and records the evidence (commands, output summaries, screenshots where useful) in this card, then stops with a `NEEDS-OWNER` question asking for sign-off. It never signs off itself. The reviewer lands the card only after the owner's answer is recorded here. Task 07 depends on it.
 
 **Acceptance criteria:**
-- [ ] `./gradlew build` passes, including the Testcontainers integration test.
-- [ ] App runs locally against Compose PostgreSQL; `/actuator/health` is `UP`.
-- [ ] No secrets in the repository (history included).
-- [ ] Owner sign-off recorded in this card (name, date and any follow-up tasks).
+- [x] `./gradlew build` passes, including the Testcontainers integration test.
+- [x] App runs locally against Compose PostgreSQL; `/actuator/health` is `UP`.
+- [x] No secrets in the repository (history included).
+- [x] Owner sign-off recorded in this card (name, date and any follow-up tasks).
 
 **Verification:**
-- [ ] Evidence for every check above is in the card and was produced in this run, not copied from earlier handoffs.
+- [x] Evidence for every check above is in the card and was produced in this run, not copied from earlier handoffs.
 
 **Dependencies:** 01, 02, 03, 04, 05
 
@@ -28,7 +28,16 @@
 
 ---
 
-## Owner question (NEEDS-OWNER, round 1, 2026-12-15)
+## Owner sign-off
+
+- **Owner:** Carlos Ollés
+- **Date:** 2026-12-15
+- **Decision:** checkpoint C1 signed off as is.
+- **Follow-up tasks:** none.
+
+(Answer relayed by the orchestrator and recorded by the worker.)
+
+## Owner question (answered, see "Owner sign-off"; round 1, 2026-12-15)
 
 **Context:** every automated check on this card was run fresh on 2026-12-15 in the worktree for branch `chore/C1-backend-foundation` (HEAD `10c2d56`, identical to `main`). All three checks passed; the evidence is below. The card cannot be completed without your sign-off (fourth acceptance criterion).
 
@@ -84,8 +93,8 @@ None blocking. No new task proposals: the only related observation is that secre
 
 ## Handoff (worker, round 1)
 
-- **Files changed:** this card only (moved TODO -> In Progress; evidence and owner question added). It stays in `In Progress` until the owner answers, per the checkpoint rule.
+- **Files changed:** this card only (moved TODO -> In Progress -> To Review; evidence, owner question, owner sign-off and handoff added).
 - **Tests run:** `./gradlew build --rerun-tasks --no-build-cache`: 11/11 passed, failures none. Manual checks as above.
 - **Skills used:** none beyond the checkpoint procedure (verification only, no code).
 - **Documentation:** no change needed; the checkpoint changes no capability, command or configuration.
-- **Commit:** local commit on `chore/C1-backend-foundation` (not pushed, no PR yet, as instructed by the dispatch).
+- **Commit:** on `chore/C1-backend-foundation`, pushed; PR: see below.
