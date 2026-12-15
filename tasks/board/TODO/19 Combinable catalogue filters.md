@@ -2,6 +2,8 @@
 
 **Priority:** MEDIUM
 
+**Issue:** #10
+
 [tag:phase-1] [tag:backend] [tag:M]
 
 **Description:** Filters by year range (inclusive on both bounds), label, style and format, combinable with each other and with pagination, plus a facets endpoint so the frontend can offer the values that actually exist instead of free text.

@@ -2,6 +2,8 @@
 
 **Priority:** HIGH
 
+**Issue:** #12
+
 [tag:phase-1] [tag:backend] [tag:M]
 
 **Description:** REST endpoints for the cart: create, read, add item, change quantity, remove item, all returning the cart with its total.

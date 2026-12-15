@@ -2,6 +2,8 @@
 
 **Priority:** HIGH
 
+**Issue:** #12
+
 [tag:phase-1] [tag:backend] [tag:M]
 
 **Description:** Anonymous server-side cart (identified by a random UUID the frontend keeps in localStorage) with lines and a `BigDecimal` total. Business rules are test-driven at unit level.

@@ -2,6 +2,8 @@
 
 **Priority:** HIGH
 
+**Issue:** #8
+
 [tag:phase-1] [tag:frontend] [tag:M]
 
 **Description:** Typed API client in `frontend/src/api/` and the catalogue page (`index.html`) with pagination. The client is the unit Pact will test later, so it must hold all HTTP details. Multi-page app (D10): each page is its own HTML file with its own entry module.

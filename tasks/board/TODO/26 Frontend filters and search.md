@@ -2,6 +2,8 @@
 
 **Priority:** MEDIUM
 
+**Issue:** #10, #11
+
 [tag:phase-1] [tag:frontend] [tag:M]
 
 **Description:** Search box and filter controls on the catalogue page; state kept in the URL query string so results can be shared and reloaded.
