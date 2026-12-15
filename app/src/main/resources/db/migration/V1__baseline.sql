@@ -1,0 +1,11 @@
+-- V1: baseline of the schema managed by Flyway (Task 04).
+--
+-- unaccent strips accents so the catalogue search matches "Camaron" with
+-- "Camarón" (Task 20). It ships with PostgreSQL's contrib modules, is available
+-- in the postgres Docker image, Testcontainers and Neon, and it is a trusted
+-- extension, so the database owner can create it without superuser rights
+-- (Neon's default role is not a real superuser). IF NOT EXISTS keeps the migration safe on a database where it
+-- was already enabled by hand (e.g. from Neon's SQL editor).
+--
+-- Reserved migration numbers: V2-V3 Task 16 (catalogue), V4 Task 21 (cart).
+CREATE EXTENSION IF NOT EXISTS unaccent;

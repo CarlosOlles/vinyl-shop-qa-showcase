@@ -10,6 +10,18 @@ A small online record shop (Spring Boot, PostgreSQL, REST API, vanilla TypeScrip
 - [Backlog](tasks/README.md): the task board and its workflow; the ordered index is in [`tasks/plan.md`](tasks/plan.md).
 - [AI-assisted development](docs/ai-assisted-development.md): how Claude Code skills, the board and the orchestrator work together.
 
+## Running it locally
+
+Needs a JDK 17+ to start Gradle (it fetches the Java 25 toolchain) and a running Docker engine.
+
+```sh
+cp .env.example .env                 # once: throwaway local database credentials (.env is git-ignored)
+docker compose up -d --wait postgres # PostgreSQL 18, same major version as production (Neon)
+./gradlew :app:bootRun               # applies the Flyway migrations and starts on port 8080
+```
+
+`http://localhost:8080/actuator/health` then reports `UP`. Details are in [`app/README.md`](app/README.md).
+
 ## How changes land
 
 Every change goes through its own branch and pull request, squash-merged into `main`. The only exception is the bootstrap commit that created this layout, which went to `main` directly.

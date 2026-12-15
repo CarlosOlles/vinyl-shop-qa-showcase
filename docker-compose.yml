@@ -1,0 +1,46 @@
+# Local and CI infrastructure. For now only the database; Task 08 adds the app
+# service so the whole stack starts with one command.
+#
+# Setup (once): cp .env.example .env
+# Compose reads .env from this folder automatically and substitutes the DB_*
+# variables below. The same variables configure the app (application.yml), so
+# one file describes the local database for both (ADR 0007).
+
+name: vinyl-shop
+
+services:
+  postgres:
+    # Same major version as the production database: Neon's default for new
+    # projects is PostgreSQL 18 (checked 2026-12-15,
+    # https://neon.com/docs/postgresql/postgres-version-policy). The minor version
+    # is pinned too, so every machine and CI run uses the identical server;
+    # bump it on purpose, never by a moving tag.
+    image: postgres:18.7-alpine
+    environment:
+      # The image creates this user (as superuser) and database on first start
+      # only, when the volume is empty. Changing them later needs
+      # `docker compose down -v`, which deletes the local data.
+      POSTGRES_USER: ${DB_USERNAME:?set DB_USERNAME in .env (cp .env.example .env)}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env (cp .env.example .env)}
+      POSTGRES_DB: ${DB_NAME:-vinyl_shop}
+    ports:
+      # Host port defaults to 5432, the one the app's `local` profile expects;
+      # set DB_PORT in .env if another PostgreSQL already uses it (and DB_URL to match).
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      # From PostgreSQL 18 the image keeps its data in /var/lib/postgresql/18/docker
+      # and declares /var/lib/postgresql as the volume, so the volume is mounted
+      # there (not at the pre-18 /var/lib/postgresql/data).
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      # Healthy only once the server accepts connections to the app's database,
+      # so `docker compose up --wait` and later services (Task 08) can depend on it.
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  # Named volume: data survives `docker compose down`; `down -v` resets it.
+  postgres-data:

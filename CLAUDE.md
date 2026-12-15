@@ -29,7 +29,11 @@ Gradle needs a JDK 17+ on the machine to start (`JAVA_HOME` or `PATH`); it compi
 - `./gradlew :app:build` / `./gradlew :api-tests:build`: build one module.
 - `./gradlew javaToolchains`: show which JDK the Java 25 toolchain resolved to.
 - `./gradlew :app:test`: run the app's tests (no database needed yet; Testcontainers from Task 05).
-- `DB_USERNAME=... DB_PASSWORD=... ./gradlew :app:bootRun --args='--spring.profiles.active=local'`: start the app against the local database (needs Task 04's Compose database). Profiles, environment variables and endpoints (`/actuator/health`, `/v3/api-docs`, `/swagger-ui.html`) are in [`app/README.md`](app/README.md).
+
+Local database and app (needs a running Docker engine):
+- `cp .env.example .env`: once per clone; Compose and `bootRun` both read `.env` (git-ignored, throwaway local values only, ADR 0007). CI creates it the same way.
+- `docker compose up -d --wait postgres`: start PostgreSQL 18 and wait until healthy. `docker compose down` stops it; `down -v` also wipes the data.
+- `./gradlew :app:bootRun`: run the app with the `local` profile and the `.env` credentials against the Compose database; Flyway applies `app/src/main/resources/db/migration` on startup. Profiles, environment variables and endpoints (`/actuator/health`, `/v3/api-docs`, `/swagger-ui.html`) are in [`app/README.md`](app/README.md).
 
 Frontend (`frontend/`, Node 24 pinned in `frontend/.nvmrc` and `engines`; run `npm --prefix frontend ci` once first):
 - `npm --prefix frontend run dev`: Vite dev server; proxies `/api` to the app on `localhost:8080`.
