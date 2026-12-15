@@ -1,0 +1,79 @@
+# Application configuration. The first document holds the defaults, which are
+# also what production (Render + Neon) runs with: no profile active.
+# Profiles:
+#   local - a developer machine against the Docker Compose database (Task 04).
+#   test  - automated tests (Testcontainers replaces the datasource, Task 05).
+#
+# Secrets never live in this file. Database credentials come only from environment
+# variables (a git-ignored .env locally, GitHub Secrets in CI, Render's environment
+# in production). ApplicationConfigTest fails the build if a username or password
+# gets a literal value or a fallback default here.
+
+spring:
+  application:
+    name: vinyl-shop
+  datasource:
+    # Required in production: no default, so a missing variable stops the app at
+    # startup instead of silently pointing at the wrong database.
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  jpa:
+    # Flyway owns the schema (Task 04). Hibernate only checks that the entities
+    # match it and never creates or alters tables.
+    hibernate:
+      ddl-auto: validate
+    # Keep the persistence context inside the service layer: lazy loading from a
+    # controller or a JSON serializer would hide N+1 queries.
+    open-in-view: false
+
+management:
+  endpoints:
+    web:
+      # Only health is reachable over HTTP; the other endpoints (env, beans,
+      # heapdump...) would leak configuration on a public URL.
+      exposure:
+        include: health
+  endpoint:
+    health:
+      # Public instance: report UP/DOWN only, not which component failed.
+      show-details: never
+
+springdoc:
+  # Defaults, stated here so they are easy to find: the spec is served at
+  # /v3/api-docs and Swagger UI at /swagger-ui.html. They stay on in production
+  # on purpose: the documented API is part of the showcase.
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+---
+spring:
+  config:
+    activate:
+      on-profile: local
+  datasource:
+    # The Compose database on its default port; the URL holds no secret, so it may
+    # have a default. Username and password still come from the environment.
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/vinyl_shop}
+
+management:
+  endpoint:
+    health:
+      # Locally it helps to see which component (database, disk) is DOWN.
+      show-details: always
+
+---
+spring:
+  config:
+    activate:
+      on-profile: test
+  main:
+    banner-mode: off
+
+management:
+  endpoint:
+    health:
+      # Tests assert on component health (e.g. the database) once it exists.
+      show-details: always
