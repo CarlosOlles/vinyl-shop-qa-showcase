@@ -41,6 +41,12 @@ Local database and app (needs a running Docker engine):
 - `docker compose up --build -d --wait`: build the app image (root `Dockerfile`) and start PostgreSQL plus the app on port 8080; returns once both are healthy. Needs only Docker.
 - `docker build --build-arg JAR_SOURCE=prebuilt -t vinyl-shop-app .`: package the jar from `./gradlew :app:bootJar` instead of compiling inside the image (what CI does).
 
+API tests (`api-tests/`, REST Assured against an already running app; start it first with `docker compose up --build -d --wait`):
+- `./gradlew :api-tests:apiSmokeTest`: only the `@Tag("smoke")` tests (PR suite, post-deploy check).
+- `./gradlew :api-tests:apiRegressionTest`: every API test, smoke included (nightly regression).
+- Base URL: `-Dapi.baseUrl=https://...` on the Gradle command line, or the `API_BASE_URL` environment variable; default `http://localhost:8080`. Both tasks always run (never up to date).
+- The module's plain `test` task is disabled, so `./gradlew build` compiles the API tests but never runs them and needs no running app.
+
 Frontend (`frontend/`, Node 24 pinned to an exact version in `frontend/.nvmrc` (read by Gradle, nvm and CI) and to the major in `engines`; run `npm --prefix frontend ci` once first):
 - `npm --prefix frontend run dev`: Vite dev server; proxies `/api` to the app on `localhost:8080`.
 - `npm --prefix frontend run build`: type-check and build the three pages into `frontend/dist/`.
