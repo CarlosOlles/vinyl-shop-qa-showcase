@@ -1,3 +1,32 @@
+## Review (round 1, 2026-12-15): CHANGES_REQUESTED
+
+**Scope.** PR #15 (`chore/13-constraints`): `CONSTRAINTS.md` (new), `CLAUDE.md` (one Rules line), this card. No files outside the owned paths; nothing under `app/**`, `gradle/**` or `tasks/orchestration/**`.
+
+**Owner decisions match the document.** Q1 (a)+(b): frontend unit coverage (≥ 80% lines, Vitest `coverage.thresholds`) and dependency vulnerabilities (0 high/critical) are in "Enforced with numbers"; accessibility is under "Out of scope for v1". Q2: JaCoCo ≥ 80% lines / ≥ 70% branches on `app`, PIT ≥ 80% on `domain` + `service`. Q3: "Every numbered check blocks; none only warns." Q4: `pr.yml` ≤ 15 minutes. Links checked: `docs/ai-assisted-development.md#4-where-the-human-stays-in-the-loop`, ADR 0002, `docs/test-strategy.md#principles` all resolve; tasks 10, 23, 31, 33, 34, 35, 37, 38 exist with matching scope; `ban-ts-comment` is in `strictTypeChecked`, which `frontend/eslint.config.js` uses. `CLAUDE.md` points to `CONSTRAINTS.md`.
+
+### Findings
+
+1. **(Required) The "Frontend lint and format" row claims enforcement that does not exist.** It says "0 ESLint errors or warnings", checked by `npm run lint`, wired "Now (local)". `npm run lint` is `eslint . && prettier --check .` with no `--max-warnings 0`, and ESLint exits 0 on warnings. Verified by experiment: a file with an unused `// eslint-disable-next-line no-console` gives `0 errors, 1 warning` and `eslint exit=0` (probe file removed afterwards). This is exactly the case the document itself calls "an aspiration" (line 3), and it is the F4 case too: unused-disable-directive reports are warnings by default. The quality bar must not overstate what is enforced. Fix within the owned paths, one of:
+   - say "0 ESLint errors (enforced now); 0 warnings enforced from Task 10, which adds `--max-warnings 0` to `npm run lint`" and put that on the follow-up list for card 10 (or whichever task owns `frontend/package.json` next); or
+   - keep "0 warnings" but change "Checked by" for warnings to "Review" until the flag is in place, naming the task that adds it.
+   (Adding the flag to `frontend/package.json` is not in this task's owned paths.)
+
+2. **(Required, same kind, smaller) "Test suites: 0 skipped" is listed as checked by `./gradlew build`, `npm test`, …** None of these commands fails on a skipped test (JUnit and Vitest report skips as passing runs). F1 already says the skipped-count check comes with Task 34 and is review-only until then; make this row consistent with F1 (e.g. "100% pass: the commands above; 0 skipped: review now, PR report from Task 34").
+
+**Nit.** "Last reviewed: 2026-12-15" duplicates the agreement date on the same line; fine to keep as the field later reviews update.
+
+### Checks run
+
+- `npm --prefix frontend ci`, then `npm --prefix frontend run lint`: passed (exit 0). `npm --prefix frontend test`: 3/3 passed. `npm --prefix frontend run typecheck`: passed.
+- Gradle build not run: no Java, Gradle or app file is changed in this PR.
+- PR #15: no status checks reported yet (none exist before Task 10).
+
+### Next
+
+Worker fixes findings 1 and 2 in `CONSTRAINTS.md` (wording only; the owner's thresholds are unchanged, so no new owner question is needed) and adds the `--max-warnings 0` follow-up to the handoff for the orchestrator. Back to To Review for round 2.
+
+---
+
 # Task 13: Quality bar in CONSTRAINTS.md
 
 **Priority:** HIGH
