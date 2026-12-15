@@ -80,6 +80,11 @@ postgresql = { module = "org.postgresql:postgresql" }
 spring-boot-starter-flyway = { module = "org.springframework.boot:spring-boot-starter-flyway" }
 # Flyway's PostgreSQL support is a separate module since Flyway 10.
 flyway-database-postgresql = { module = "org.flywaydb:flyway-database-postgresql" }
+# Integration tests against a real PostgreSQL (ADR 0001): Boot's @ServiceConnection
+# support plus the Testcontainers PostgreSQL module. Testcontainers 2.x prefixes
+# every module artifact with "testcontainers-"; the Boot BOM manages its version.
+spring-boot-testcontainers = { module = "org.springframework.boot:spring-boot-testcontainers" }
+testcontainers-postgresql = { module = "org.testcontainers:testcontainers-postgresql" }
 
 # --- App (versions not managed by Spring Boot) ---
 springdoc-openapi-webmvc-ui = { module = "org.springdoc:springdoc-openapi-starter-webmvc-ui", version.ref = "springdoc" }

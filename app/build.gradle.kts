@@ -1,5 +1,5 @@
-// The Spring Boot service: REST API, OpenAPI docs and Actuator health. Later
-// tasks add Testcontainers (05) and the static frontend (07).
+// The Spring Boot service: REST API, OpenAPI docs and Actuator health. Task 07
+// adds the static frontend.
 
 plugins {
     java
@@ -38,6 +38,11 @@ dependencies {
 
     // spring-boot-starter-test (JUnit, AssertJ, Mockito) plus MockMvc support.
     testImplementation(libs.spring.boot.starter.webmvc.test)
+    // Real PostgreSQL for integration tests, never H2 (ADR 0001). The container is
+    // a Spring bean wired with @ServiceConnection (support/PostgresTestcontainer),
+    // so it starts once per cached test context. Needs a running Docker engine.
+    testImplementation(libs.spring.boot.testcontainers)
+    testImplementation(libs.testcontainers.postgresql)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 
