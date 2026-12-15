@@ -28,7 +28,8 @@ Gradle needs a JDK 17+ on the machine to start (`JAVA_HOME` or `PATH`); it compi
 - `./gradlew projects`: list the modules (`:app`, `:api-tests`).
 - `./gradlew :app:build` / `./gradlew :api-tests:build`: build one module.
 - `./gradlew javaToolchains`: show which JDK the Java 25 toolchain resolved to.
-- `./gradlew :app:test`: run the app's tests (no database needed yet; Testcontainers from Task 05).
+- `./gradlew :app:test`: run the app's tests. Needs a running Docker engine: the integration tests start PostgreSQL (same image as Compose) with Testcontainers; no `.env` or `DB_*` variables needed. New database-backed tests reuse it with `@Import(PostgresTestcontainer.class)` (`app/src/test/java/.../support/`).
+- `./gradlew :app:test --tests '*ApplicationIntegrationTest'`: run one test class.
 
 Local database and app (needs a running Docker engine):
 - `cp .env.example .env`: once per clone; Compose and `bootRun` both read `.env` (git-ignored, throwaway local values only, ADR 0007). CI creates it the same way.

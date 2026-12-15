@@ -29,8 +29,9 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
  * <p><b>Real vs mocked:</b> everything is real except the database: the datasource
  * and JPA auto-configurations are excluded so this test needs no running database
  * (Flyway's auto-configuration then backs off too, having no DataSource), and H2
- * is ruled out (ADR 0001). Task 05 adds the context test against a real PostgreSQL
- * in Testcontainers, which covers the migrations and the database part of health.
+ * is ruled out (ADR 0001). {@link ApplicationIntegrationTest} starts the context
+ * against a real PostgreSQL in Testcontainers and covers the migrations and the
+ * database part of health.
  */
 @SpringBootTest(properties = "spring.autoconfigure.exclude="
         + "org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration,"
