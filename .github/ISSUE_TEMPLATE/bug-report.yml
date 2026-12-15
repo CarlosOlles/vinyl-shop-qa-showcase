@@ -1,0 +1,119 @@
+# Bug report issue form (GitHub issue forms syntax:
+# https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-issue-forms).
+# Step 3 of the failure flow (plan, section 6): after triage, every real
+# failure is filed with enough evidence to reproduce it without asking the
+# reporter anything. The triage categories match docs/triage-guide.md.
+name: Bug report
+description: A failure found by a test run (PR, nightly) or by hand, with the evidence needed to reproduce and triage it.
+title: "[Bug]: "
+# Only labels that already exist in the repository are listed; GitHub ignores
+# labels that do not exist instead of creating them.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Fill in every section you can. A bug that cannot be reproduced from this issue alone is not ready for a fix.
+        Classify the failure first, following `docs/triage-guide.md`.
+
+  - type: dropdown
+    id: triage-category
+    attributes:
+      label: Triage category
+      description: What failed? A test-only failure (e.g. a changed `data-testid`) is "test", not "product".
+      options:
+        - product (the application behaves wrongly)
+        - test (the test is wrong, the product is fine)
+        - data (seed or test data is wrong or missing)
+        - infrastructure (CI, Docker, network, external service)
+        - flaky (fails and then passes on retry)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: detected-in
+    attributes:
+      label: Where it was detected
+      options:
+        - PR pipeline
+        - Nightly regression
+        - Manual testing
+        - Production (deployed app)
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Version / commit
+      description: Commit SHA (and app version or tag if there is one) where the failure happens.
+      placeholder: "e.g. 3f2c1ab (v2)"
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Numbered steps, or the exact command and test name that fails.
+      placeholder: |
+        1. Run `npx playwright test e2e/tests/cart.spec.ts` against `docker compose up`
+        2. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+    validations:
+      required: true
+
+  - type: textarea
+    id: data
+    attributes:
+      label: Test data
+      description: Records, users, cart contents or request bodies involved (e.g. a record with stock 0, the artist "Camarón").
+    validations:
+      required: false
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Relevant log lines or stack trace. Pasted as code automatically, so no backticks are needed.
+      render: shell
+    validations:
+      required: false
+
+  - type: input
+    id: playwright-trace
+    attributes:
+      label: Playwright trace / report
+      description: Link to the Allure report, the CI run or the uploaded `trace.zip` (UI E2E failures).
+      placeholder: "https://github.com/<owner>/<repo>/actions/runs/..."
+    validations:
+      required: false
+
+  - type: textarea
+    id: root-cause
+    attributes:
+      label: Suspected root cause
+      description: Your best hypothesis, with the PR or commit that probably introduced it if known.
+    validations:
+      required: false
+
+  - type: textarea
+    id: caught-by
+    attributes:
+      label: Test and layer that caught it
+      description: Feeds the `docs/bug-log.md` entry (test name, pyramid layer, time to detection).
+    validations:
+      required: false

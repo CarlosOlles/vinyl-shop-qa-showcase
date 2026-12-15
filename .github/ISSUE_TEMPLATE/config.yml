@@ -1,0 +1,6 @@
+# Issue template chooser configuration
+# (https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/configuring-issue-templates-for-your-repository).
+# Blank issues are disabled so every issue is either a user story or a bug
+# report, as in a real team's tracker. Issues created through the API or
+# `gh issue create --body` are not affected.
+blank_issues_enabled: false

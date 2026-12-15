@@ -1,0 +1,41 @@
+# Dependabot version updates
+# (https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference).
+# Weekly PRs keep dependencies current without flooding the board; each one
+# goes through the normal PR pipeline, so a breaking upgrade is caught by the
+# tests like any other change. Commit messages follow conventional commits.
+version: 2
+updates:
+  # Gradle: the root build (settings.gradle.kts) and the version catalog in
+  # gradle/libs.versions.toml, which Dependabot reads for every subproject.
+  - package-ecosystem: "gradle"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "build"
+      include: "scope"
+
+  # npm: the frontend (Vite + Vitest + Pact JS) and the Playwright suite each
+  # have their own package.json. Until those folders exist (Tasks 06 and 31)
+  # Dependabot reports them as missing in the Dependabot log; nothing breaks.
+  - package-ecosystem: "npm"
+    directories:
+      - "/frontend"
+      - "/e2e"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "build"
+      include: "scope"
+
+  # GitHub Actions used in .github/workflows/*.yml. "/" is the documented
+  # value: Dependabot looks in .github/workflows from there.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "ci"
+      include: "scope"
