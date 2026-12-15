@@ -99,3 +99,18 @@ None blocking. No new task proposals: the only related observation is that secre
 - **Documentation:** no change needed; the checkpoint changes no capability, command or configuration.
 - **Commit:** on `chore/C1-backend-foundation`, pushed.
 - **PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/17
+
+## Review (reviewer, round 1, 2026-12-15): APPROVED
+
+**Scope:** checkpoint card only (PR #17). The branch diff against `main` touches only this card (lane moves and recorded evidence); no application code, docs or config changed, as a checkpoint requires.
+
+**Checks:**
+- **Owner sign-off recorded:** yes. "Owner sign-off" section names Carlos Ollés, 2026-12-15, "signed off as is", follow-ups none. Matches the sign-off the orchestrator relayed ("sign off C1", 2026-12-15). Fourth acceptance criterion satisfied.
+- **Evidence is real (spot-check rerun):** `./gradlew build --rerun-tasks` in the worktree (Temurin JDK 25.0.5.1, Docker Engine 29.10.2): `BUILD SUCCESSFUL`, 8 tasks executed. JUnit XML (fresh timestamps 2026-12-15T21:24-21:25Z): `ApplicationConfigTest` 2/2, `ApplicationIntegrationTest` (Testcontainers) 4/4, `ApplicationSmokeTest` 4/4, `PostgresImageInSyncTest` 1/1; 11/11 passed, 0 failures, 0 errors, 0 skipped. Matches the worker's recorded counts and test names exactly.
+- **Health/Compose and secrets evidence:** not rerun (a light spot-check was requested); the recorded evidence is specific and internally consistent (versions, Flyway output, pinned gitleaks digest, commit counts with the 2 unscanned rename-only commits explained). The branch adds no secrets: the diff is the card text only.
+- **Documentation:** no change needed; the checkpoint changes no capability or command. Rationale verified.
+
+**Findings:** none blocking.
+- FYI: secret detection relies on GitHub push protection (CONSTRAINTS.md F6) rather than a CI gitleaks step; the worker correctly noted this as a documented decision, and the owner asked for no follow-up.
+
+**Verdict:** APPROVED. Card moved In Review -> Done; PR squash-merged.
