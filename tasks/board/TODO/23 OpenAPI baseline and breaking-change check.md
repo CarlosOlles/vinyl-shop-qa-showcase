@@ -2,6 +2,8 @@
 
 **Priority:** MEDIUM
 
+**Issue:** #8, #9, #10, #11, #12
+
 [tag:phase-1] [tag:contract] [tag:M]
 
 **Description:** Commit the generated OpenAPI spec as `docs/openapi.yaml` and fail the build when the live spec introduces a breaking change against it (decision D6).

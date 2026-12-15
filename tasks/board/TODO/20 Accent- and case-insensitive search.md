@@ -2,6 +2,8 @@
 
 **Priority:** MEDIUM
 
+**Issue:** #11
+
 [tag:phase-1] [tag:backend] [tag:M]
 
 **Description:** Free-text search over title and artist that ignores case and accents, combinable with filters. Uses PostgreSQL `unaccent` (enabled in `V1__baseline.sql`, Task 04), which is why integration tests need a real Postgres (ADR 0001).

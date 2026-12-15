@@ -2,6 +2,8 @@
 
 **Priority:** MEDIUM
 
+**Issue:** #9
+
 [tag:phase-1] [tag:frontend] [tag:S]
 
 **Description:** Record detail page (`record.html?id=<id>`) reached from the catalogue, showing every field and an "Add to cart" button (wired in Task 27); a missing or invalid id shows a friendly message.

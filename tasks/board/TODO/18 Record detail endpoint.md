@@ -2,6 +2,8 @@
 
 **Priority:** MEDIUM
 
+**Issue:** #9
+
 [tag:phase-1] [tag:backend] [tag:S]
 
 **Description:** `GET /api/records/{id}` returns every field of a record; a missing record returns 404 in the common error format.

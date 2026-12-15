@@ -2,6 +2,8 @@
 
 **Priority:** HIGH
 
+**Issue:** #8, #10, #11
+
 [tag:phase-1] [tag:backend] [tag:M]
 
 **Description:** The `record` table, its JPA entity and repository, deterministic seed data designed for edge cases, and the test data builders every later integration and contract test reuses, so every test layer can rely on known data.

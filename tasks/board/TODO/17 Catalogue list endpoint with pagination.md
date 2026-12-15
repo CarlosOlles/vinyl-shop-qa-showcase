@@ -2,6 +2,8 @@
 
 **Priority:** HIGH
 
+**Issue:** #8
+
 [tag:phase-1] [tag:backend] [tag:M]
 
 **Description:** `GET /api/records?page&size` returns the catalogue in the agreed pagination envelope. First vertical slice of the shop.

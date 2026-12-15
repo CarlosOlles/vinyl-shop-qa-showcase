@@ -2,6 +2,8 @@
 
 **Priority:** HIGH
 
+**Issue:** #12
+
 [tag:phase-1] [tag:frontend] [tag:M]
 
 **Description:** Cart UI: add from catalogue/detail, change quantity, remove, total from the API; the cart id lives in localStorage so the cart survives a reload and moving between pages.
