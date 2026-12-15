@@ -61,3 +61,5 @@
 **Remaining issues:**
 - `--configuration-cache` fails: node-gradle 7.1.0 (latest release) `nodeSetup` holds a `Project` reference on Gradle 9.9. The project does not enable configuration cache, so the build is unaffected; noted in CLAUDE.md.
 - Browser-level check of reload is the owner's manual verification (curl only here).
+
+**PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/18
