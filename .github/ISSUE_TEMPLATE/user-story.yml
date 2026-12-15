@@ -1,0 +1,83 @@
+# User story issue form (GitHub issue forms syntax:
+# https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-issue-forms).
+# Every feature starts here (plan, section 3): the Gherkin acceptance criteria
+# become the rows of docs/traceability.md, and the "test layers" field forces
+# the "lowest layer first" decision to be made before any code is written.
+name: User story
+description: A feature or change described from the user's point of view, with Gherkin acceptance criteria.
+title: "[Story]: "
+# Only labels that already exist in the repository are listed; GitHub ignores
+# labels that do not exist instead of creating them.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe **who** needs **what** and **why**. Keep one story per issue so it maps to one branch and one PR.
+
+  - type: textarea
+    id: story
+    attributes:
+      label: User story
+      description: The classic "As a / I want / So that" sentence.
+      value: |
+        As a <type of user>,
+        I want <goal>,
+        so that <benefit>.
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance-criteria
+    attributes:
+      label: Acceptance criteria (Gherkin)
+      description: |
+        One scenario per behaviour, including edge cases (accents, boundaries, stock 0/1, errors).
+        Each scenario becomes a row in `docs/traceability.md`.
+      render: gherkin
+      value: |
+        Feature: <feature name>
+
+          Scenario: <happy path>
+            Given <initial state>
+            When <action>
+            Then <observable outcome>
+
+          Scenario: <edge case or error>
+            Given <initial state>
+            When <action>
+            Then <observable outcome>
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: test-layers
+    attributes:
+      label: Test layers
+      description: |
+        Where each criterion will be tested. Choose the lowest layer that can catch it (see `docs/test-strategy.md`);
+        UI E2E only for what really needs a browser.
+      options:
+        - label: Unit (JUnit 5, Mockito, AssertJ / Vitest)
+        - label: Integration slice (`@WebMvcTest`, `@DataJpaTest` + Testcontainers)
+        - label: Service integration (`@SpringBootTest` + Testcontainers)
+        - label: Contract (Pact consumer/provider, OpenAPI schema)
+        - label: API E2E (REST Assured)
+        - label: UI E2E (Playwright)
+
+  - type: textarea
+    id: layer-rationale
+    attributes:
+      label: Why these layers
+      description: One line per criterion explaining the layer choice, especially for anything that needs UI E2E.
+      placeholder: "Scenario 'accent-insensitive search': unit test of the normaliser + one API E2E check; no browser needed."
+    validations:
+      required: true
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Out of scope, open questions, design links, related issues.
+    validations:
+      required: false
