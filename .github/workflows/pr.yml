@@ -1,0 +1,177 @@
+# PR pipeline v0 (Task 10): the fast suite every pull request to main must pass
+# (ADR 0002: fast PR suite, full nightly regression). Task 34 extends it with
+# contracts, coverage, mutation testing and the UI smoke.
+#
+#   actionlint ─────────────────────────────┐
+#   frontend-lint ──> build-and-smoke ──────┴──> pr-gate
+#
+# pr-gate is the only check branch protection requires (Task 14b), so jobs can be
+# added, split or renamed here without touching the repository settings.
+name: PR
+
+on:
+  pull_request:
+    branches: [main]
+
+# Read-only token: the pipeline only checks out code and uploads artifacts.
+permissions:
+  contents: read
+
+# A new push to the same PR cancels the run still going for the previous commit:
+# only the latest commit's result matters, and it saves runner minutes.
+concurrency:
+  group: pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  # Static check of the workflow files themselves (syntax, expressions, job
+  # dependencies, shellcheck on run: scripts), so a broken pipeline change is
+  # caught in its own PR. Official image, pinned to an exact release.
+  # https://github.com/rhysd/actionlint/blob/main/docs/usage.md
+  actionlint:
+    name: actionlint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Lint workflow files
+        uses: docker://rhysd/actionlint:1.7.12
+        with:
+          args: -color
+
+  # ESLint (zero warnings allowed) and the Prettier check. Its own short job first,
+  # so a style mistake fails in about a minute instead of after the full build.
+  frontend-lint:
+    name: frontend-lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      # Node version from frontend/.nvmrc, the same file Gradle's node plugin and
+      # nvm read, so CI can never lint with a different Node than the build uses.
+      # cache: npm caches ~/.npm keyed on the lock file (not node_modules).
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+        working-directory: frontend
+
+      - name: Lint (ESLint --max-warnings 0, Prettier --check)
+        run: npm run lint
+        working-directory: frontend
+
+  # Compile and test everything once, then run the API smoke tests against the
+  # Compose stack built from that same jar. One job on purpose: the image needs the
+  # jar this job built, and handing it to another job would cost an artifact
+  # round trip and a second Gradle setup for no extra signal.
+  build-and-smoke:
+    name: build-and-smoke
+    needs: frontend-lint
+    # ubuntu-latest ships a running Docker engine, which both Testcontainers (the
+    # integration tests start PostgreSQL, ADR 0001) and Docker Compose need.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      # Java 25 LTS (D7, ADR 0006): the JDK the Gradle toolchain asks for, so it
+      # is found locally instead of downloaded on every run.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      # Caches the Gradle distribution, dependencies and build cache between runs
+      # (read-only on PR branches, written by main). Also validates the wrapper jar.
+      - uses: gradle/actions/setup-gradle@v6
+
+      # ./gradlew build runs `npm ci` through the node-gradle plugin, which reuses
+      # this npm cache. Gradle downloads Node itself from frontend/.nvmrc, so this
+      # step is only here for the cache, not to install Node for the build.
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # Compose only reads .env (Task 04, ADR 0007); the template holds throwaway
+      # values for the local database only, never secrets. Created before the
+      # build (which does not read it) so the always()/failure() Compose steps
+      # below can still parse docker-compose.yml when the build fails, instead of
+      # adding their own red steps on top of the real cause.
+      - name: Create .env from the template
+        run: cp .env.example .env
+
+      # Compile, unit and integration tests (Testcontainers), frontend unit tests and
+      # Vite build, and the Boot jar with the frontend inside (Task 07). The API
+      # tests compile here but do not run: they need the stack started below.
+      - name: Build and test
+        run: ./gradlew build
+
+      # JAR_SOURCE=prebuilt packages the jar the build step built and tested
+      # instead of compiling again inside the image (Task 08, see the Dockerfile).
+      # --wait returns once PostgreSQL and the app pass their healthchecks.
+      - name: Start the Compose stack from the built jar
+        run: docker compose up --build -d --wait
+        env:
+          JAR_SOURCE: prebuilt
+
+      - name: API smoke tests
+        run: ./gradlew :api-tests:apiSmokeTest
+
+      # Container logs are the first thing to read when the stack fails to start
+      # or a smoke test fails; the stack itself is gone after the next step.
+      - name: Save Compose logs
+        if: failure()
+        run: docker compose logs --no-color > compose-logs.txt
+
+      # always(): leave nothing running even if a step above failed. -v also drops
+      # the database volume; the runner is discarded anyway.
+      - name: Stop the Compose stack
+        if: always()
+        run: docker compose down -v
+
+      # Test reports only when something failed: on green runs they add storage and
+      # nobody opens them. Missing paths (a step that never ran) are not an error.
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports
+          path: |
+            app/build/reports/
+            app/build/test-results/
+            api-tests/build/reports/
+            api-tests/build/test-results/
+            compose-logs.txt
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # The single required check (Task 14b). It runs even when a needed job failed or
+  # was cancelled (always()), and fails in that case. Without always(), a failed
+  # dependency would skip this job, and GitHub treats a skipped required check as
+  # passing.
+  pr-gate:
+    name: pr-gate
+    needs: [actionlint, frontend-lint, build-and-smoke]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fail if any job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        # Results go through env, not an inline expression, so nothing is spliced
+        # into the script text.
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          echo "At least one PR job failed or was cancelled:"
+          echo "$RESULTS"
+          exit 1
+      - name: All PR jobs passed
+        run: echo "All PR jobs passed."
