@@ -1,1 +1,1 @@
-export const throwaway14b = "x";
+export const throwaway14b = 'x';
