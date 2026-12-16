@@ -11,3 +11,4 @@ Each file records one decision: its context, the decision itself, the alternativ
 | [0005](0005-multi-page-frontend.md) | Multi-page frontend instead of an SPA router | Accepted |
 | [0006](0006-java-25-lts.md) | Java 25 LTS instead of the latest non-LTS release | Accepted |
 | [0007](0007-database-settings-from-db-env-vars.md) | Database settings come only from `DB_*` environment variables | Accepted |
+| [0008](0008-api-conventions.md) | Problem Details errors, an own page envelope and decimal-string money | Accepted |
