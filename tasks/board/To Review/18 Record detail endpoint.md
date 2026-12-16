@@ -58,3 +58,5 @@
 **Documentation:** `app/README.md` endpoint table and curl example. `docs/api-conventions.md` needed no change: section 3 already specifies `/api/records/abc` → 400 and unknown → 404, and section 7 the 404 shape with this exact detail.
 
 **Remaining issues:** none. The OpenAPI baseline (Task 23) will freeze the new `RecordDetail` schema.
+
+**PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/32 (branch `feat/18-record-detail`; two commits, the first carries only the card move because a staging pathspec failed; the squash merge folds them).
