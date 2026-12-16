@@ -66,3 +66,41 @@
 **Remaining issues.** None known.
 
 **PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/27 (pr-gate green on f7b1ac8; branch up to date with main at handoff).
+
+## Review (round 1, reviewer): APPROVED
+
+**Scope.** PR #27, branch `feat/16-catalogue-data-model` after merging `main` (1a60e9b, Task 40) into it. Files: the two migrations, `domain/Record.java`, `domain/Format.java`, `repository/RecordRepository.java`, `RecordRepositoryTest`, `CatalogueSeedDataTest`, `support/TestDataBuilders.java`, one alias in `gradle/libs.versions.toml`, one `testImplementation` line in `app/build.gradle.kts`, and this card. All of them are within the owned paths. Nothing touches `api/error/**`, `docs/api-conventions.md`, `.github/workflows/**` or `tasks/orchestration/**`.
+
+**Acceptance criteria.**
+- V2: every required column is present, with `price numeric(10,2)` and the named checks `price >= 0` and `stock >= 0`. There are extra checks for non-blank text, the year range and known formats. Each one is named, commented and tested. Met.
+- V3: 66 rows, which I recounted by section: Jazz 23, Flamenco 8, Rock 20, Soul/Pop 7, Electronic 5, Hip Hop 3. That is 3 full pages plus a partial 4th at size 20. The seed has Camarón, Peña and Niña, plus `AC/DC`, several apostrophes and `100% Colombian`. The boundary years have 1969 x2, 1970 x2, 1975 x2, 1980 x4 and 1981 x1. Miles Davis is on 3 labels, and AC/DC, Joy Division and The Beatles are each on 2. Stock 0 and stock 1 each appear on several rows. Every format is there, and the prices include 19.90 and 25.00. Met.
+- `TestDataBuilders`: the defaults are valid and match no seed value. The header documents the cleanup rule: seed rows are never modified, a test's own data is rolled back or deleted in `@AfterEach`, and tests never depend on the order of generated ids. Met.
+- `@DataJpaTest` runs on the Testcontainers PostgreSQL with `replace = NONE`. It checks the round trip after `clear()`, the scale, that the enum is stored by name, rounding, the inclusive bounds and the maximum value. It also checks 16 rejections, each asserting the constraint or column that fired, and an unknown format written over JDBC. Met.
+
+**Tests (run by the reviewer in the worktree, Docker engine running, local JDK 25).**
+- `./gradlew build --rerun-tasks`: BUILD SUCCESSFUL. `:app:test` passed 48/48 with 0 skipped: ApplicationConfigTest 2, ApplicationIntegrationTest 4, ApplicationSmokeTest 4, StaticFrontendTest 5, CatalogueSeedDataTest 10, RecordRepositoryTest 22, PostgresImageInSyncTest 1.
+- Mutation experiments. Each was run on its own and the files were restored afterwards. All three mutants were killed:
+  - `stock >= 0` changed to `stock >= -5` in V2: "negative stock is rejected" failed.
+  - Seed year 1981 changed to 1982: `yearsSitOnAndJustOutsideTheFilterBoundaries` failed.
+  - `100% Colombian` changed to `100 Colombian`: `specialCharactersArePresentForLiteralSearch` failed.
+  - A first, combined attempt (`stock > 0`) broke V3 itself, because the seed has stock-0 rows, so it showed nothing. I discarded it.
+
+**Five axes.**
+- Correctness: the entity matches the schema (Hibernate `ddl-auto: validate`, and the context starts in ApplicationIntegrationTest). With `GENERATED ALWAYS AS IDENTITY`, the seed ids are deterministic on a fresh database. The note about rolled-back inserts consuming identity values is correct and appears in the builder header.
+- Readability: the code is small and clear, and the comments explain why rather than what. The test headers meet F7 (layer, risk, why this layer, what is real and what is mocked).
+- Architecture: the database is the single source of the data rules, and the `Format` enum and the check list point to each other. The repository is a plain `JpaRepository`, and queries are left to Tasks 19 and 20, which is the right scope.
+- Security: there is no user input and no secrets. The only raw SQL is a constant in a test.
+- Performance: not applicable. 66 rows; paging comes from Spring Data.
+- CONSTRAINTS.md floor F1-F9: nothing skipped, no fixed waits, no suppressions, no stubs.
+
+**Worker's flagged points.**
+- Entity named `Record`: accepted. Application code never refers to `java.lang.Record` by name (`record` declarations do not need it), so in practice the shadowing only matters inside `domain` and in files that import the entity. The Javadoc records the choice. A rename would only add churn now.
+- Seed test assumes a default page size of 20: correct. It matches the owner's decision in Task 39 (default 20, max 100). If that ever changes, the constant and the V3 header are the two places to update, as the handoff says.
+
+**Findings.** None blocking.
+- FYI: `app/README.md` does not describe the data model yet. That file is outside this task's owned paths, and V2, V3 and the builder header document the model where it lives. A later API task can add a line there.
+- Nit: the Javadoc on `CatalogueSeedDataTest.DEFAULT_PAGE_SIZE` says Task 15 fixes the value; the owner decision is recorded in Task 39. This is harmless.
+
+**Documentation.** It is accurate. No new command was added (`./gradlew :app:test` is already in CLAUDE.md), so leaving CLAUDE.md unchanged is correct.
+
+**Verdict: APPROVED.**
