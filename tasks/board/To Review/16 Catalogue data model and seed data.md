@@ -64,3 +64,5 @@
 **Documentation.** The seed guarantees are documented in the V3 header, the constraints in V2, the cleanup rule in the `TestDataBuilders` header. No CLAUDE.md command changed (`./gradlew :app:test` already listed). `app/README.md` is not owned by this task, so the data model is not described there; consider a line in a later task.
 
 **Remaining issues.** None known.
+
+**PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/27 (pr-gate green on f7b1ac8; branch up to date with main at handoff).
