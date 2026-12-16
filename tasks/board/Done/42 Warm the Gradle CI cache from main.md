@@ -69,3 +69,27 @@ Trade-off: each merge costs about one extra PR run. The last cold `build-and-smo
 **Documentation:** CLAUDE.md CI description updated. No ADR: this is a CI tuning detail, recorded in the workflow comments.
 
 **Remaining issues:** the post-merge checks above.
+
+## Review (round 1, reviewer): APPROVED
+
+**Scope checked:** PR #29 diff against `main` (1a60e9b): `.github/workflows/pr.yml`, the CI line in `CLAUDE.md` and this card. Nothing outside the owned paths changed.
+
+**Checked against the official setup-gradle docs** (github.com/gradle/actions/blob/main/docs/setup-gradle.md, read during this review):
+- The docs say that by default the action "only saves Gradle build state from Jobs on the default (`main`/`master`) branch". Other branches only restore. A `push` run on `main` therefore writes the cache with the default inputs. No `cache-read-only` or `cache-write-only` override is needed, and none was added.
+- Cache key `…-gradle|<os>|<job-id>[<hash of matrix + workflow name>]-<sha>`. A restore tries the same job/workflow/matrix first, then the same OS and job, then the same OS. It looks on the current branch first, then on the default branch. The push run uses the same workflow (`PR`) and the same job (`build-and-smoke`), so PR runs get the closest restore match. This backs the worker's choice of adding the trigger to `pr.yml`.
+- `cache-cleanup: on-success` is the default. The Enhanced provider is the default and is free for public repositories. The docs list no token permission for saving the cache, so `contents: read` is enough, as the new comment says.
+
+**Correctness:**
+- Concurrency: `pr-${{ github.event.pull_request.number || github.ref }}` gives PR runs the same groups as before (`pr-<n>`) and puts push runs in `pr-refs/heads/main`. `cancel-in-progress` is now `true` only for `pull_request`, so PR behaviour is unchanged and a running `main` run is never cancelled. In a burst of merges, GitHub cancels the older pending run in the group. This is harmless because no required check runs on `main` commits.
+- `pr-gate` keeps its name, its `needs` and its `if: always()` logic. For pull requests its meaning is unchanged, and the ruleset (29684569) still sees the same check name.
+- Push runs on `main` use no secrets. `.env` comes from the committed template, `docker compose down -v` is `if: always()` and the runner is ephemeral, so no Compose resources are left behind. Test-report artifacts are uploaded only on failure, with 14-day retention. A failing `main` run cannot block merges: the ruleset only gates PRs.
+- The trade-off (about one extra pipeline run per merge, against warm PR builds plus a post-merge check of `main`) and the note on the nightly pipeline (Task 35) are in the trigger comment and in the handoff. All acceptance criteria are met.
+
+**Tests and checks run by the reviewer:**
+- `docker run rhysd/actionlint:1.7.12` on the worktree: exit 0, no findings.
+- PR #29 checks on e7d882d (run 49829495016): actionlint, frontend-lint, build-and-smoke and pr-gate are all SUCCESS. The PR is mergeable, CLEAN and up to date with `main`.
+
+**Documentation:** the `CLAUDE.md` CI line accurately describes the push-to-main run and the caches it saves. No ADR is needed: this is a CI tuning detail, documented inline.
+
+**Findings:**
+- FYI: the second verification box (a later PR run restoring the cache, with `build-and-smoke` timed before and after) can only be done on the next PR after merge. The reviewer will record the post-merge `main` run and the cache entries in the PR comment. The PR-restore evidence needs a follow-up card edit, done with the next task's PR.
