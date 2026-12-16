@@ -75,6 +75,10 @@ spring-boot-starter-webmvc = { module = "org.springframework.boot:spring-boot-st
 spring-boot-starter-actuator = { module = "org.springframework.boot:spring-boot-starter-actuator" }
 spring-boot-starter-data-jpa = { module = "org.springframework.boot:spring-boot-starter-data-jpa" }
 spring-boot-starter-webmvc-test = { module = "org.springframework.boot:spring-boot-starter-webmvc-test" }
+# Boot 4 test starter for @DataJpaTest and TestEntityManager: the slice left
+# spring-boot-test-autoconfigure for its own module (spring-boot-data-jpa-test).
+# https://docs.spring.io/spring-boot/reference/using/build-systems.html#using.build-systems.starters
+spring-boot-starter-data-jpa-test = { module = "org.springframework.boot:spring-boot-starter-data-jpa-test" }
 postgresql = { module = "org.postgresql:postgresql" }
 # Boot 4 split auto-configuration into modules: the Flyway one only comes with this starter.
 spring-boot-starter-flyway = { module = "org.springframework.boot:spring-boot-starter-flyway" }

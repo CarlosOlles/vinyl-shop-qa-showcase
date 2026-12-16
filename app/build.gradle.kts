@@ -44,6 +44,11 @@ dependencies {
 
     // spring-boot-starter-test (JUnit, AssertJ, Mockito) plus MockMvc support.
     testImplementation(libs.spring.boot.starter.webmvc.test)
+    // @DataJpaTest slice for the repository tests (Task 16). Boot 4 moved it into its
+    // own test starter; the tests run it on the Testcontainers PostgreSQL below, never
+    // on an embedded database (ADR 0001).
+    // https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide
+    testImplementation(libs.spring.boot.starter.data.jpa.test)
     // Real PostgreSQL for integration tests, never H2 (ADR 0001). The container is
     // a Spring bean wired with @ServiceConnection (support/PostgresTestcontainer),
     // so it starts once per cached test context. Needs a running Docker engine.
