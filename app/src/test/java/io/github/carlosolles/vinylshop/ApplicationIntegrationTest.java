@@ -24,8 +24,9 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
  * <p><b>Risk covered:</b> a migration that does not apply on PostgreSQL (broken
  * SQL, a missing extension, a misnamed file), datasource or Flyway wiring that
  * only fails against a real database, and a health check that stays {@code UP}
- * while the database is unreachable. {@code ApplicationSmokeTest} cannot catch
- * any of these because it excludes the datasource.
+ * while the database is unreachable. {@code ApplicationSmokeTest} and
+ * {@code StaticFrontendTest} start on the same container but assert nothing
+ * about the database.
  *
  * <p><b>Why this layer:</b> migrations, extensions and the health of the
  * connection pool only exist with a running database engine; an in-memory

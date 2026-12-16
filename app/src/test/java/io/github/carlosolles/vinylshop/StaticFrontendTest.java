@@ -2,15 +2,15 @@ package io.github.carlosolles.vinylshop;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.carlosolles.vinylshop.repository.RecordRepository;
+import io.github.carlosolles.vinylshop.support.PostgresTestcontainer;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
 /**
@@ -31,24 +31,17 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
  * the same processed resources as the jar, because {@code processResources} pulls
  * in the frontend build. Whether the pages render is for Playwright (Task 31).
  *
- * <p><b>Real vs mocked:</b> everything is real except the database, excluded as in
- * {@link ApplicationSmokeTest}, since serving files never touches it; the repositories the services need are
- * Mockito mocks that no test here calls.
+ * <p><b>Real vs mocked:</b> everything is real, nothing is mocked. Serving files
+ * never touches the database, but the context starts against the shared
+ * PostgreSQL container ({@link PostgresTestcontainer}) so it reuses the one
+ * cached context of the other {@code @SpringBootTest} classes instead of building
+ * a second one with stand-ins for every repository.
  */
-@SpringBootTest(properties = "spring.autoconfigure.exclude="
-        + "org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration,"
-        + "org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration")
+@SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@Import(PostgresTestcontainer.class)
 class StaticFrontendTest {
-
-    // With the datasource and JPA excluded, Spring Data creates no repositories, but
-    // the services that need them still start (Task 17). A mock stands in so the
-    // context starts; no test here reaches it. Each new repository goes here too, in
-    // both this class and the other database-free context test, so they keep
-    // sharing one cached context.
-    @MockitoBean
-    private RecordRepository unusedRecordRepository;
 
     @Autowired
     private MockMvcTester mvc;
