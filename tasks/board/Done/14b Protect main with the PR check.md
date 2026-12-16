@@ -49,7 +49,7 @@
 
 **Tests and results**
 - `node -e "JSON.parse(...)"` on `main.json`: valid JSON.
-- No code changed, so no Gradle/npm run locally. PR #22 (https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/22) `pr.yml` run 49775467724: actionlint, frontend-lint, build-and-smoke and pr-gate all passed (4/4).
+- No code changed, so no Gradle/npm run locally. PR #22 (https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/22) `pr.yml` run 49775467724: actionlint, frontend-lint, build-and-smoke and pr-gate all passed (4/4). Final run on head `1c6b9f2`: run 49779241383 (2nd attempt, the 1st hit a Maven Central HTTP 429), all four jobs passed (4/4).
 - Verification: see "Owner answer and verification" below.
 
 **Skills used:** none beyond the worker workflow (docs checked via the official GitHub REST and rulesets pages).
@@ -109,3 +109,23 @@ remote: - Required status check "pr-gate" is expected.
 - `6f57d10`, correctly formatted: run 49778230936, all four jobs passed, `pr-gate` **passed**; `mergeStateStatus: CLEAN`.
 - PR #23 closed unmerged, remote branch deleted (there was never a local branch). Nothing reached `main`.
 - I did not try to merge the blocked PR (`gh pr merge`): auto mode denied that step. `mergeStateStatus` (BLOCKED, then CLEAN) is GitHub's own mergeability verdict.
+
+## Review (round 1, reviewer, 2026-12-16): APPROVED
+
+**Scope checked:** `git diff --name-only main...HEAD` lists only `README.md`, `.github/rulesets/main.json`, `.github/rulesets/README.md` and this card (lane moves). No secrets in the diff.
+
+**Acceptance criteria**
+- Protection via ruleset: the live ruleset (`gh api repos/CarlosOlles/vinyl-shop-qa-showcase/rulesets/29684569`) matches `main.json` field by field: target `refs/heads/main`, `enforcement: active`, `bypass_actors: []`, `current_user_can_bypass: never`; rules `deletion`, `non_fast_forward`, `pull_request` (squash only, 0 approvals), `required_status_checks` with only `pr-gate` (`integration_id` 15368) and `strict_required_status_checks_policy: true`. The only extra fields are GitHub defaults (`require_extra_approval_for_unattributed_changes: true`, empty `required_reviewers`); the first is documented in `.github/rulesets/README.md`. Met.
+- `pr-gate` is the job name in `.github/workflows/pr.yml` (`needs` every other job, `if: always()`), so other jobs can change without touching the ruleset. Met.
+- Force-push and deletion blocked, no bypass list. Met.
+- README "How changes land" states the protection is active and links the ruleset and its explanation; the obsolete "starts at Task 14b" / "required reviews" sentence is gone. Met.
+
+**Verification evidence:** direct push rejected with GH013 (step 1 above); `origin/main` still `ca29c37` (checked after `git fetch`). Throwaway PR #23: failing `pr-gate` gave `mergeStateStatus: BLOCKED`, green gave `CLEAN`; closed unmerged. Merging the blocked PR was not attempted; GitHub's mergeability verdict is acceptable evidence. Met.
+
+**Tests:** no code change. `main.json` parses as JSON (`node -e JSON.parse`). PR #22 checks on head `1c6b9f2`, run 49779241383: actionlint, frontend-lint, build-and-smoke, pr-gate all SUCCESS (4/4); PR `MERGEABLE` / `CLEAN` before this review commit.
+
+**Findings**
+- FYI: the settings exception "Until branch protection exists (Task 14b), the reviewer squash-merges once local verification passes..." is now obsolete; it lives in `tasks/orchestration/settings.md`, outside this task's ownership, so the orchestrator should retire it.
+- FYI: with `strict` on, every merge makes other open PRs stale; they need "Update branch" and a fresh green run before merging (documented in both READMEs).
+
+No blocking issues.
