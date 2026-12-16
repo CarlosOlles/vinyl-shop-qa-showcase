@@ -2,6 +2,9 @@ package io.github.carlosolles.vinylshop.api.error;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -12,6 +15,8 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.validation.FieldError;
+import org.springframework.validation.ObjectError;
 import org.springframework.web.ErrorResponseException;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -40,9 +45,9 @@ import org.springframework.web.bind.annotation.RestController;
  * serialisation inside Spring MVC, which a unit test of the handler would bypass;
  * a full {@code @SpringBootTest} would add a database and prove nothing more.
  *
- * <p><b>Real vs mocked:</b> nothing is mocked. No real endpoint exists yet, so
- * {@link ProbeController}, a test-only controller, throws each kind of error the
- * real controllers will throw. It is nested in this test class, which keeps
+ * <p><b>Real vs mocked:</b> nothing is mocked. {@link ProbeController}, a test-only
+ * controller, throws each kind of error the real controllers can throw, including
+ * kinds no real endpoint has yet (a validated request body). It is nested in this test class, which keeps
  * Spring Boot's component scan from picking it up in other tests (and from the
  * OpenAPI spec), so it is imported explicitly.
  */
@@ -196,6 +201,68 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void constraintOnAParameterIsA400NamingTheParameterAndTheRule() {
+        // HandlerMethodValidationException: Spring's own detail is the generic
+        // "Validation failure" (Task 15 review, item 3).
+        MvcTestResult result = mvc.get().uri("/probe/validated?size=0").exchange();
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+        assertCommonShape(result, 400, "Bad Request", "/probe/validated");
+        assertThat(result).bodyJson().extractingPath("$.detail")
+                .isEqualTo("size must be greater than or equal to 1.");
+    }
+
+    @Test
+    void constraintOnARenamedParameterNamesItAsTheClientSentIt() {
+        // Edge case: the Java parameter is "max", the query parameter "limit"; the
+        // client only knows "limit".
+        MvcTestResult result = mvc.get().uri("/probe/validated?size=1&limit=500").exchange();
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(result).bodyJson().extractingPath("$.detail")
+                .isEqualTo("limit must be less than or equal to 100.");
+    }
+
+    @Test
+    void constraintOnABodyFieldIsA400NamingTheField() {
+        // MethodArgumentNotValidException: Spring's own detail is the generic
+        // "Invalid request content."
+        MvcTestResult result = mvc.post().uri("/probe/validated-items")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"quantity\": 0}")
+                .exchange();
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+        assertCommonShape(result, 400, "Bad Request", "/probe/validated-items");
+        assertThat(result).bodyJson().extractingPath("$.detail")
+                .isEqualTo("quantity must be greater than or equal to 1.");
+    }
+
+    @Test
+    void validRequestsPassValidation() {
+        assertThat(mvc.get().uri("/probe/validated?size=1&limit=100")).hasStatusOk();
+        assertThat(mvc.post().uri("/probe/validated-items")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"quantity\": 1}"))
+                .hasStatusOk();
+    }
+
+    @Test
+    void violationSentenceNamesTheSubjectAndEndsWithAFullStop() {
+        // Unit-level edge cases of the sentence builder: a field error names the
+        // field, not the object; a message that already ends with a full stop gets no
+        // second one; a missing message still names the subject.
+        assertThat(GlobalExceptionHandler.violation(
+                        "item", new FieldError("item", "quantity", "must be positive")))
+                .isEqualTo("quantity must be positive.");
+        assertThat(GlobalExceptionHandler.violation(
+                        "range", new ObjectError("range", "yearFrom must not be after yearTo.")))
+                .isEqualTo("range yearFrom must not be after yearTo.");
+        assertThat(GlobalExceptionHandler.violation("size", new ObjectError("size", null)))
+                .isEqualTo("size is invalid.");
+    }
+
+    @Test
     void successfulResponsesAreLeftAlone() {
         // The handler must only shape errors, not wrap or alter normal responses.
         assertThat(mvc.get().uri("/probe/page?page=3"))
@@ -243,6 +310,22 @@ class GlobalExceptionHandlerTest {
             return "added " + item.quantity();
         }
 
+        // Literal messages, as on the real controllers: the default message keys
+        // would be translated into the request's Accept-Language.
+        @GetMapping("/probe/validated")
+        String validated(
+                @RequestParam @Min(value = 1, message = "must be greater than or equal to 1") int size,
+                @RequestParam(name = "limit", defaultValue = "1")
+                        @Max(value = 100, message = "must be less than or equal to 100")
+                        int max) {
+            return "ok";
+        }
+
+        @PostMapping("/probe/validated-items")
+        String addValidatedItem(@Valid @RequestBody ValidatedItemProbe item) {
+            return "added " + item.quantity();
+        }
+
         @GetMapping("/probe/crash")
         String crash() {
             throw new IllegalStateException("Connection refused: " + INTERNAL_SECRET);
@@ -260,5 +343,8 @@ class GlobalExceptionHandlerTest {
     }
 
     record ItemProbe(int quantity) {
+    }
+
+    record ValidatedItemProbe(@Min(value = 1, message = "must be greater than or equal to 1") int quantity) {
     }
 }

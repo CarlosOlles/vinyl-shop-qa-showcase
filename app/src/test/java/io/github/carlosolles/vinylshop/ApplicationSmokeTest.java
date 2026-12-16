@@ -2,6 +2,7 @@ package io.github.carlosolles.vinylshop;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.carlosolles.vinylshop.repository.RecordRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -9,6 +10,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
 /**
@@ -29,7 +31,8 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
  * <p><b>Real vs mocked:</b> everything is real except the database: the datasource
  * and JPA auto-configurations are excluded so this test needs no running database
  * (Flyway's auto-configuration then backs off too, having no DataSource), and H2
- * is ruled out (ADR 0001). {@link ApplicationIntegrationTest} starts the context
+ * is ruled out (ADR 0001). The repositories the services need are Mockito mocks
+ * that no test here calls. {@link ApplicationIntegrationTest} starts the context
  * against a real PostgreSQL in Testcontainers and covers the migrations and the
  * database part of health.
  */
@@ -39,6 +42,14 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class ApplicationSmokeTest {
+
+    // With the datasource and JPA excluded, Spring Data creates no repositories, but
+    // the services that need them still start (Task 17). A mock stands in so the
+    // context starts; no test here reaches it. Each new repository goes here too, in
+    // both this class and the other database-free context test, so they keep
+    // sharing one cached context.
+    @MockitoBean
+    private RecordRepository unusedRecordRepository;
 
     @Autowired
     private MockMvcTester mvc;

@@ -1,0 +1,161 @@
+package io.github.carlosolles.vinylshop.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import io.github.carlosolles.vinylshop.domain.Record;
+import io.github.carlosolles.vinylshop.repository.RecordRepository;
+import io.github.carlosolles.vinylshop.support.PostgresTestcontainer;
+import java.util.ArrayList;
+import java.util.List;
+import org.assertj.core.api.InstanceOfAssertFactories;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.Page;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+
+/**
+ * Paging through the real catalogue: every page against PostgreSQL, and one request
+ * through the whole stack.
+ *
+ * <p><b>Layer:</b> integration (full Spring context, real PostgreSQL in
+ * Testcontainers with the Flyway seed catalogue, MockMvc instead of a real port).
+ *
+ * <p><b>Risk covered:</b> pages that overlap or skip records (an order that is not
+ * total, an off-by-one in the offset), totals that do not describe the whole
+ * catalogue, a page past the last one that fails or loses its totals (issue #8),
+ * a huge page number that the JPA offset cannot hold, and a price that loses its
+ * two decimals on the way from {@code numeric(10,2)} to JSON.
+ *
+ * <p><b>Why this layer:</b> the order, the offset and the count are executed by
+ * PostgreSQL and Hibernate; {@code CatalogueServiceTest} only proves which
+ * {@code Pageable} the service asks for, not what the database returns for it.
+ *
+ * <p><b>Real vs mocked:</b> nothing is mocked. The expectations are derived from
+ * {@link RecordRepository#count()} rather than the seed's 66 rows, so the test
+ * holds if a test elsewhere briefly adds rows (TestDataBuilders cleanup rule).
+ * Same configuration as {@code ApplicationIntegrationTest}, so both share one
+ * cached context and one container.
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+@Import(PostgresTestcontainer.class)
+class CatalogueServiceIntegrationTest {
+
+    @Autowired
+    private CatalogueService catalogue;
+
+    @Autowired
+    private RecordRepository records;
+
+    @Autowired
+    private MockMvcTester mvc;
+
+    private long total;
+
+    @BeforeEach
+    void countCatalogue() {
+        total = records.count();
+        // The seed alone has 66 rows; at least a few pages are needed for the walk
+        // below to prove anything.
+        assertThat(total).isGreaterThanOrEqualTo(66);
+    }
+
+    @Test
+    void walkingEveryPageReturnsEveryRecordExactlyOnce() {
+        // Issue #8, "Pages cover the whole catalogue without overlap", with size 5.
+        int size = 5;
+        List<Long> seen = new ArrayList<>();
+        Page<Record> page = catalogue.listRecords(0, size);
+        int expectedPages = (int) ((total + size - 1) / size);
+        assertThat(page.getTotalPages()).isEqualTo(expectedPages);
+
+        for (int number = 0; number < expectedPages; number++) {
+            page = catalogue.listRecords(number, size);
+            assertThat(page.getNumber()).isEqualTo(number);
+            assertThat(page.getTotalElements()).isEqualTo(total);
+            // Every page is full except possibly the last.
+            if (number < expectedPages - 1) {
+                assertThat(page.getContent()).hasSize(size);
+            } else {
+                assertThat(page.getContent()).isNotEmpty().hasSizeLessThanOrEqualTo(size);
+            }
+            page.getContent().forEach(record -> seen.add(record.getId()));
+        }
+
+        assertThat(seen).doesNotHaveDuplicates().hasSize((int) total);
+        assertThat(seen).containsExactlyInAnyOrderElementsOf(
+                records.findAll().stream().map(Record::getId).toList());
+        // The documented catalogue order: ascending id.
+        assertThat(seen).isSorted();
+    }
+
+    @Test
+    void firstPageUsesTheDefaultSize() {
+        Page<Record> page = catalogue.listRecords(0, null);
+
+        assertThat(page.getSize()).isEqualTo(20);
+        assertThat(page.getContent()).hasSize(20);
+        assertThat(page.getTotalElements()).isEqualTo(total);
+        assertThat(page.getTotalPages()).isEqualTo((int) ((total + 19) / 20));
+    }
+
+    @Test
+    void sizeAboveTheMaximumIsCappedTo100() {
+        Page<Record> page = catalogue.listRecords(0, 1000);
+
+        assertThat(page.getSize()).isEqualTo(100);
+        assertThat(page.getContent()).hasSize((int) Math.min(total, 100));
+    }
+
+    @Test
+    void pagePastTheLastOneIsEmptyWithTheTotals() {
+        // Issue #8, "Page past the last one". Spring Data runs the count query only
+        // in some cases; here the content is empty, so the totals must still come
+        // from a real count, not from the (empty) content.
+        int pastTheEnd = (int) ((total + 19) / 20);
+
+        Page<Record> page = catalogue.listRecords(pastTheEnd, 20);
+
+        assertThat(page.getContent()).isEmpty();
+        assertThat(page.getNumber()).isEqualTo(pastTheEnd);
+        assertThat(page.getTotalElements()).isEqualTo(total);
+        assertThat(page.getTotalPages()).isEqualTo(pastTheEnd);
+    }
+
+    @Test
+    void hugePageNumbersAreEmptyPagesNotErrors() {
+        // Edge cases on both sides of the int offset JPA accepts: offset 2^31-1
+        // runs the query, a larger offset is answered without one.
+        Page<Record> largestQueried = catalogue.listRecords(Integer.MAX_VALUE, 1);
+        Page<Record> beyondInt = catalogue.listRecords(Integer.MAX_VALUE, 100);
+
+        assertThat(largestQueried.getContent()).isEmpty();
+        assertThat(largestQueried.getTotalElements()).isEqualTo(total);
+        assertThat(beyondInt.getContent()).isEmpty();
+        assertThat(beyondInt.getTotalElements()).isEqualTo(total);
+    }
+
+    @Test
+    void endpointServesTheSeedCatalogueWithTwoDecimalPrices() {
+        // Through the whole stack: database numeric(10,2) -> entity -> DTO -> JSON.
+        // Seed record 1 is the first in catalogue order; every price has two decimals.
+        assertThat(mvc.get().uri("/api/records?page=0&size=5"))
+                .hasStatusOk()
+                .bodyJson()
+                .satisfies(json -> {
+                    json.assertThat().extractingPath("$.content.length()").isEqualTo(5);
+                    json.assertThat().extractingPath("$.content[0].id").isEqualTo(1);
+                    json.assertThat().extractingPath("$.size").isEqualTo(5);
+                    json.assertThat().extractingPath("$.totalElements").isEqualTo((int) total);
+                    json.assertThat().extractingPath("$.content[*].price")
+                            .asInstanceOf(InstanceOfAssertFactories.list(String.class))
+                            .allSatisfy(price -> assertThat(price).matches("^\\d+\\.\\d{2}$"));
+                });
+    }
+}
