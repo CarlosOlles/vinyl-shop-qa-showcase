@@ -61,7 +61,7 @@ All evidence below was produced in this run with `gh` and local commands; nothin
 - The gate also goes red when it should: `gh run list --workflow pr.yml` shows runs 49777894079 and 49778078930 on the throwaway branch `test/14b-throwaway-failing` with conclusion `failure` (Task 14b's deliberate failing PR).
 - `gh api repos/CarlosOlles/vinyl-shop-qa-showcase/rulesets/29684569`: ruleset "Protect main", `enforcement: active`, target `refs/heads/main`, `bypass_actors: []`; rules `deletion`, `non_fast_forward`, `pull_request` (`allowed_merge_methods: [squash]`, 0 approvals required), `required_status_checks` = `pr-gate` (integration 15368, GitHub Actions) with `strict_required_status_checks_policy: true` (branch must be up to date).
 - `gh api repos/CarlosOlles/vinyl-shop-qa-showcase`: public, MIT, default branch `main`, squash only (merge commit and rebase off), delete branch on merge on.
-- This card's own PR is a further real PR; its pr-gate result is recorded below.
+- This card's own PR [#25](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/25) is a further real PR: pr.yml run [49782149090](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/49782149090) passed (actionlint, frontend-lint, build-and-smoke 2m9s, pr-gate).
 
 ### 3. Strategy, ADRs and constraints exist
 
@@ -94,6 +94,7 @@ Pending: see the question below.
 - **Tests:** no build or test run locally (no Docker engine running; checkpoint is evidence collection). CI evidence cited above.
 - **Skills used:** none beyond the worker workflow.
 - **Documentation:** none needed; the card is the record.
+- **PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/25 (pr-gate green; not to be merged before the owner signs off).
 
 ## NEEDS-OWNER: sign-off for Checkpoint C2
 
