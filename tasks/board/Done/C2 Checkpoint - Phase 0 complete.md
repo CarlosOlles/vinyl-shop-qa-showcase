@@ -121,3 +121,14 @@ All evidence below was produced in this run with `gh` and local commands; nothin
 - **Also confirm:** that `docs/test-strategy.md`, ADRs 0001–0006 and `CONSTRAINTS.md` are approved as v1.
 
 **Owner answer (2026-12-16, Carlos Ollés):** option A. "Sign off, follow-ups 1-3". The answer also approves the strategy, ADRs 0001–0006 and `CONSTRAINTS.md` as v1. Tasks 40–42 were created in `tasks/board/TODO/` and added to `tasks/plan.md` (start of Phase 1). Card moved to To Review.
+
+## Review (reviewer, round 1, 2026-12-16)
+
+**Verdict: APPROVED**
+
+- **Owner decision recorded faithfully:** section 5 and the owner answer quote "Sign off, follow-ups 1-3" (option A), with name and date, the v1 approval of the strategy, ADRs 0001–0006 and `CONSTRAINTS.md`, follow-ups 1–3 mapped to Tasks 40–42 and follow-up 4 marked not taken. Matches the decision relayed by the orchestrator; unchanged by this review.
+- **Evidence:** criterion 1 has the local Compose run (both containers healthy, `/`, `/record.html`, `/cart.html` 200 `text/html` with the right titles, `/actuator/health` 200 UP, 404 negative check, `apiSmokeTest` 1/1) plus CI run 49781283182; criteria 2–4 cite gh output (PRs #21/#22/#24 all checks SUCCESS, ruleset 29684569 requiring `pr-gate` strict, issues #8–#12 on project #1). Spot-checked: `junit = "6.1.3"` and the `junit5` artifact names in `gradle/libs.versions.toml`; three "JUnit 5" mentions in `docs/test-strategy.md`; `pr.yml` triggers only on `pull_request` with `setup-gradle@v6`; `actions/caches` lists only `node-cache-*` for `refs/pull/*/merge` (no Gradle entry). All as stated.
+- **Cards 40–42:** follow the existing format (title, priority, tags, description, acceptance criteria, verification, dependencies, parent/children, files, scope). Scopes are sensible; 40 targets the existing `api-tests` package and smoke tag so `pr.yml` needs no change; 41 keeps the real `junit5` artifact coordinates; 42 asks for doc checks on setup-gradle, a working `concurrency` group without a PR number (the current group uses `github.event.pull_request.number`), and keeps `pr-gate` as the only required check. Priorities (MEDIUM/LOW/MEDIUM) are reasonable.
+- **plan.md:** 40–42 added at the start of Phase 1 (after C2) and the parallelization note correctly says to serialise 42 with Task 34 (both edit `pr.yml`).
+- **Scope:** branch diff touches only the C2 card, the three new cards and `tasks/plan.md`. No code changed, so no local test run is needed beyond `pr-gate` on the PR.
+- **Nit (not blocking):** cards 40–42 list only 09 / 12 / 10 as dependencies, while other Phase 1 cards also list C2 (e.g. 15: "05, C2"). C2 lands as Done in this same PR, so scheduling is unaffected.
