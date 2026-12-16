@@ -72,3 +72,46 @@
 **Remaining issues.**
 - Verification "conventions doc reviewed by the owner" is still open (manual, owner only). Points worth the owner's attention: omitted `type`, members always present with `null`, `201` + `Location` for cart creation and `200` + whole cart for item operations, unknown query parameters ignored.
 - Errors raised before Spring MVC (filters, container-rejected requests) still use Boot's `/error` format; documented as a limit (no filters in v1).
+
+---
+
+## Review (round 1, reviewer): NEEDS-OWNER
+
+**Verdict:** technically sound; not merged. Waiting for the owner's review of `docs/api-conventions.md` (the open Verification box) and the decisions below. One small doc inaccuracy (R1) should be fixed in the same follow-up round as the owner's answers.
+
+**Scope checked.** `git diff --name-only main...HEAD`: only owned paths (`app/.../api/error/**` main and test, `docs/api-conventions.md`, ADR 0008, ADR index, this card). Nothing in domain, migrations, the version catalog, `app/build.gradle.kts` or `.github/workflows/**`. No secrets (the test's `hunter2` string is a deliberate fake to prove it never leaks).
+
+**Tests (run by the reviewer, JDK 25.0.5.1, Docker engine running).**
+- `./gradlew :app:test --rerun`: BUILD SUCCESSFUL, 27/27 passed, 0 skipped (GlobalExceptionHandlerTest 11, ApplicationConfigTest 2, ApplicationIntegrationTest 4, ApplicationSmokeTest 4, StaticFrontendTest 5, PostgresImageInSyncTest 1).
+- PR #28 checks: actionlint, frontend-lint, build-and-smoke, pr-gate all SUCCESS; mergeable, state CLEAN.
+
+**Acceptance criteria.**
+- Conventions doc: covers Problem Details, the envelope (`content`, `page`, `size`, `totalElements`, `totalPages`, zero-based `page`), decimal-string money, identifiers (int64 record, random UUID cart), camelCase, `/api` prefix. Met.
+- Global handler for 400, 404, 500 with no leak: met. The `createResponseEntity` override is the right hook: it also covers Spring's own 5xx and `ErrorResponseException`/`ResponseStatusException` with a 5xx, which a catch-all alone would miss; the test `serverErrorBuiltBySpringItselfAlsoHidesItsDetail` pins it.
+- `@WebMvcTest` per status and shape: met, with strict JSON equality for 404, 400 and 500 and a `containsOnlyKeys` check for the rest; also 405 + `Allow` and an untouched success response.
+
+**Five axes.** Correctness: fine; handlers go through `handleExceptionInternal`, so committed responses and observation errors behave like Spring's own. Readability: small, well-commented, Javadoc explains *why*. Architecture: exceptions carry no HTTP types, so services stay free of Spring MVC; ADR 0008 linked from the code. Security: 5xx detail fixed, cause logged server-side only, no query string in `instance`. Performance: n/a.
+
+**Findings.**
+- **R1 (Required, doc accuracy).** Section 7 says a 4xx `detail` "names the parameter, field or resource at fault". That is not what the code produces in several cases, including one this PR's own test pins: unreadable body → `"Failed to read request"`. Spring 7.1's defaults for Bean Validation are also generic: `MethodArgumentNotValidException` → `"Invalid request content."` (spring-web 7.1.0 `MethodArgumentNotValidException.java:57`), `HandlerMethodValidationException` → `"Validation failure"` (`HandlerMethodValidationException.java:75`). So `size=0` or `quantity < 1` (Task 17/22) would not name the parameter, and the frontend shows `detail` to the user. Fix either way: (a) soften the doc ("names the parameter where Spring can, otherwise a generic sentence") or (b) keep the promise and record in the doc that Task 17 overrides `handleMethodArgumentNotValid` / `handleHandlerMethodValidationException` to build a sentence from the first violation. Recommendation: (b), since the plan's v3 bug scenario relies on a useful `detail`.
+- **Consider (doc).** `instance` drops the query string because "query values are user input", but `detail` for conversion errors echoes the value (`Failed to convert 'id' with value: 'abc'`). Harmless if the frontend renders `detail` as text; add one line saying so (Task 24 uses `textContent`, never `innerHTML`), or make the rationale consistent.
+- **Consider (ADR).** ADR 0008 says `Status: Accepted` while the owner review is still open; `Proposed` until the owner signs off would be more accurate.
+- **FYI.** The catch-all `@ExceptionHandler(Exception.class)` turns any future `@ResponseStatus`-annotated exception into a 500 (the `ExceptionHandlerExceptionResolver` runs before `ResponseStatusExceptionResolver`). No such exception exists and the doc says code throws only the two API exceptions, so no change now; worth knowing for later tasks.
+- **FYI.** Unknown non-API paths (`/missing.html`) now get a JSON Problem Details 404 instead of Boot's whitelabel HTML. Consistent and tested via `/api/...`; listed below for the owner.
+
+### Question for the owner
+
+The conventions are hard to change once Pact (Tasks 28/29) and the OpenAPI baseline (Task 23) freeze them. Please confirm or change each item (reviewer's recommendation in brackets):
+1. `type` omitted from Problem Details (RFC 9457 reads absent as `about:blank`; Spring 7 omits it). [Confirm.]
+2. Error body has exactly `title`, `status`, `detail`, `instance`; no `errors`/`timestamp` extensions in v1; `detail` wording is not part of the contract; every 5xx gets one fixed `detail`. [Confirm.]
+3. R1: 4xx `detail` names the field/parameter, with Task 17 overriding Spring's generic validation messages (option b), or soften the doc (option a). [b.]
+4. Pagination: zero-based `page`, `size` default 20, max 100, larger values capped (not 400), response `size` shows the size used; page past the end = 200 empty. Matches Task 39. [Confirm.]
+5. Money as strings with exactly two decimals (`^\d+\.\d{2}$`), HALF_EVEN rounding. [Confirm.]
+6. JSON members always present with `null` instead of omitted; arrays never null. [Confirm.]
+7. Cart creation `201` + `Location`; item add/change/remove return `200` with the whole cart. [Confirm.]
+8. Unknown query parameters ignored (not 400). [Confirm.]
+9. No version in the path (`/api`, not `/api/v1`). [Confirm.]
+10. Unknown non-API paths answer JSON Problem Details 404 instead of an HTML page. [Confirm.]
+11. ADR 0008 status: `Proposed` until you sign off, then `Accepted`. [Proposed now.]
+
+After your answers, the worker applies R1 and any changes in round 2 and the reviewer re-reviews and merges.
