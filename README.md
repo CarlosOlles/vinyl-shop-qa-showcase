@@ -35,7 +35,14 @@ That image (root [`Dockerfile`](Dockerfile)) is the same one CI and the deployme
 
 Every change goes through its own branch and pull request, squash-merged into `main`. The only exception is the bootstrap commit that created this layout, which went to `main` directly.
 
-The repository only allows squash merges (merge commits and rebase merges are disabled) and deletes head branches after merge. Secret scanning and push protection are on, so a commit containing a recognised secret is rejected at push time. Branch protection on `main` (required reviews and status checks) starts at Task 14b, once there are CI checks to require.
+The repository only allows squash merges (merge commits and rebase merges are disabled) and deletes head branches after merge. Secret scanning and push protection are on, so a commit containing a recognised secret is rejected at push time.
+
+`main` is protected by a repository ruleset (Task 14b), defined in [`.github/rulesets/main.json`](.github/rulesets/main.json) and explained in [`.github/rulesets/README.md`](.github/rulesets/README.md):
+
+- changes reach `main` only through a squash-merged pull request; a direct push is rejected;
+- the `pr-gate` job of the [PR pipeline](.github/workflows/pr.yml) must be green, and the branch must be up to date with `main` before merging;
+- force-pushes and deletion of `main` are blocked;
+- nobody can bypass it, the owner included. No approving review is required: on a single-maintainer repository the author cannot approve their own PR, so the pipeline is the gate.
 
 Engineering tasks live in the Markdown board under [`tasks/board/`](tasks/board/). Product user stories (Task 39) are public GitHub issues labelled [`user-story`](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues?q=label%3Auser-story), each with Gherkin acceptance criteria and the proposed test layer per scenario. The maintainer also tracks them on a private GitHub Projects board (Backlog → In progress → In review → Done), so that board is not linked here.
 
