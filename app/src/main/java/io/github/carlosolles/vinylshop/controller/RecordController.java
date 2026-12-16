@@ -1,6 +1,7 @@
 package io.github.carlosolles.vinylshop.controller;
 
 import io.github.carlosolles.vinylshop.controller.dto.PageResponse;
+import io.github.carlosolles.vinylshop.controller.dto.RecordDetailDto;
 import io.github.carlosolles.vinylshop.controller.dto.RecordDto;
 import io.github.carlosolles.vinylshop.service.CatalogueService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -14,12 +15,13 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * The catalogue: {@code /api/records}.
+ * The catalogue: {@code /api/records} and one record, {@code /api/records/{id}}.
  *
  * <p>The {@code @Min} constraints are checked by Spring MVC's built-in method
  * validation (no {@code @Validated} on the class: that would switch to AOP
@@ -72,5 +74,35 @@ public class RecordController {
             @Min(value = 1, message = "must be greater than or equal to 1")
             @Nullable Integer size) {
         return PageResponse.from(catalogue.listRecords(page, size), RecordDto::from);
+    }
+
+    /**
+     * One record. An id that is not a 64-bit integer ({@code abc}, {@code 1.5}, a
+     * number too large for a {@code long}) fails conversion and Spring MVC answers
+     * 400; an id no record has is a {@code ResourceNotFoundException} from the
+     * service, a 404 (docs/api-conventions.md, section 3).
+     */
+    @GetMapping("/{id}")
+    @Operation(
+            summary = "Get one record with every field",
+            description = "Ids are 64-bit integers. An id that is not one is a 400; "
+                    + "an id no record has (0 and negative ids included) is a 404.")
+    @ApiResponse(responseCode = "200", description = "The record.")
+    @ApiResponse(
+            responseCode = "400",
+            description = "id is not a 64-bit integer.",
+            content = @Content(
+                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
+            responseCode = "404",
+            description = "No record has this id.",
+            content = @Content(
+                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    public RecordDetailDto getRecord(
+            @Parameter(description = "Record id.", example = "42")
+            @PathVariable long id) {
+        return RecordDetailDto.from(catalogue.getRecord(id));
     }
 }

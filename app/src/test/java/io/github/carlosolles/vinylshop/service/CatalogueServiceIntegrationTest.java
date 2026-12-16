@@ -15,12 +15,13 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Page;
+import org.springframework.http.HttpStatus;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
 /**
  * Paging through the real catalogue: every page against PostgreSQL, and one request
- * through the whole stack.
+ * through the whole stack; the record detail of a seed row and of an unknown id.
  *
  * <p><b>Layer:</b> integration (full Spring context, real PostgreSQL in
  * Testcontainers with the Flyway seed catalogue, MockMvc instead of a real port).
@@ -29,7 +30,9 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
  * total, an off-by-one in the offset), totals that do not describe the whole
  * catalogue, a page past the last one that fails or loses its totals (issue #8),
  * a huge page number that the JPA offset cannot hold, and a price that loses its
- * two decimals on the way from {@code numeric(10,2)} to JSON.
+ * two decimals on the way from {@code numeric(10,2)} to JSON; a record detail that
+ * loses a column on the way from the table to JSON, or an unknown id that the
+ * repository lookup turns into something other than a 404.
  *
  * <p><b>Why this layer:</b> the order, the offset and the count are executed by
  * PostgreSQL and Hibernate; {@code CatalogueServiceTest} only proves which
@@ -157,5 +160,31 @@ class CatalogueServiceIntegrationTest {
                             .asInstanceOf(InstanceOfAssertFactories.list(String.class))
                             .allSatisfy(price -> assertThat(price).matches("^\\d+\\.\\d{2}$"));
                 });
+    }
+
+    @Test
+    void recordDetailServesASeedRecordWithEveryField() {
+        // Issue #9, "Detail of an existing record", through the whole stack. Seed
+        // row 1 is fixed (V3__seed_catalogue.sql is never modified); 24.90 has a
+        // trailing zero that a serialiser dropping it would lose.
+        assertThat(mvc.get().uri("/api/records/1"))
+                .hasStatusOk()
+                .bodyJson()
+                .isStrictlyEqualTo("""
+                        {
+                          "id": 1, "artist": "Miles Davis", "title": "Kind of Blue", "year": 1959,
+                          "label": "Columbia", "style": "Jazz", "format": "LP", "price": "24.90", "stock": 12
+                        }
+                        """);
+    }
+
+    @Test
+    void unknownRecordIdIsA404FromTheDatabaseLookup() {
+        // Issue #9, "Missing record": an id the database has never assigned.
+        assertThat(mvc.get().uri("/api/records/{id}", Long.MAX_VALUE))
+                .hasStatus(HttpStatus.NOT_FOUND)
+                .bodyJson()
+                .extractingPath("$.detail")
+                .isEqualTo("Record " + Long.MAX_VALUE + " was not found.");
     }
 }
