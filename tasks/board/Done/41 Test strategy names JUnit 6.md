@@ -75,3 +75,21 @@ No hits in `docs/adr/`, `app/README.md`, `api-tests/`, `README.md`, `CLAUDE.md` 
 - Artifact coordinates `pitest-junit5-plugin` and `au.com.dius.pact.provider:junit5` in `gradle/libs.versions.toml` are real Maven coordinates and stay.
 
 **Remaining issues:** none for this task.
+
+---
+
+## Review (round 1, reviewer): APPROVED
+
+**Scope checked:** `git diff main...HEAD` touches only `docs/test-strategy.md` and this card. No code, build or config change.
+
+**Correctness:**
+- The three edited rows (Unit, Contract provider, API E2E) now say JUnit 6 (Jupiter), which matches `junit = "6.1.3"` and `junit-bom` / `junit-jupiter` in `gradle/libs.versions.toml`.
+- The Pact provider cell's note that the artifact is still named `junit5` matches `au.com.dius.pact.provider:junit5` in the catalog. That note helps the reader.
+- I re-ran `grep -rn "JUnit 5"` outside `tasks/board`. The only hits left are `.github/ISSUE_TEMPLATE/user-story.yml:61` and `vinyl-shop-qa-showcase-plan.md:51,113,116,117`. They match the handoff, and both files are outside `docs/**` (the issue template is a shared/CI-area file, and the plan belongs to the owner). The handoff gives a reason for leaving each one, so the acceptance criterion is met.
+- No hits in `docs/adr/`, the READMEs or test headers.
+
+**Findings:**
+- FYI: the owner may want to align the issue template label and the plan wording in a small follow-up. That is not blocking.
+- FYI: "pact-jvm on JUnit 6" describes the intended setup. Task 29 should confirm that the pact-jvm 4.7.x `junit5` provider module runs on the JUnit 6 Jupiter engine when it is wired up.
+
+**Tests:** docs-only change, so no local build command applies. CI on the PR head is the gate: `pr-gate` must be green on the final head commit before merge.
