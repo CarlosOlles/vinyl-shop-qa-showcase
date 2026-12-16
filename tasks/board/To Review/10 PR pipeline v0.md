@@ -91,4 +91,4 @@ Also `permissions: contents: read`, per-PR `concurrency` with cancel-in-progress
 - Finding 2 (optional, done): `Create .env from the template` now runs before `Build and test` in `build-and-smoke`, with a comment explaining why. When the build fails, `Save Compose logs` and `Stop the Compose stack` can then still parse `docker-compose.yml`. The build does not read `.env`. The card's step order is kept for everything except where `.env` is created, which never affected the build.
 - Findings 3-5: FYI, no change.
 - Files changed this round: `.github/workflows/pr.yml`, `CLAUDE.md`, this card.
-- Tests: see the PR #21 checks for the round 2 head commit (recorded below once green).
+- Tests: PR #21 run 49773363704 on f45fd70: `actionlint` pass (11s), `frontend-lint` pass (17s), `build-and-smoke` pass (1m55s), `pr-gate` pass (3s). The failure path (a red build) is still only checked by reading the workflow, not by running it.
