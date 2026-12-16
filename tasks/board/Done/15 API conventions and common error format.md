@@ -135,3 +135,14 @@ After your answers, the worker applies R1 and any changes in round 2 and the rev
 **Files changed (round 2).** `docs/api-conventions.md`, `docs/adr/0008-api-conventions.md`, `tasks/board/TODO/17 Catalogue list endpoint with pagination.md` (one line), this card.
 
 **Tests.** `./gradlew :app:test --rerun` after merging main (now including Task 16's repository tests): BUILD SUCCESSFUL, 59/59 passed, 0 skipped. PR checks: see the PR.
+
+---
+
+## Review (round 2, reviewer): APPROVED
+
+- **Owner answer:** recorded faithfully. All eleven items match the round 1 question and the reviewer's recommendations, and the Verification box is ticked with the date and the owner's words.
+- **R1 (resolved, option b):** the doc now names Spring 7.1's generic validation details, assigns the field-naming override to Task 17 and states the one real exception (an unparseable body). The Task 17 card got exactly one acceptance line that matches the doc. Checked against spring-web 7.1.0 sources (`MethodArgumentNotValidException.java:57`, `HandlerMethodValidationException.java:75`).
+- **Consider items:** acted on. The doc adds a paragraph saying `detail` may echo user input and must be rendered as text (`textContent`, Task 24), and a rule against `@ResponseStatus` exceptions, so the catch-all cannot turn them into a 500. ADR 0008 is `Accepted (signed off by the owner on 2026-12-16)` and the index row is consistent.
+- **Scope:** `git diff --name-only origin/main...HEAD` lists only owned paths: `api/error/**` (main and test), `docs/api-conventions.md`, ADR 0008, the ADR index, the 15 card and the one-line Task 17 card change the orchestrator assigned for this round. No code changed in round 2. No secrets.
+- **Tests (run by the reviewer after merging main 475b10e):** `./gradlew :app:test --rerun`: 59/59 passed, 0 skipped.
+- No blocking findings.
