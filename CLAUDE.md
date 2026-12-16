@@ -52,5 +52,7 @@ Frontend (`frontend/`, Node 24 pinned to an exact version in `frontend/.nvmrc` (
 - `npm --prefix frontend run build`: type-check and build the three pages into `frontend/dist/`.
 - `npm --prefix frontend test`: unit tests (Vitest), excluding `*.pact.test.ts`.
 - `npm --prefix frontend run test:pact`: Pact consumer contract tests only (passes when there are none).
-- `npm --prefix frontend run lint`: ESLint plus Prettier check; `npm --prefix frontend run format` rewrites formatting.
+- `npm --prefix frontend run lint`: ESLint (fails on any warning, `--max-warnings 0`) plus Prettier check; `npm --prefix frontend run format` rewrites formatting.
+
+CI (`.github/workflows/pr.yml`, runs on every pull request to `main`): `actionlint` on the workflow files, frontend lint, then `./gradlew build`, the Compose stack built from that jar (`JAR_SOURCE=prebuilt`) and `apiSmokeTest`. The `pr-gate` job fails if any other job failed or was cancelled; it is the only check branch protection requires, so jobs can be added or renamed without touching the repository settings. Test reports and Compose logs are uploaded as the `test-reports` artifact when a job fails. `gh pr checks <PR>` / `gh run watch` follow a run.
 - `npm --prefix frontend run typecheck`: `tsc --noEmit` only.
