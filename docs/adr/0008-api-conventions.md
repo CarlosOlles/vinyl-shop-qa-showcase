@@ -1,6 +1,6 @@
 # ADR 0008: Problem Details errors, an own page envelope and decimal-string money
 
-- **Status:** Accepted
+- **Status:** Accepted (signed off by the owner on 2026-12-16)
 - **Date:** 2026-12-16
 - **Related:** D6, D11, [ADR 0004](0004-pact-in-addition-to-openapi-checks.md), [API conventions](../api-conventions.md), Tasks 15, 17, 21, 23, 28, 29, 39
 

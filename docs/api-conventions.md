@@ -2,7 +2,7 @@
 
 The shared rules of the shop's REST API. Every endpoint follows them, the frontend's API client (`frontend/src/api/`) relies on them, and from Phase 1 the Pact contracts (`frontend/pacts/`, D11) and the OpenAPI baseline (`docs/openapi.yaml`, Task 23) freeze them. Once those exist, changing a rule here breaks a contract on purpose: it needs its own PR, a reason, and the owner's approval. The reasoning behind the main choices is in [ADR 0008](adr/0008-api-conventions.md).
 
-Status: agreed in Task 15 (2026-12-16). Where an endpoint's task decides a detail later, this document says so.
+Status: agreed in Task 15 and reviewed and approved by the owner on 2026-12-16. Where an endpoint's task decides a detail later, this document says so.
 
 ## 1. Paths and versioning
 
@@ -100,12 +100,14 @@ Every error answer, whatever the endpoint and whatever went wrong, is an [RFC 94
 | `type` | no | Absent, which RFC 9457 defines as `about:blank`: the status code says everything. v1 defines no custom problem types; adding one later is a non-breaking change. |
 | `title` | yes | The HTTP reason phrase of the status (`Bad Request`, `Not Found`...). |
 | `status` | yes | The HTTP status code, the same as the response's. **Clients branch on this.** |
-| `detail` | yes | One English sentence for a person, safe to show in the UI. For a 4xx it names the parameter, field or resource at fault (`Required parameter 'page' is not present.`, `Failed to convert 'id' with value: 'abc'`). For a 5xx it is always the same fixed sentence. |
+| `detail` | yes | One English sentence for a person, safe to show in the UI. For a 4xx it names the parameter, field or resource at fault (`Required parameter 'page' is not present.`, `Failed to convert 'id' with value: 'abc'`; Bean Validation messages from Task 17, see "In the code"). The one exception is a body that cannot be parsed at all, where there is no field to name yet: `Failed to read request`. For a 5xx it is always the same fixed sentence. |
 | `instance` | yes | The request path, without the query string (query values are user input). |
 
 No other members. There are no extension members in v1: no `errors` list, no `timestamp`, no `trace`, no exception or class names. A field-level `errors` list would be an extension added on purpose, never a replacement for `detail`, which is what the frontend shows (plan, section 6 "Simulating developer bugs", v3).
 
 **What is part of the contract:** the status code, the content type and the presence and type of the members above. The exact wording of `detail` is not: contracts and API tests match it by type (a non-empty string), so messages can be improved without breaking clients.
+
+**`detail` may echo user input.** A conversion error quotes the value the client sent (`'abc'` above), which is why `instance` leaves out the query string but `detail` cannot avoid it. Clients must render `detail` as text, never as HTML (the frontend sets `textContent`, never `innerHTML`, Task 24).
 
 ### Status codes
 
@@ -122,7 +124,8 @@ No other members. There are no extension members in v1: no `errors` list, no `ti
 
 - `GlobalExceptionHandler` (`app/src/main/java/.../api/error/`) is the only place that builds error responses. It extends Spring MVC's `ResponseEntityExceptionHandler`, which already turns Spring's own exceptions (conversion, missing parameter, unreadable body, unknown path, wrong method...) into Problem Details with the right 4xx; the handler adds the application's exceptions, a catch-all 500, the `instance` path and the 5xx rule.
 - Code signals an error by throwing `ResourceNotFoundException("Record", id)` (404) or `InvalidRequestException("yearFrom must not be greater than yearTo.")` (400). They carry no HTTP types, so a service can throw them without depending on Spring MVC. Controllers never build error bodies or `ResponseEntity`s for errors themselves.
-- Bean Validation constraints on controller parameters (for example `@Min(0)` on `page`) end in Spring MVC's validation exceptions, which the handler answers with 400 Problem Details. Validation needs `spring-boot-starter-validation`, added by the first task that uses it (Task 17).
+- Bean Validation constraints on controller parameters and bodies (for example `@Min(0)` on `page`, `@Min(1)` on `quantity`) end in Spring MVC's validation exceptions, which the handler answers with 400 Problem Details. **Naming the field in those 400s is delivered by Task 17:** Spring 7.1's default details for them are generic (`Validation failure` for `HandlerMethodValidationException`, `Invalid request content.` for `MethodArgumentNotValidException`), so Task 17 overrides `handleHandlerMethodValidationException` and `handleMethodArgumentNotValid` in `GlobalExceptionHandler` to build the `detail` from the first violation (for example `size must be greater than or equal to 1`), with `@WebMvcTest` cases for both. Until Task 17 lands, no endpoint uses Bean Validation. Validation needs `spring-boot-starter-validation`, also added by Task 17.
+- Do not annotate exceptions with `@ResponseStatus`: the catch-all `@ExceptionHandler(Exception.class)` runs before Spring's `ResponseStatusExceptionResolver` and would turn them into a 500. Throw one of the two exceptions above instead.
 - Tests: `GlobalExceptionHandlerTest` (`@WebMvcTest`) pins the shape for 400, 404, 405 and 500. Each endpoint's own `@WebMvcTest` checks its status codes and that the body is Problem Details.
 
 ### Limit

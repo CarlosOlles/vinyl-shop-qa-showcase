@@ -13,7 +13,7 @@
 
 **Verification:**
 - [x] Tests pass: `./gradlew :app:test`
-- [ ] Manual check: conventions doc reviewed by the owner (it is hard to change later).
+- [x] Manual check: conventions doc reviewed by the owner (it is hard to change later). Approved 2026-12-16 ("Accept all eleven", see Owner answer below).
 
 **Dependencies:** 05, C2
 
@@ -115,3 +115,23 @@ The conventions are hard to change once Pact (Tasks 28/29) and the OpenAPI basel
 11. ADR 0008 status: `Proposed` until you sign off, then `Accepted`. [Proposed now.]
 
 After your answers, the worker applies R1 and any changes in round 2 and the reviewer re-reviews and merges.
+
+---
+
+## Owner answer (2026-12-16, relayed by the orchestrator)
+
+"Accept all eleven", i.e.: (1) omit `type`; (2) members exactly `title`/`status`/`detail`/`instance`, `detail` wording not contract, one fixed 5xx detail; (3) R1 is fixed by Task 17 overriding Spring's validation messages (option b), not by softening the doc; (4) zero-based pages, size default 20, max 100, capped; (5) money as two-decimal strings, HALF_EVEN; (6) members always present as `null`, arrays never `null`; (7) cart creation 201 + `Location`, item calls 200 + whole cart; (8) unknown query parameters ignored; (9) no version in the path; (10) unknown non-API paths answer JSON 404; (11) ADR 0008 signed off: Accepted.
+
+## Handoff (round 2, worker)
+
+**Changes.**
+- R1 (option b): `docs/api-conventions.md` section 7 now states that naming the field in Bean Validation 400s is delivered by Task 17, which overrides `handleHandlerMethodValidationException` and `handleMethodArgumentNotValid` (Spring 7.1's defaults `Validation failure` / `Invalid request content.` are named), and that no endpoint uses Bean Validation before then. The `detail` row points there and names the one real exception: an unparseable body (`Failed to read request`) has no field to name.
+- Task 17 card: one acceptance criterion added requiring that override and its `@WebMvcTest` cases, per the conventions doc (the only line changed in that card).
+- Reviewer "Consider" on echoed input: added a paragraph saying `detail` may quote user input and clients render it as text, never HTML (`textContent`, Task 24).
+- Reviewer FYI on `@ResponseStatus`: added one rule under "In the code" (do not annotate exceptions with `@ResponseStatus`; the catch-all would make them 500).
+- Doc status line: reviewed and approved by the owner on 2026-12-16. ADR 0008: `Accepted (signed off by the owner on 2026-12-16)`; it already said Accepted, and its README row is already Accepted.
+- Branch updated with main (475b10e, merge commit; no force-push). No code changes in this round.
+
+**Files changed (round 2).** `docs/api-conventions.md`, `docs/adr/0008-api-conventions.md`, `tasks/board/TODO/17 Catalogue list endpoint with pagination.md` (one line), this card.
+
+**Tests.** `./gradlew :app:test --rerun` after merging main (now including Task 16's repository tests): BUILD SUCCESSFUL, 59/59 passed, 0 skipped. PR checks: see the PR.
