@@ -1,3 +1,29 @@
+## Review (round 1, reviewer): CHANGES_REQUESTED
+
+**Scope:** PR #21 at b5e9467 (`.github/workflows/pr.yml`, `frontend/package.json` lint script, `CLAUDE.md` Commands, this card). Diff against `main` touches only owned paths.
+
+**Verification run by the reviewer:**
+- `npm --prefix frontend run lint` (with `--max-warnings 0`): passed locally.
+- PR #21 run 49772218602 (read from the job log): `actionlint`, `frontend-lint`, `build-and-smoke`, `pr-gate` all SUCCESS. `build-and-smoke` log shows `:app:frontendTest` (3/3 Vitest), `:app:test` executed, `BUILD SUCCESSFUL`, both containers `Healthy`, `:api-tests:apiSmokeTest` executed and passed. PR is MERGEABLE / CLEAN.
+- `./gradlew build` not run locally (no Docker engine running on this machine); relied on the CI run above, which is this card's own verification step.
+- actionlint not run locally (same reason); it runs green in CI, which the card allows ("locally (or in CI)").
+
+**Findings**
+
+1. (Required, docs) `CLAUDE.md`: the new CI paragraph was inserted in the middle of the Frontend command list, between the `lint` bullet and the `typecheck` bullet. The `typecheck` bullet now sits under the CI paragraph as a separate list and reads as part of the CI description. Fix: move the `CI (...)` paragraph after the `typecheck` bullet (end of the Frontend list), as its own block.
+
+2. (Optional) `build-and-smoke` failure path: if `./gradlew build` fails, `.env` has not been created yet, so `Save Compose logs` and `Stop the Compose stack` both fail on the `${DB_USERNAME:?...}` interpolation in `docker-compose.yml`. The job is red anyway and the upload step still runs (`failure()` stays true), so nothing is lost, but the extra red steps distract from the real cause. Consider creating `.env` before the build step (it holds no secrets and the build does not read it), so every compose command can always parse the file.
+
+3. (FYI) `pr-gate` logic is sound by reading: `if: always()` on the job so a failed/cancelled dependency cannot turn it into a skipped (= passing) required check; the step fails on any `failure` or `cancelled` result; `build-and-smoke` can only be `skipped` when `frontend-lint` failed or was cancelled, which is already caught. If later jobs (Task 34) get their own `if:` conditions, revisit whether `skipped` should also fail the gate. Results are passed through `env`, not spliced into the script: good.
+
+4. (FYI) Failure-only upload is sound: `failure()` is still true after the `always()` teardown step, `if-no-files-found: ignore` covers steps that never ran, and the paths match where Gradle and the Vitest JUnit reporter write (`app/build/test-results/frontendTest/` is included via `app/build/test-results/`).
+
+5. (FYI) The extra `actionlint` job is acceptable and useful: official image pinned to an exact release, cheap (6 s), and it keeps future workflow edits linted. It satisfies the card's "or in CI" clause.
+
+**Acceptance criteria:** all met (trigger, caches, JDK 25 / Node from `.nvmrc`, step order with `JAR_SOURCE=prebuilt`, `pr-gate`, artifacts on failure, comments on every job and non-obvious step). Only finding 1 blocks.
+
+**Next round:** fix finding 1 (optionally 2), push, confirm the PR run is green, hand back to review.
+
 # Task 10: PR pipeline v0
 
 **Priority:** HIGH
