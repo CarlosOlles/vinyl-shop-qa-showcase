@@ -7,14 +7,14 @@
 **Description:** Verification gate. Confirms the foundation, the PR gate and the written strategy before any feature work. The worker runs every check below and records the evidence (commands, output summaries, screenshots where useful) in this card, then stops with a `NEEDS-OWNER` question asking for sign-off. It never signs off itself. The reviewer lands the card only after the owner's answer is recorded here. Tasks 15 and 16 depend on it.
 
 **Acceptance criteria:**
-- [ ] `docker compose up --build` serves the frontend pages at `/`, `/record.html` and `/cart.html` and the API health at `/actuator/health`.
-- [ ] `pr.yml` runs green on a real PR and `pr-gate` is required for merging.
-- [ ] `docs/test-strategy.md` v1, ADRs 0001–0006 and `CONSTRAINTS.md` exist and are approved.
-- [ ] The v1 user story issues exist and are on the Projects board.
-- [ ] Owner sign-off recorded in this card (name, date and any follow-up tasks).
+- [x] `docker compose up --build` serves the frontend pages at `/`, `/record.html` and `/cart.html` and the API health at `/actuator/health`.
+- [x] `pr.yml` runs green on a real PR and `pr-gate` is required for merging.
+- [x] `docs/test-strategy.md` v1, ADRs 0001–0006 and `CONSTRAINTS.md` exist and are approved.
+- [x] The v1 user story issues exist and are on the Projects board.
+- [x] Owner sign-off recorded in this card (name, date and any follow-up tasks).
 
 **Verification:**
-- [ ] Evidence for every check above is in the card and was produced in this run, not copied from earlier handoffs.
+- [x] Evidence for every check above is in the card and was produced in this run, not copied from earlier handoffs.
 
 **Dependencies:** C1, 06, 07, 08, 09, 10, 11, 12, 13, 14, 39
 
@@ -85,7 +85,12 @@ All evidence below was produced in this run with `gh` and local commands; nothin
 
 ### 5. Owner sign-off
 
-Pending: see the question below.
+**Signed off** by the owner, Carlos Ollés, on 2026-12-16 (answer in chat: "Sign off, follow-ups 1-3"; option A). The answer also approves `docs/test-strategy.md`, ADRs 0001–0006 and `CONSTRAINTS.md` as v1.
+
+- Follow-up 1 becomes Task 40 "Pages over HTTP smoke on the running stack" (MEDIUM, depends on 09).
+- Follow-up 2 becomes Task 41 "Test strategy names JUnit 6" (LOW, depends on 12).
+- Follow-up 3 becomes Task 42 "Warm the Gradle CI cache from main" (MEDIUM, depends on 10).
+- Follow-up 4 (version marker on the test strategy) was not taken.
 
 ### Gaps and suggested follow-ups found in this run
 
@@ -114,3 +119,5 @@ Pending: see the question below.
 - **Consequences:** tasks 15 and 16 stay blocked until this card has your answer.
 - **Recommendation:** A, with follow-ups 1 (cheap smoke on the pages over HTTP), 2 (JUnit wording) and 3 (Gradle cache on `main`) as new small tasks; 4 optional.
 - **Also confirm:** that `docs/test-strategy.md`, ADRs 0001–0006 and `CONSTRAINTS.md` are approved as v1.
+
+**Owner answer (2026-12-16, Carlos Ollés):** option A. "Sign off, follow-ups 1-3". The answer also approves the strategy, ADRs 0001–0006 and `CONSTRAINTS.md` as v1. Tasks 40–42 were created in `tasks/board/TODO/` and added to `tasks/plan.md` (start of Phase 1). Card moved to To Review.
