@@ -1,3 +1,23 @@
+## Review (round 2, reviewer): APPROVED
+
+**Scope:** PR #31 (`feat/17-catalogue-list`, head `e06e69d`) against `main` (`9c94be4`, an ancestor of the branch: up to date). Round 2 delta: `ApplicationSmokeTest`, `StaticFrontendTest`, `ApplicationIntegrationTest` (header) and this card; the round 1 implementation was re-read only where the delta touches it. Every file changed on the branch is inside the owned paths (the two shared-file edits are the validation-starter lines accepted in round 1).
+
+**Round 1 findings:**
+1. Required, resolved. Both classes now carry `@SpringBootTest`, `@AutoConfigureMockMvc`, `@ActiveProfiles("test")`, `@Import(PostgresTestcontainer.class)`, identical to the other `@SpringBootTest` classes; the `spring.autoconfigure.exclude` properties, the `@MockitoBean RecordRepository` fields and the per-repository rule are gone. No `@MockitoBean` remains outside `RecordControllerTest` (the `@WebMvcTest` slice, where mocking the service is intended). The "Real vs mocked" headers and the `ApplicationIntegrationTest` "Risk covered" line are accurate. No doc (`docs/`, `app/README.md`, CLAUDE.md, README.md) still describes a database-free context.
+2. Consider, deferred with a note for Task 18+ in the handoff: acceptable, no class-level constraint exists yet.
+3. Nit, resolved with finding 1.
+
+**Verification run by the reviewer** (Temurin 25.0.5.1, Docker Engine 29.10.2):
+- `./gradlew build :app:test --rerun`: BUILD SUCCESSFUL; `:app:test` 101/101 passed, 0 failures, 0 errors, 0 skipped (summed from the JUnit XML).
+- Context sharing confirmed: the run starts exactly two Hikari pools (`HikariPool-1` for the one cached `@SpringBootTest` context, `HikariPool-2` for the `@DataJpaTest` slice), so the change removed a Spring context rather than adding one.
+- Merge gated on `pr-gate` green on the final head and the branch up to date with `main` (settings, Task 14b).
+
+**Findings:** none blocking. No new findings.
+
+**Verdict:** APPROVED.
+
+---
+
 ## Review (round 1, reviewer): CHANGES_REQUESTED
 
 **Scope:** PR #31 (`feat/17-catalogue-list`, head `ddb128c`) against `main`: `CatalogueService`, `RecordController`, `RecordDto`, `PageResponse`, `GlobalExceptionHandler` overrides, the five new/changed test classes, `ApplicationSmokeTest`/`StaticFrontendTest`, `app/build.gradle.kts` + `gradle/libs.versions.toml` (validation starter only), `app/README.md`, `docs/api-conventions.md`, this card. Every changed file is inside the owned paths; the shared-file edits are the two validation-starter lines the dispatch accepted.
