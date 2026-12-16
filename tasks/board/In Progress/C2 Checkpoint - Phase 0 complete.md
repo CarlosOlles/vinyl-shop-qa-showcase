@@ -35,20 +35,27 @@ All evidence below was produced in this run with `gh` and local commands; nothin
 
 ### 1. Compose stack serves the pages and `/actuator/health`
 
-- **Local run: not done.** No Docker engine was running on this machine during the run (`docker info` failed: cannot connect to `npipe:////./pipe/dockerDesktopLinuxEngine`). I did not start one and did not run `docker compose up --build` locally.
+- **Local run (2026-12-16, round 1 after the owner chose option B and started the Docker engine, server 29.10.2), Windows 11, branch `chore/C2-phase-0-complete` at `013ad10`:**
+  - At first no Docker engine was running (`docker info` failed: cannot connect to `npipe:////./pipe/dockerDesktopLinuxEngine`). The owner then started one.
+  - `cp .env.example .env`: `.env` was missing, so it was created from the template (git-ignored, not committed).
+  - `docker compose up --build -d --wait`: image built; `Container vinyl-shop-postgres-1 Healthy`, `Container vinyl-shop-app-1 Healthy`. `docker compose ps`: `vinyl-shop-app-1 vinyl-shop-app:local Up (healthy)`, `vinyl-shop-postgres-1 postgres:18.7-alpine Up (healthy)`.
+  - `curl -s -o body -w '%{http_code} %{content_type}' http://localhost:8080<path>`:
+    | Path | Status | Content type | `<title>` |
+    | --- | --- | --- | --- |
+    | `/actuator/health` | 200 | `application/vnd.spring-boot.actuator.v3+json` | body `{"groups":["liveness","readiness"],"status":"UP"}` |
+    | `/` | 200 | `text/html;charset=UTF-8` | `Catalogue \| Vinyl Shop` |
+    | `/record.html` | 200 | `text/html` | `Record \| Vinyl Shop` |
+    | `/cart.html` | 200 | `text/html` | `Cart \| Vinyl Shop` |
+    | `/does-not-exist.html` (negative check) | 404 | `application/json` | none: no catch-all page fallback |
+  - `/` references the built bundles (`src="/assets/catalogue-CYHy81sM.js"`, `href="/assets/page-CxINwUYc.js"`), not TypeScript sources.
+  - `./gradlew :api-tests:apiSmokeTest` (JDK 25.0.5.1 on `PATH`): `BUILD SUCCESSFUL in 12s`; `HealthSmokeTest` tests=1, failures=0, errors=0, skipped=0.
+  - `docker compose down`: containers and network removed (volume kept, no `-v`).
 - **CI evidence (Linux runner, same Compose file):** pr.yml run [49781283182](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/49781283182) (PR #24, last PR merged into `main`), job `build-and-smoke`:
   - `./gradlew build`: `BUILD SUCCESSFUL in 1m 13s` (includes `:app:test`, so `StaticFrontendTest` ran and passed).
   - `docker compose up --build -d --wait`: `Container vinyl-shop-postgres-1 Healthy`, `Container vinyl-shop-app-1 Healthy` (the app healthcheck polls `/actuator/health`).
   - `./gradlew :api-tests:apiSmokeTest`: `BUILD SUCCESSFUL in 2s` (REST Assured `GET /actuator/health` against the running stack).
 - **Pages:** `app/src/test/java/io/github/carlosolles/vinylshop/StaticFrontendTest.java` asserts that `/` forwards to `index.html` (title `Catalogue | Vinyl Shop`), `/record.html` and `/cart.html` (title `Cart | Vinyl Shop`) are served as `text/html` from the packaged `static/` and reference built assets, not TypeScript sources. It runs against a Spring context with MockMvc, not against the Compose container over HTTP.
-- **Gap:** nothing in CI requests `/`, `/record.html` or `/cart.html` from the running Compose stack over HTTP. Confidence is high (same jar, same resources), but the literal criterion "`docker compose up --build` serves the pages" was not observed end to end in this run. The owner can confirm locally with a running Docker engine:
-  ```
-  cp .env.example .env   # once
-  docker compose up --build -d --wait
-  curl -sI http://localhost:8080/ http://localhost:8080/record.html http://localhost:8080/cart.html
-  curl -s http://localhost:8080/actuator/health
-  docker compose down -v
-  ```
+- **Result:** criterion 1 was observed end to end in the local run above. The remaining gap is test coverage only: no automated test in CI requests the pages from the running Compose stack over HTTP (see gap 1).
 
 ### 2. `pr.yml` green on a real PR; `pr-gate` required
 
@@ -82,7 +89,7 @@ Pending: see the question below.
 
 ### Gaps and suggested follow-ups found in this run
 
-1. **Pages over HTTP on the Compose stack are not checked anywhere** (see 1). Suggested follow-up: a tiny API smoke test (or a CI `curl` step) asserting `200 text/html` for `/`, `/record.html`, `/cart.html` on the running stack, or accept that Playwright (Task 31) covers it later.
+1. **Test-coverage gap: no automated test fetches the pages from the Compose stack over HTTP.** They were checked by hand in this run (see 1). In CI only `StaticFrontendTest` (MockMvc) covers them. Suggested follow-up: a tiny API smoke test (or a CI `curl` step) asserting `200 text/html` for `/`, `/record.html`, `/cart.html` on the running stack, or accept that Playwright (Task 31) covers it later.
 2. **`docs/test-strategy.md` says JUnit 5** (unit, Pact provider, API E2E rows) while `gradle/libs.versions.toml` pins `junit = "6.1.3"` (the BOM / Jupiter on JUnit 6). Suggested follow-up: a docs task to say "JUnit (Jupiter, 6.x)" in the strategy. (`pitest-junit5-plugin` and `pact-provider-junit5` are artifact names and stay.)
 3. **Gradle CI cache only fills from `main` runs:** `gh api .../actions/caches` lists only `node-cache-*` entries for `refs/pull/21..24/merge`, no Gradle cache. `setup-gradle` writes the cache only on the default branch by default and no workflow runs on `push` to `main` yet, so every PR build starts cold. Suggested follow-up: run pr.yml (or a small cache-warming job) on `push: main`, or accept until the nightly/main pipelines exist.
 4. **No explicit version marker on the test strategy** ("v1"). Optional: add a version/date line so later checkpoints can refer to it.
@@ -91,7 +98,7 @@ Pending: see the question below.
 
 - **Summary:** collected the C2 evidence above; no code or docs changed (a gap becomes a new task, per this card).
 - **Files changed:** this card only (moved TODO -> In Progress, evidence appended).
-- **Tests:** no build or test run locally (no Docker engine running; checkpoint is evidence collection). CI evidence cited above.
+- **Tests:** after the owner started Docker, ran `docker compose up --build -d --wait`, the curl checks and `./gradlew :api-tests:apiSmokeTest` (1/1 passed), then `docker compose down`. No other local build. CI evidence is cited above.
 - **Skills used:** none beyond the worker workflow.
 - **Documentation:** none needed; the card is the record.
 - **PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/25 (pr-gate green; not to be merged before the owner signs off).
@@ -100,10 +107,9 @@ Pending: see the question below.
 
 **Question:** Do you sign off Phase 0 (C2)?
 
-- **Context:** criteria 2–4 are evidenced above from GitHub. Criterion 1 is evidenced only by CI (Compose stack healthy, `/actuator/health` smoke green) plus `StaticFrontendTest` for the three pages; no local `docker compose up --build` was run because no Docker engine was running.
+- **Context:** you chose option B and started Docker. Criterion 1 is now evidenced by a local run: the stack is healthy, the three pages and `/actuator/health` return 200 with the expected content types, and the API smoke tests pass (section 1). Criteria 2–4 are evidenced from GitHub. No criterion is still open; the gaps below are follow-ups only.
 - **Options:**
-  - **A.** Sign off as is; record name and date here, and pick which follow-ups (1–4 above) become tasks.
-  - **B.** First run the local `curl` commands in section 1 yourself (or start Docker so a worker can), then sign off.
+  - **A.** Sign off; record your name and the date here, and pick which follow-ups (1–4 above) become tasks.
   - **C.** Do not sign off; name the gap to fix first.
 - **Consequences:** tasks 15 and 16 stay blocked until this card has your answer.
 - **Recommendation:** A, with follow-ups 1 (cheap smoke on the pages over HTTP), 2 (JUnit wording) and 3 (Gradle cache on `main`) as new small tasks; 4 optional.
