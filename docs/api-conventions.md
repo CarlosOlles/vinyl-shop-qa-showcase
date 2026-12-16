@@ -78,9 +78,28 @@ The response is this envelope:
 
 - Parameter names are camelCase (`yearFrom`, `yearTo`, `label`, `style`, `format`, `q`).
 - Filters combine with AND, and with pagination.
-- A range is inclusive on both bounds; `yearFrom` greater than `yearTo` → 400.
+- A range is inclusive on both bounds, and either bound may be given alone; equal bounds are a one-year range. `yearFrom` greater than `yearTo` → 400, with a `detail` naming both values (`yearFrom (1990) must not be greater than yearTo (1980).`).
 - An empty or blank search term `q` returns the whole catalogue, still filtered and paginated (D9).
+- An empty filter value (`label=`, `format=`, `yearFrom=`) means "no filter", like an absent parameter: an HTML form sends every field, empty for its "any" option. A blank `label` or `style` counts as empty.
+- `label` and `style` are exact, case-sensitive matches. Clients offer the values `GET /api/records/facets` returns rather than free text, so a value that is not one of them simply matches nothing (200, empty page).
+- A fixed set (`format`) is matched exactly too: the values are upper case as listed in the OpenAPI spec, and anything else (`8-track`, `lp`) is a 400 (section 2).
 - Parameters the endpoint does not define are ignored.
+
+**Facets.** `GET /api/records/facets` returns the values the filters can take, for the frontend's controls (Task 19):
+
+```json
+{
+  "labels": ["Albert Productions", "Apple", "..."],
+  "styles": ["Electronic", "Flamenco", "..."],
+  "formats": ["EP", "LP", "SINGLE"],
+  "minYear": 1954,
+  "maxYear": 2018
+}
+```
+
+- Labels and styles are the distinct values, sorted alphabetically for a person (`Capitol` before `CBS`, an accented letter next to its plain one) by the server, not by the database collation, so the order is the same on every environment. Formats are the ones at least one record has, sorted by name.
+- `minYear` and `maxYear` are the earliest and latest release years; both are always present and `null` only when the catalogue is empty.
+- The facets always describe the whole catalogue; they are not narrowed by the filters currently applied.
 
 ## 7. Errors: RFC 9457 Problem Details
 
@@ -123,7 +142,7 @@ No other members. There are no extension members in v1: no `errors` list, no `ti
 ### In the code
 
 - `GlobalExceptionHandler` (`app/src/main/java/.../api/error/`) is the only place that builds error responses. It extends Spring MVC's `ResponseEntityExceptionHandler`, which already turns Spring's own exceptions (conversion, missing parameter, unreadable body, unknown path, wrong method...) into Problem Details with the right 4xx; the handler adds the application's exceptions, a catch-all 500, the `instance` path and the 5xx rule.
-- Code signals an error by throwing `ResourceNotFoundException("Record", id)` (404) or `InvalidRequestException("yearFrom must not be greater than yearTo.")` (400). They carry no HTTP types, so a service can throw them without depending on Spring MVC. Controllers never build error bodies or `ResponseEntity`s for errors themselves.
+- Code signals an error by throwing `ResourceNotFoundException("Record", id)` (404) or `InvalidRequestException("yearFrom (1990) must not be greater than yearTo (1980).")` (400). They carry no HTTP types, so a service can throw them without depending on Spring MVC. Controllers never build error bodies or `ResponseEntity`s for errors themselves.
 - Bean Validation constraints on controller parameters and bodies (for example `@Min(0)` on `page`, `@Min(1)` on `quantity`) end in Spring MVC's validation exceptions, which the handler answers with 400 Problem Details. Spring 7.1's default details for them are generic (`Validation failure` for `HandlerMethodValidationException`, `Invalid request content.` for `MethodArgumentNotValidException`), so `GlobalExceptionHandler` overrides `handleHandlerMethodValidationException` and `handleMethodArgumentNotValid` to build the `detail` from the first violation: the name the client used (the `@RequestParam` name, or the body field) followed by the constraint's message, ending with a full stop (`size must be greater than or equal to 1.`, `quantity must be greater than or equal to 1.`). Task 17 added this and `spring-boot-starter-validation`; `GlobalExceptionHandlerTest` covers both exceptions.
 - Constraint messages are literal English sentences (`@Min(value = 1, message = "must be greater than or equal to 1")`), never the default message keys: Hibernate Validator translates those into the request's `Accept-Language`, which would make `detail` Spanish for a Spanish browser. Do not put `@Validated` on a controller: it switches to AOP method validation, whose `ConstraintViolationException` would end as a 500. Spring MVC validates constrained parameters without it.
 - Do not annotate exceptions with `@ResponseStatus`: the catch-all `@ExceptionHandler(Exception.class)` runs before Spring's `ResponseStatusExceptionResolver` and would turn them into a 500. Throw one of the two exceptions above instead.

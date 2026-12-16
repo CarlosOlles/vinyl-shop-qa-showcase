@@ -3,6 +3,7 @@ package io.github.carlosolles.vinylshop.controller;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.carlosolles.vinylshop.support.PostgresTestcontainer;
+import org.assertj.core.api.InstanceOfAssertFactories;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -16,7 +17,9 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
  * both parameters with their defaults and bounds, the 200 and 400 responses, and
  * the record and envelope schemas with every member required; and
  * {@code GET /api/records/{id}} with its 64-bit path id, the 200, 400 and 404
- * responses and the record detail schema.
+ * responses and the record detail schema; the catalogue filters with
+ * their types and the allowed formats, and {@code GET /api/records/facets} with
+ * its schema (Task 19).
  *
  * <p><b>Layer:</b> integration (full Spring context with springdoc, MockMvc).
  *
@@ -24,7 +27,9 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
  * described in {@code /v3/api-docs}, which the OpenAPI baseline (Task 23) and the
  * API tests' response validation (Task 30) read: a parameter typed as a string, a
  * missing default, a price described as a number, members not marked required (a
- * response without them would then pass validation).
+ * response without them would then pass validation), a filter missing or typed
+ * loosely, a format list that drifts from the enum, a facets year that is not
+ * marked nullable.
  *
  * <p><b>Why this layer:</b> the spec is generated at runtime by springdoc from the
  * annotations, so only a running context shows it. Until Task 23 commits a
@@ -82,6 +87,71 @@ class RecordApiDocsTest {
                                     "id", "artist", "title", "year", "label", "style", "format", "price", "stock");
                     json.assertThat().extractingPath("$.components.schemas.PageResponseRecord.required").asArray()
                             .containsExactlyInAnyOrder("content", "page", "size", "totalElements", "totalPages");
+                });
+    }
+
+    @Test
+    void catalogueFiltersAreDocumented() {
+        assertThat(mvc.get().uri("/v3/api-docs"))
+                .hasStatusOk()
+                .bodyJson()
+                .satisfies(json -> {
+                    String get = "$.paths['/api/records'].get";
+                    for (String year : new String[] {"yearFrom", "yearTo"}) {
+                        String parameter = get + ".parameters[?(@.name == '" + year + "')]";
+                        json.assertThat().extractingPath(parameter + ".in").asArray().containsExactly("query");
+                        json.assertThat().extractingPath(parameter + ".required").asArray().containsExactly(false);
+                        json.assertThat().extractingPath(parameter + ".schema.type").asArray()
+                                .containsExactly("integer");
+                    }
+                    for (String text : new String[] {"label", "style"}) {
+                        String parameter = get + ".parameters[?(@.name == '" + text + "')]";
+                        json.assertThat().extractingPath(parameter + ".required").asArray().containsExactly(false);
+                        json.assertThat().extractingPath(parameter + ".schema.type").asArray()
+                                .containsExactly("string");
+                    }
+                    // The allowed formats are listed, so a client (and the API tests'
+                    // validation, Task 30) knows any other value is a 400.
+                    String format = get + ".parameters[?(@.name == 'format')]";
+                    json.assertThat().extractingPath(format + ".required").asArray().containsExactly(false);
+                    json.assertThat().extractingPath(format + ".schema.enum").asArray()
+                            .singleElement()
+                            .asInstanceOf(InstanceOfAssertFactories.LIST)
+                            .containsExactly("LP", "EP", "SINGLE");
+                    json.assertThat().extractingPath(get + ".responses['400'].description").asString()
+                            .contains("yearFrom is greater than yearTo");
+                });
+    }
+
+    @Test
+    void facetsEndpointIsDocumented() {
+        assertThat(mvc.get().uri("/v3/api-docs"))
+                .hasStatusOk()
+                .bodyJson()
+                .satisfies(json -> {
+                    String get = "$.paths['/api/records/facets'].get";
+                    json.assertThat().extractingPath(get + ".summary").asString().isNotBlank();
+                    json.assertThat().doesNotHavePath(get + ".parameters");
+                    json.assertThat()
+                            .extractingPath(get + ".responses['200'].content['application/json'].schema['$ref']")
+                            .isEqualTo("#/components/schemas/Facets");
+
+                    String facets = "$.components.schemas.Facets";
+                    json.assertThat().extractingPath(facets + ".required").asArray()
+                            .containsExactlyInAnyOrder("labels", "styles", "formats", "minYear", "maxYear");
+                    json.assertThat().extractingPath(facets + ".properties.labels.type").isEqualTo("array");
+                    json.assertThat().extractingPath(facets + ".properties.labels.items.type").isEqualTo("string");
+                    json.assertThat().extractingPath(facets + ".properties.styles.items.type").isEqualTo("string");
+                    json.assertThat().extractingPath(facets + ".properties.formats.items.enum").asArray()
+                            .containsExactly("LP", "EP", "SINGLE");
+                    // Always present, and null only for an empty catalogue (OpenAPI 3.1 type
+                    // list; docs/api-conventions.md, section 2).
+                    json.assertThat().extractingPath(facets + ".properties.minYear.type")
+                            .asArray()
+                            .containsExactly("integer", "null");
+                    json.assertThat().extractingPath(facets + ".properties.maxYear.type")
+                            .asArray()
+                            .containsExactly("integer", "null");
                 });
     }
 
