@@ -30,6 +30,11 @@ dependencies {
     implementation(libs.spring.boot.starter.webmvc)
     // /actuator/health: the liveness check for Docker Compose, CI and Render.
     implementation(libs.spring.boot.starter.actuator)
+    // Bean Validation for controller parameters and bodies (@Min on page and size).
+    // Spring MVC validates constrained parameters itself (built-in method
+    // validation, no @Validated on the class); GlobalExceptionHandler turns the
+    // failures into 400s naming the parameter (docs/api-conventions.md, section 7).
+    implementation(libs.spring.boot.starter.validation)
     // JPA + Hikari for the repository layer. The datasource is configured only
     // from environment variables (application.yml); Flyway owns the schema (Task 04).
     implementation(libs.spring.boot.starter.data.jpa)

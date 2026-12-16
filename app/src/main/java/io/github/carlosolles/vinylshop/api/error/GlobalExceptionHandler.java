@@ -4,15 +4,23 @@ import java.net.URI;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.MessageSourceResolvable;
+import org.springframework.core.MethodParameter;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.FieldError;
+import org.springframework.validation.method.ParameterValidationResult;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /**
@@ -69,6 +77,40 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     /**
+     * Bean Validation on controller parameters ({@code @Min} on {@code page}...).
+     * Spring's own detail is a generic {@code Validation failure}; the conventions
+     * want the parameter named (docs/api-conventions.md, section 7), so the detail
+     * becomes the first violation, for example
+     * {@code size must be greater than or equal to 1.}
+     */
+    @Override
+    protected @Nullable ResponseEntity<Object> handleHandlerMethodValidationException(
+            HandlerMethodValidationException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        String detail = ex.getParameterValidationResults().stream()
+                .flatMap(result -> result.getResolvableErrors().stream()
+                        .map(error -> violation(parameterName(result), error)))
+                .findFirst()
+                .orElse(null);
+        return withDetail(ex, ex.getBody(), detail, headers, status, request);
+    }
+
+    /**
+     * Bean Validation on a {@code @Valid @RequestBody}. Spring's own detail is a
+     * generic {@code Invalid request content.}; the detail becomes the first
+     * violation, naming the field, for example
+     * {@code quantity must be greater than or equal to 1.}
+     */
+    @Override
+    protected @Nullable ResponseEntity<Object> handleMethodArgumentNotValid(
+            MethodArgumentNotValidException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        String detail = ex.getBindingResult().getAllErrors().stream()
+                .map(error -> violation(ex.getBindingResult().getObjectName(), error))
+                .findFirst()
+                .orElse(null);
+        return withDetail(ex, ex.getBody(), detail, headers, status, request);
+    }
+
+    /**
      * The last step for every error response, including the ones built by
      * {@link ResponseEntityExceptionHandler}: hides the detail of any 5xx (a
      * {@code ResponseStatusException} or a Spring MVC 500 such as a missing path
@@ -95,6 +137,56 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         // Goes through handleExceptionInternal like Spring MVC's own exceptions, so a
         // committed response is skipped and 5xx are recorded as observation errors.
         return handleExceptionInternal(ex, body, new HttpHeaders(), status, request);
+    }
+
+    /**
+     * Replaces Spring's generic detail with one naming the violation. When there is
+     * no violation to name (not expected), Spring's own detail is kept.
+     */
+    private @Nullable ResponseEntity<Object> withDetail(
+            Exception ex,
+            ProblemDetail body,
+            @Nullable String detail,
+            HttpHeaders headers,
+            HttpStatusCode status,
+            WebRequest request) {
+        if (detail != null) {
+            body.setDetail(detail);
+        }
+        return handleExceptionInternal(ex, body, headers, status, request);
+    }
+
+    /**
+     * One sentence for one violation: the field or parameter at fault, then the
+     * constraint's message ({@code size must be greater than or equal to 1.}). A
+     * field error names its field (a body member, or a property of a parameter
+     * object); any other error names the parameter or object it belongs to.
+     */
+    static String violation(String name, MessageSourceResolvable error) {
+        String subject = error instanceof FieldError fieldError ? fieldError.getField() : name;
+        String message = error.getDefaultMessage();
+        String sentence = message == null || message.isBlank() ? subject + " is invalid" : subject + " " + message;
+        return sentence.endsWith(".") ? sentence : sentence + ".";
+    }
+
+    /**
+     * The name the client used: the {@code @RequestParam}, {@code @PathVariable}...
+     * name when the annotation sets one, otherwise the Java parameter name, which
+     * is what Spring MVC binds by default (Spring Boot compiles with
+     * {@code -parameters}).
+     */
+    private static String parameterName(ParameterValidationResult result) {
+        MethodParameter parameter = result.getMethodParameter();
+        RequestParam requestParam = parameter.getParameterAnnotation(RequestParam.class);
+        if (requestParam != null && !requestParam.name().isEmpty()) {
+            return requestParam.name();
+        }
+        PathVariable pathVariable = parameter.getParameterAnnotation(PathVariable.class);
+        if (pathVariable != null && !pathVariable.name().isEmpty()) {
+            return pathVariable.name();
+        }
+        String name = parameter.getParameterName();
+        return name != null ? name : "parameter " + parameter.getParameterIndex();
     }
 
     private static @Nullable URI requestPath(WebRequest request) {
