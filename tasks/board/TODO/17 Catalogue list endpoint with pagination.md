@@ -1,3 +1,26 @@
+## Review (round 1, reviewer): CHANGES_REQUESTED
+
+**Scope:** PR #31 (`feat/17-catalogue-list`, head `ddb128c`) against `main`: `CatalogueService`, `RecordController`, `RecordDto`, `PageResponse`, `GlobalExceptionHandler` overrides, the five new/changed test classes, `ApplicationSmokeTest`/`StaticFrontendTest`, `app/build.gradle.kts` + `gradle/libs.versions.toml` (validation starter only), `app/README.md`, `docs/api-conventions.md`, this card. Every changed file is inside the owned paths; the shared-file edits are the two validation-starter lines the dispatch accepted.
+
+**Verification run by the reviewer** (Temurin 25.0.5.1, Docker Engine 29.10.2):
+- `./gradlew build`: BUILD SUCCESSFUL. `./gradlew :app:test --rerun`: 101/101 passed, 0 failures, 0 skipped (summed from the JUnit XML).
+- Mutation experiments (restored afterwards, worktree clean): offset guard `> Integer.MAX_VALUE` -> `>=` is killed by `CatalogueServiceTest.offsetOfExactlyIntMaxStillQueriesTheRepository`; skipping the `@RequestParam` name branch in `parameterName` is killed by `GlobalExceptionHandlerTest.constraintOnARenamedParameterNamesItAsTheClientSentIt`.
+- PR checks at review time: `actionlint` and `frontend-lint` green, `build-and-smoke` still running. The branch is BEHIND `main` by `9c94be4` (docs only); update it before the next review.
+
+**Acceptance criteria:** all met. Default 20 / cap 100 / 400 Problem Details for invalid `page`/`size` (incl. `abc`, `1.5`, `99999999999`); `@WebMvcTest` strict-JSON envelope and validation cases with the service mocked; `CatalogueServiceTest` unit tests (default, cap boundaries 100/101, order, offset boundary on both sides); integration walk proves no overlap and full coverage plus ascending id; OpenAPI summary, parameters, 200/400 and required members pinned by `RecordApiDocsTest`; both handler overrides with `@WebMvcTest` cases, including `Accept-Language: es-ES`; page past the last one and `page=2147483647` covered at all three layers. Docs (`api-conventions.md` sections 5 and 7, `app/README.md`) describe the delivered behaviour accurately. Headers follow F7. The service/web split (service returns `Page<Record>`, controller maps to DTOs) and the no-`@Validated` rule are sound.
+
+### Findings
+
+1. **Required: drop the database-free contexts instead of mocking a repository in them.** `ApplicationSmokeTest` and `StaticFrontendTest` now carry `@MockitoBean RecordRepository` plus a standing rule that "each new repository goes here too, in both classes". That is a per-repository tax on every later task (cart, orders...) in two classes that have nothing to do with repositories, and the mocks test nothing. The reason for excluding the datasource is gone: Task 03 excluded it "because no database exists before Task 04" (Task 03 card), and since Task 05 `:app:test` needs Docker anyway. The simpler design removes the rule and a Spring context: give both classes the same four annotations as `ApplicationIntegrationTest`, `RecordApiDocsTest` and `CatalogueServiceIntegrationTest` (`@SpringBootTest`, `@AutoConfigureMockMvc`, `@ActiveProfiles("test")`, `@Import(PostgresTestcontainer.class)`), delete the `spring.autoconfigure.exclude` properties and the mock fields, so they join the one cached context and container. Update their "Real vs mocked" headers and the `ApplicationIntegrationTest` header line that says `ApplicationSmokeTest` "excludes the datasource". (A shared test config listing every repository mock would only relocate the same tax.)
+
+2. **Consider:** for a class-level constraint (`ObjectError`), `violation` prefixes the binding object name, which is a Java name the client never sent (`validatedItemProbe ...`, as the `range yearFrom ...` unit case shows). No endpoint has one yet, so not blocking; when Task 18+ adds a class-level constraint, prefer using the message alone for `ObjectError`.
+
+3. **Nit:** `StaticFrontendTest` header, the reflowed "Real vs mocked" paragraph has one over-long line (goes away with finding 1).
+
+**Next round:** address finding 1, update the branch from `main`, rerun `./gradlew :app:test --rerun` and report the counts; no other change is needed.
+
+---
+
 # Task 17: Catalogue list endpoint with pagination
 
 **Priority:** HIGH
