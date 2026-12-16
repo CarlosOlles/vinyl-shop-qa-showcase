@@ -42,7 +42,7 @@
 - Each assertion was seen failing, then reverted (diff against the saved original was empty, and the final run was green): wrong title `Records | Vinyl Shop` gave 1 failure; wrong path `/carts.html` gave 1 failure (404); content type `JSON` gave 3 failures; existing page `/cart.html` as the unknown page gave 1 failure (200).
 - `./gradlew :api-tests:build`: BUILD SUCCESSFUL (compiles; the plain `test` task stays disabled).
 - `docker compose down` (without `-v`) afterwards. Only this worker's stack was running, so no other containers were touched.
-- `pr-gate`: see the PR (the box stays unticked until the reviewer sees it green).
+- PR: https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/26. `pr-gate` was green on the first push (run 49818413695: actionlint, frontend-lint, build-and-smoke and pr-gate all pass). The Verification box stays for the reviewer to tick on the final head.
 
 **Skills used:** none invoked beyond the project's conventions (the test follows the existing `HealthSmokeTest` pattern). REST Assured `contentType(ContentType.HTML)` matches `text/html` with any charset.
 
