@@ -1,3 +1,20 @@
+## Review (round 2, reviewer): APPROVED
+
+**Scope:** PR #21 at 5dfad24; round 2 fixes in f45fd70.
+
+**Round 1 findings:**
+1. (Required) Fixed: in `CLAUDE.md` the `typecheck` bullet is back in the Frontend list, and the CI paragraph now follows the list as its own block.
+2. (Optional) Done: `.env` is now created before `./gradlew build`, with a comment saying why. A failed build no longer makes the Compose logs and teardown steps fail as well.
+3-5. FYI items stand. I see no new issues.
+
+**Verification:**
+- `npm --prefix frontend run lint`: passed locally.
+- PR run 49773934159 on head 5dfad24: `actionlint`, `frontend-lint`, `build-and-smoke` (1m48s) and `pr-gate` all passed.
+- Diff against `main` touches only owned paths: `pr.yml`, `CLAUDE.md`, `frontend/package.json` and this card.
+- I did not run `./gradlew build` locally because no Docker engine is running here. The CI run above covers it, and that run is this card's verification step.
+
+**Acceptance criteria and verification checkboxes:** all met.
+
 ## Review (round 1, reviewer): CHANGES_REQUESTED
 
 **Scope:** PR #21 at b5e9467 (`.github/workflows/pr.yml`, `frontend/package.json` lint script, `CLAUDE.md` Commands, this card). Diff against `main` touches only owned paths.
