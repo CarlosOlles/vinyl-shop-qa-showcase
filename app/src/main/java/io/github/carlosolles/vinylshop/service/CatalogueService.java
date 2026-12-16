@@ -1,5 +1,6 @@
 package io.github.carlosolles.vinylshop.service;
 
+import io.github.carlosolles.vinylshop.api.error.ResourceNotFoundException;
 import io.github.carlosolles.vinylshop.domain.Record;
 import io.github.carlosolles.vinylshop.repository.RecordRepository;
 import java.util.List;
@@ -13,7 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Reads the catalogue a page at a time.
+ * Reads the catalogue: a page at a time, or one record by its id.
  *
  * <p>The pagination rules are in {@code docs/api-conventions.md}, section 5: page
  * numbers are zero-based, the page size defaults to {@value #DEFAULT_PAGE_SIZE} and
@@ -67,6 +68,19 @@ public class CatalogueService {
             return new PageImpl<>(List.of(), pageable, records.count());
         }
         return records.findAll(pageable);
+    }
+
+    /**
+     * One record by its id.
+     *
+     * <p>Any {@code long} is a well-formed id, so an id no record has (including 0
+     * and negative ids) is an unknown record, a 404, not a malformed one
+     * (docs/api-conventions.md, section 3).
+     *
+     * @throws ResourceNotFoundException when no record has this id
+     */
+    public Record getRecord(long id) {
+        return records.findById(id).orElseThrow(() -> new ResourceNotFoundException("Record", id));
     }
 
     /** Applies the default and the cap to a requested page size. */

@@ -14,7 +14,9 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 /**
  * {@code GET /api/records} is documented in the generated OpenAPI spec: summary,
  * both parameters with their defaults and bounds, the 200 and 400 responses, and
- * the record and envelope schemas with every member required.
+ * the record and envelope schemas with every member required; and
+ * {@code GET /api/records/{id}} with its 64-bit path id, the 200, 400 and 404
+ * responses and the record detail schema.
  *
  * <p><b>Layer:</b> integration (full Spring context with springdoc, MockMvc).
  *
@@ -80,6 +82,44 @@ class RecordApiDocsTest {
                                     "id", "artist", "title", "year", "label", "style", "format", "price", "stock");
                     json.assertThat().extractingPath("$.components.schemas.PageResponseRecord.required").asArray()
                             .containsExactlyInAnyOrder("content", "page", "size", "totalElements", "totalPages");
+                });
+    }
+
+    @Test
+    void recordDetailEndpointIsDocumented() {
+        assertThat(mvc.get().uri("/v3/api-docs"))
+                .hasStatusOk()
+                .bodyJson()
+                .satisfies(json -> {
+                    String get = "$.paths['/api/records/{id}'].get";
+                    json.assertThat().extractingPath(get + ".summary").asString().isNotBlank();
+
+                    String id = get + ".parameters[?(@.name == 'id')]";
+                    json.assertThat().extractingPath(id + ".in").asArray().containsExactly("path");
+                    json.assertThat().extractingPath(id + ".required").asArray().containsExactly(true);
+                    // A 64-bit id: an int32 here would make generated clients and the
+                    // API tests' validation reject ids above 2^31-1.
+                    json.assertThat().extractingPath(id + ".schema.type").asArray().containsExactly("integer");
+                    json.assertThat().extractingPath(id + ".schema.format").asArray().containsExactly("int64");
+
+                    json.assertThat()
+                            .extractingPath(get + ".responses['200'].content['application/json'].schema['$ref']")
+                            .isEqualTo("#/components/schemas/RecordDetail");
+                    json.assertThat()
+                            .extractingPath(get + ".responses['400'].content['application/problem+json'].schema")
+                            .isNotNull();
+                    json.assertThat()
+                            .extractingPath(get + ".responses['404'].content['application/problem+json'].schema")
+                            .isNotNull();
+
+                    String detail = "$.components.schemas.RecordDetail";
+                    json.assertThat().extractingPath(detail + ".properties.price.type").isEqualTo("string");
+                    json.assertThat().extractingPath(detail + ".properties.price.pattern")
+                            .isEqualTo("^\\d+\\.\\d{2}$");
+                    json.assertThat().extractingPath(detail + ".properties.id.format").isEqualTo("int64");
+                    json.assertThat().extractingPath(detail + ".required").asArray()
+                            .containsExactlyInAnyOrder(
+                                    "id", "artist", "title", "year", "label", "style", "format", "price", "stock");
                 });
     }
 }

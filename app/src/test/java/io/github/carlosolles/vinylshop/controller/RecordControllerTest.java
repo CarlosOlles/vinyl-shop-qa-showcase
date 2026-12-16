@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import io.github.carlosolles.vinylshop.api.error.ResourceNotFoundException;
 import io.github.carlosolles.vinylshop.domain.Format;
 import io.github.carlosolles.vinylshop.domain.Record;
 import io.github.carlosolles.vinylshop.service.CatalogueService;
@@ -17,6 +18,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.data.domain.PageImpl;
@@ -32,6 +34,8 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 /**
  * {@code GET /api/records}: status codes, the JSON of the page envelope and of a
  * record, and the validation of {@code page} and {@code size}.
+ * {@code GET /api/records/{id}}: the JSON of the record detail, 404 for an unknown
+ * id and 400 for a malformed one (issue #9).
  *
  * <p><b>Layer:</b> integration slice ({@code @WebMvcTest}: Spring MVC with the real
  * DispatcherServlet, Jackson, Bean Validation and {@code GlobalExceptionHandler};
@@ -42,15 +46,19 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
  * missing total, Spring Data's own {@code Page} JSON); an invalid {@code page} or
  * {@code size} that reaches the service or answers something other than a 400
  * Problem Details naming the parameter (the invalid rows of issue #8); defaults
- * that are not applied when the parameters are left out.
+ * that are not applied when the parameters are left out; a record detail missing a
+ * field or with a numeric price, an unknown id answered with anything but a 404
+ * Problem Details, and a malformed id ({@code abc}, {@code 1.5}, past
+ * {@code Long.MAX_VALUE}) that reaches the service or is not a 400.
  *
  * <p><b>Why this layer:</b> parameter binding, validation and JSON serialisation
  * happen inside Spring MVC; a unit test of the controller method would skip all
  * three, and a database adds nothing to them.
  *
  * <p><b>Real vs mocked:</b> {@link CatalogueService} is a Mockito bean, so each
- * test decides the page the service returns and can check what the controller
- * asked it for. Everything else in the web layer is real.
+ * test decides the page or record the service returns (or the 404 it throws) and
+ * can check what the controller asked it for. Everything else in the web layer is
+ * real.
  */
 @WebMvcTest(RecordController.class)
 class RecordControllerTest {
@@ -244,6 +252,105 @@ class RecordControllerTest {
         assertThat(mvc.get().uri("/api/records?page=1&size=5")).hasStatusOk();
 
         verify(catalogue).listRecords(1, 5);
+    }
+
+    @Test
+    void recordDetailHasEveryField() {
+        // Issue #9, "Detail of an existing record".
+        Record kindOfBlue = persisted(7, aRecord()
+                .withArtist("Miles Davis")
+                .withTitle("Kind of Blue")
+                .withYear(1959)
+                .withLabel("Columbia")
+                .withStyle("Jazz")
+                .withFormat(Format.LP)
+                .withPrice(new BigDecimal("25.00"))
+                .withStock(0)
+                .build());
+        when(catalogue.getRecord(7)).thenReturn(kindOfBlue);
+
+        MvcTestResult result = mvc.get().uri("/api/records/7").exchange();
+
+        assertThat(result).hasStatusOk().hasContentType(MediaType.APPLICATION_JSON);
+        // Strict: exactly these members, and the price a string that keeps its
+        // trailing zeros ("25.00", not 25 or "25.0"; plan, bug v2).
+        assertThat(result).bodyJson().isStrictlyEqualTo("""
+                {
+                  "id": 7, "artist": "Miles Davis", "title": "Kind of Blue", "year": 1959,
+                  "label": "Columbia", "style": "Jazz", "format": "LP", "price": "25.00", "stock": 0
+                }
+                """);
+    }
+
+    @Test
+    void recordDetailPriceWithoutTwoDecimalsIsWrittenWithTwo() {
+        // Edge case: a BigDecimal with scale 1 must still be written with two decimals.
+        when(catalogue.getRecord(3)).thenReturn(persisted(3, aRecord().withPrice(new BigDecimal("19.9")).build()));
+
+        assertThat(mvc.get().uri("/api/records/3"))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.price")
+                .isEqualTo("19.90");
+    }
+
+    @Test
+    void missingRecordIsA404ProblemDetails() {
+        // Issue #9, "Missing record".
+        when(catalogue.getRecord(999)).thenThrow(new ResourceNotFoundException("Record", 999L));
+
+        MvcTestResult result = mvc.get().uri("/api/records/999").exchange();
+
+        assertThat(result)
+                .hasStatus(HttpStatus.NOT_FOUND)
+                .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        assertThat(result).bodyJson().isStrictlyEqualTo("""
+                {
+                  "title": "Not Found",
+                  "status": 404,
+                  "detail": "Record 999 was not found.",
+                  "instance": "/api/records/999"
+                }
+                """);
+    }
+
+    @ParameterizedTest(name = "id {0} is well formed and goes to the service")
+    @ValueSource(longs = {0, -1, Long.MAX_VALUE})
+    void anyLongIsAWellFormedId(long id) {
+        // Edge cases: 0, a negative id and the largest long are valid 64-bit
+        // integers, so they are looked up (and end in a 404 when unknown), never
+        // rejected as malformed (docs/api-conventions.md, section 3).
+        when(catalogue.getRecord(id)).thenThrow(new ResourceNotFoundException("Record", id));
+
+        assertThat(mvc.get().uri("/api/records/{id}", id)).hasStatus(HttpStatus.NOT_FOUND);
+
+        verify(catalogue).getRecord(id);
+    }
+
+    @ParameterizedTest(name = "id ''{0}'' -> 400")
+    @ValueSource(strings = {
+        // Issue #9, "Malformed record id".
+        "abc",
+        // Edge cases: a decimal is not truncated, one past Long.MAX_VALUE is a
+        // conversion error rather than an overflow, and a number with a suffix
+        // is not parsed up to the first bad character.
+        "1.5",
+        "9223372036854775808",
+        "42abc"
+    })
+    void malformedIdIsA400ProblemDetailsNamingTheId(String id) {
+        MvcTestResult result = mvc.get().uri("/api/records/{id}", id).exchange();
+
+        assertThat(result)
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        assertThat(result).bodyJson().extractingPath("$").asMap()
+                .containsOnlyKeys("title", "status", "detail", "instance");
+        assertThat(result).bodyJson().extractingPath("$.status").isEqualTo(400);
+        assertThat(result).bodyJson().extractingPath("$.title").isEqualTo("Bad Request");
+        assertThat(result).bodyJson().extractingPath("$.instance").isEqualTo("/api/records/" + id);
+        assertThat(result).bodyJson().extractingPath("$.detail").asString().contains("'id'");
+        verifyNoInteractions(catalogue);
     }
 
     /** Gives a built record the id the database would have assigned. */

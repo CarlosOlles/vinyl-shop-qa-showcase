@@ -2,14 +2,17 @@ package io.github.carlosolles.vinylshop.service;
 
 import static io.github.carlosolles.vinylshop.support.TestDataBuilders.aRecord;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import io.github.carlosolles.vinylshop.api.error.ResourceNotFoundException;
 import io.github.carlosolles.vinylshop.domain.Record;
 import io.github.carlosolles.vinylshop.repository.RecordRepository;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -25,14 +28,15 @@ import org.springframework.data.domain.Sort;
 
 /**
  * The catalogue's pagination rules: default page size, the cap, the catalogue
- * order and the page too far out for JPA.
+ * order and the page too far out for JPA; and the lookup of one record by id.
  *
  * <p><b>Layer:</b> unit (plain JUnit + Mockito, no Spring context, no database).
  *
  * <p><b>Risk covered:</b> a wrong default or cap (issue #8: default 20, maximum
  * 100, larger sizes capped rather than rejected), an order without a unique
  * tie-breaker (pages would overlap or skip records), and a huge page number that
- * crashes with a 500 instead of answering an empty page.
+ * crashes with a 500 instead of answering an empty page; an unknown record id
+ * that does not end as the 404 exception, or whose message does not name the id.
  *
  * <p><b>Why this layer:</b> these are decisions made in the service before any
  * query runs, so the repository call it builds is the thing to check. PIT mutates
@@ -144,6 +148,24 @@ class CatalogueServiceTest {
         assertThat(page.getContent()).isEmpty();
         assertThat(page.getTotalElements()).isZero();
         assertThat(page.getTotalPages()).isZero();
+    }
+
+    @Test
+    void getRecordReturnsTheRecordTheRepositoryFound() {
+        Record record = aRecord().build();
+        when(repository.findById(42L)).thenReturn(Optional.of(record));
+
+        assertThat(service.getRecord(42)).isSameAs(record);
+    }
+
+    @Test
+    void unknownRecordIsAResourceNotFoundNamingTheId() {
+        // The message becomes the 404's detail, so it names the resource and the id.
+        when(repository.findById(42L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.getRecord(42))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Record 42 was not found.");
     }
 
     private Pageable requestedPageable(int page, Integer size) {
