@@ -15,7 +15,7 @@
 **Verification:**
 - [x] With the Compose stack up (`docker compose up --build -d --wait`): `./gradlew :api-tests:apiSmokeTest` passes and the new tests are in the JUnit report.
 - [x] Each assertion was seen failing at least once (e.g. a wrong title or path), then reverted.
-- [ ] `pr-gate` is green on the task PR.
+- [x] `pr-gate` is green on the task PR.
 
 **Dependencies:** 09
 
@@ -51,3 +51,28 @@
 **Documentation:** no change needed. The command (`./gradlew :api-tests:apiSmokeTest`) is unchanged and already in CLAUDE.md; `pr.yml` already runs it in `build-and-smoke`; the class header documents the test.
 
 **Remaining issues:** none.
+
+## Review (round 1, reviewer): APPROVED
+
+**Scope checked:** `git diff --name-only main...HEAD` lists only `FrontendPagesSmokeTest.java` and this card (owned paths). Branch is up to date with `main`; nothing under `app/**` or `tasks/orchestration/**` changed.
+
+**Acceptance criteria:** all met.
+- `/`, `/record.html`, `/cart.html`: `200`, `ContentType.HTML`, body contains `<title>...</title>`. Titles match `frontend/index.html`, `record.html`, `cart.html` exactly.
+- `/does-not-exist.html` asserts `404` (ADR 0005, no fallback).
+- Class header has layer, risk, why this layer, real vs mocked, and explains the difference from `StaticFrontendTest` (test-classpath MockMvc vs the shipped jar in its container). Mirrors `HealthSmokeTest`.
+- `@Tag("smoke")` puts it in `apiSmokeTest`, already run by `build-and-smoke` in `pr.yml`; `junit-jupiter` (aggregator) brings `junit-jupiter-params`, so no build change was needed.
+
+**Verification run by the reviewer (2026-12-16):**
+- `docker compose up --build -d --wait` (postgres and app healthy), then `./gradlew :api-tests:apiSmokeTest`: BUILD SUCCESSFUL, 5/5 (4 in `FrontendPagesSmokeTest`, 1 in `HealthSmokeTest`), each page a named JUnit case.
+- Mutation check: title of `/record.html` changed to `Cart | Vinyl Shop` and the unknown path changed to `/record.html`: 2 of 5 failed as expected; file restored from a copy (empty diff).
+- `curl`: `/does-not-exist.html` gives `404 application/json`, `/` gives `200 text/html;charset=UTF-8`.
+- `./gradlew :api-tests:build`: BUILD SUCCESSFUL. `docker compose down` (no `-v`) afterwards; no other containers touched.
+- `pr-gate` green on PR #26 (actionlint, frontend-lint, build-and-smoke, pr-gate); re-checked on the final head before merging.
+
+**Documentation:** no change needed, rationale verified: the command is unchanged and already in CLAUDE.md, `pr.yml` already runs it, and the class header documents the test.
+
+**Findings:**
+- **FYI:** the `404` case asserts status only. That is enough for "no fallback" (a SPA fallback would answer 200); the error body format belongs to Task 15.
+- **FYI:** the header names Render as a deployment target as `HealthSmokeTest` does; consistent with the plan.
+
+**Security / performance:** no secrets, no new dependencies; four extra GET requests in the PR smoke run.
