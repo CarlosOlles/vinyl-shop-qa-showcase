@@ -7,15 +7,15 @@
 **Description:** First version of `.github/workflows/pr.yml`: build, frontend lint and tests, unit and integration tests (Testcontainers on the runner's Docker), and the API smoke against the Compose stack. It becomes the required check for merging.
 
 **Acceptance criteria:**
-- [ ] Triggered on pull requests to `main`; Gradle and npm caches; JDK and Node versions match the project.
-- [ ] Steps: frontend lint (`npm run lint`) → `./gradlew build` → image built from that jar (no second compile, Task 08) → `.env` created from `.env.example` (Compose only reads `.env`; Task 04) → `docker compose up` → `apiSmokeTest` → `docker compose down`.
-- [ ] A final job named `pr-gate` that needs every other job and fails if any of them failed or was cancelled. It is the only required check (Task 14b), so jobs can be added or renamed later (Task 34) without touching branch protection.
-- [ ] Test reports uploaded as artifacts on failure.
-- [ ] Every job and non-obvious step has a comment explaining what and why.
+- [x] Triggered on pull requests to `main`; Gradle and npm caches; JDK and Node versions match the project.
+- [x] Steps: frontend lint (`npm run lint`) → `./gradlew build` → image built from that jar (no second compile, Task 08) → `.env` created from `.env.example` (Compose only reads `.env`; Task 04) → `docker compose up` → `apiSmokeTest` → `docker compose down`.
+- [x] A final job named `pr-gate` that needs every other job and fails if any of them failed or was cancelled. It is the only required check (Task 14b), so jobs can be added or renamed later (Task 34) without touching branch protection.
+- [x] Test reports uploaded as artifacts on failure.
+- [x] Every job and non-obvious step has a comment explaining what and why.
 
 **Verification:**
-- [ ] `actionlint` passes locally (or in CI).
-- [ ] Manual check: this task's own PR runs the workflow green, and `pr-gate` shows as a check.
+- [x] `actionlint` passes locally (or in CI).
+- [x] Manual check: this task's own PR runs the workflow green, and `pr-gate` shows as a check.
 
 **Dependencies:** 05, 07, 09
 
@@ -27,3 +27,34 @@
 - `.github/workflows/pr.yml`
 
 **Estimated scope:** Medium
+
+## Handoff (round 1, worker)
+
+**Implementation summary:** `.github/workflows/pr.yml` runs on pull requests to `main` with four jobs:
+- `actionlint`: lints the workflow files with the official `rhysd/actionlint:1.7.12` image (covers the actionlint verification in CI; a local run was not possible, see Decisions).
+- `frontend-lint`: Node from `frontend/.nvmrc`, npm cache, `npm ci`, `npm run lint` (ESLint `--max-warnings 0` plus Prettier).
+- `build-and-smoke` (needs `frontend-lint`): Temurin 25, `gradle/actions/setup-gradle` cache, npm cache, `./gradlew build` (unit, Testcontainers integration and frontend tests, Boot jar) → `cp .env.example .env` → `docker compose up --build -d --wait` with `JAR_SOURCE=prebuilt` (image from that jar, no second compile) → `./gradlew :api-tests:apiSmokeTest` → Compose logs on failure → `docker compose down -v` (always) → `test-reports` artifact (app and api-tests reports/test-results, Compose logs) on failure.
+- `pr-gate`: `needs` every other job, `if: always()`, fails when any result is `failure` or `cancelled`.
+Also `permissions: contents: read`, per-PR `concurrency` with cancel-in-progress, a `timeout-minutes` on every job, and a comment on every job and non-obvious step.
+
+**Files changed:** `.github/workflows/pr.yml` (new), `frontend/package.json` (`lint` script: `eslint . --max-warnings 0`, from the Task 13 review, as the dispatch allowed), `CLAUDE.md` (Commands: lint note and CI paragraph), this card.
+
+**Tests and results:**
+- `npm --prefix frontend run lint` locally with `--max-warnings 0`: passed.
+- PR #21 run 49771594973: `actionlint` pass (6s), `frontend-lint` pass (29s), `build-and-smoke` pass (1m51s; `:app:test` ran, both containers Healthy, `apiSmokeTest` ran), `pr-gate` pass (4s) and listed as a check. Total well under the 15-minute budget in CONSTRAINTS.md.
+- Not exercised: a red run (failure path of `pr-gate` and the artifact upload); the logic is the documented `needs.*.result` pattern.
+
+**Skills used:** ci-cd-and-automation (approach), source-driven-development (action majors checked against latest releases on 2026-12-15/16: checkout v7, setup-java v6, setup-gradle v6, setup-node v7, upload-artifact v7, actionlint 1.7.12).
+
+**Decisions:**
+- Build, image and smoke are one job: the image needs the jar the build produced, and a separate job would need an artifact round trip and a second Gradle setup.
+- `build-and-smoke` needs `frontend-lint` to keep the card's step order and save runner minutes on lint failures.
+- actionlint runs in CI as its own job, because auto mode blocked downloading the actionlint binary locally and the Docker engine was not running. It is also kept as a permanent check.
+- Actions pinned to major tags (Dependabot `github-actions` updates them); SHA pinning can be decided in Task 34 if wanted.
+- Branch protection not touched (Task 14b).
+
+**Documentation:** CLAUDE.md Commands section updated. No ADR: the pipeline follows ADR 0002.
+
+**Remaining issues:** setup-gradle writes its cache only on `main`, so PR runs reuse the cache once a run on `main` exists (none yet: `pr.yml` only triggers on PRs). Task 34/35 could add a `push: main` trigger or nightly to warm it.
+
+**PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/21
