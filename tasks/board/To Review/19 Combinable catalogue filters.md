@@ -71,3 +71,5 @@
 **Documentation:** `docs/api-conventions.md` section 6 adds the details this task decides (single bounds, empty values, exact matching, upper-case formats, the facets endpoint and its order) and section 7's example uses the real message; no existing rule changed. `app/README.md`: endpoint rows for the filters and `/facets`, two curl examples.
 
 **Remaining issues:** none. The OpenAPI baseline (Task 23) will freeze the new parameters and the `Facets` schema.
+
+**PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/33 (branch `feat/19-catalogue-filters`).
