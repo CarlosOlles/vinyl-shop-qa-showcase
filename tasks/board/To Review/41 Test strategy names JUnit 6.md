@@ -13,7 +13,7 @@
 
 **Verification:**
 - [x] `grep -rn "JUnit 5"` output before and after is in the handoff.
-- [ ] `pr-gate` is green on the task PR.
+- [x] `pr-gate` is green on the task PR.
 
 **Dependencies:** 12
 
@@ -34,7 +34,7 @@
 
 **Files changed:** `docs/test-strategy.md`; this card (lane move + handoff).
 
-**Tests:** docs-only change; no build/test command applies. `pr-gate` on the PR is the verification (see PR).
+**Tests:** docs-only change; no local build/test command applies. PR #30 (https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/30): CI run 49835653119 all 4 checks pass (actionlint, frontend-lint, build-and-smoke, pr-gate).
 
 **Skills used:** none needed beyond the worker workflow (XS wording fix).
 
