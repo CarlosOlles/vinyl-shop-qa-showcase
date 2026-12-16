@@ -41,7 +41,7 @@
 
 ## Handoff (round 1, backlog-worker)
 
-**Branch / PR:** `feat/17-catalogue-list`; PR link in the orchestrator ledger and below once opened.
+**Branch / PR:** `feat/17-catalogue-list`, https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/31
 
 ### Implementation summary
 - `GET /api/records?page&size` (`RecordController`) returns the API's own page envelope (`PageResponse<RecordDto>`: `content`, `page`, `size`, `totalElements`, `totalPages`). `page` is zero-based (default 0, `@Min(0)`); `size` is optional (`@Min(1)`), the service applies the default 20 and caps it at 100, and the envelope reports the size used.
