@@ -99,18 +99,21 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
+      # Compose only reads .env (Task 04, ADR 0007); the template holds throwaway
+      # values for the local database only, never secrets. Created before the
+      # build (which does not read it) so the always()/failure() Compose steps
+      # below can still parse docker-compose.yml when the build fails, instead of
+      # adding their own red steps on top of the real cause.
+      - name: Create .env from the template
+        run: cp .env.example .env
+
       # Compile, unit and integration tests (Testcontainers), frontend unit tests and
       # Vite build, and the Boot jar with the frontend inside (Task 07). The API
       # tests compile here but do not run: they need the stack started below.
       - name: Build and test
         run: ./gradlew build
 
-      # Compose only reads .env (Task 04, ADR 0007); the template holds throwaway
-      # values for the local database only, never secrets.
-      - name: Create .env from the template
-        run: cp .env.example .env
-
-      # JAR_SOURCE=prebuilt packages the jar the previous step built and tested
+      # JAR_SOURCE=prebuilt packages the jar the build step built and tested
       # instead of compiling again inside the image (Task 08, see the Dockerfile).
       # --wait returns once PostgreSQL and the app pass their healthchecks.
       - name: Start the Compose stack from the built jar

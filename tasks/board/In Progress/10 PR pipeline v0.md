@@ -84,3 +84,11 @@ Also `permissions: contents: read`, per-PR `concurrency` with cancel-in-progress
 **Remaining issues:** setup-gradle writes its cache only on `main`, so PR runs reuse the cache once a run on `main` exists (none yet: `pr.yml` only triggers on PRs). Task 34/35 could add a `push: main` trigger or nightly to warm it.
 
 **PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/21
+
+## Handoff (round 2, worker)
+
+- Finding 1 (required): `CLAUDE.md` CI paragraph moved after the `typecheck` bullet, so the Frontend list is contiguous and CI is its own block.
+- Finding 2 (optional, done): `Create .env from the template` now runs before `Build and test` in `build-and-smoke`, with a comment explaining why. When the build fails, `Save Compose logs` and `Stop the Compose stack` can then still parse `docker-compose.yml`. The build does not read `.env`. The card's step order is kept for everything except where `.env` is created, which never affected the build.
+- Findings 3-5: FYI, no change.
+- Files changed this round: `.github/workflows/pr.yml`, `CLAUDE.md`, this card.
+- Tests: see the PR #21 checks for the round 2 head commit (recorded below once green).
