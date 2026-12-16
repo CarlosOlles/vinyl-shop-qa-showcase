@@ -60,3 +60,32 @@
 **Remaining issues:** none. The OpenAPI baseline (Task 23) will freeze the new `RecordDetail` schema.
 
 **PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/32 (branch `feat/18-record-detail`; two commits, the first carries only the card move because a staging pathspec failed; the squash merge folds them).
+
+---
+
+## Review (round 1, reviewer): APPROVED
+
+**Scope checked:** PR #32 diff against `main` (head `da97c9f`, up to date with `main`): `RecordController`, `RecordDetailDto`, `CatalogueService.getRecord`, the four test classes, `app/README.md`, this card. No file outside the owned paths changed.
+
+**Acceptance criteria:**
+- Detail DTO with artist, title, year, label, style, format, price, stock: met (`RecordDetailDto`, plus `id`; all members required in the OpenAPI schema; price a two-decimal string via the shared `RecordDto.money`).
+- Missing id → 404 Problem Details; malformed id → 400: met. 404 is strict Problem Details with `Record 999 was not found.`; `abc`, `1.5`, `42abc` and `9223372036854775808` are 400 Problem Details naming `'id'` and never reach the service.
+- `@WebMvcTest` for 200, 404 and 400: met in `RecordControllerTest`, with a full-stack seed-row test and an unknown-id 404 against PostgreSQL in `CatalogueServiceIntegrationTest`.
+
+**Worker decisions judged:**
+- Separate `RecordDetailDto`: accepted. Two contracts with two consumers (catalogue and detail pages, separate Pact interactions) justify two types; the money rule and price pattern are reused from `RecordDto`, so there is no duplicated logic, only a duplicated member list.
+- 0 and negative ids → 404, not 400: accepted. `docs/api-conventions.md` section 3 defines the record id as a 64-bit integer with "malformed" = `/api/records/abc` → 400, and section 7 lists 400 for values that "cannot be converted" or are "outside its allowed range"; no range is defined for ids, so any `long` is well formed and an id no record has is unknown → 404. Pinned by `anyLongIsAWellFormedId` and documented in the OpenAPI description and the README.
+
+**Verification (reviewer, own run):** Temurin 25.0.5.1, Docker Engine 29.10.2, in the worktree: `./gradlew build --rerun-tasks`: BUILD SUCCESSFUL; `:app:test` 116/116 passed, 0 failures, 0 errors, 0 skipped (summed from the JUnit XML); frontend unit tests and Vite build ran as part of `build`.
+
+**Mutation experiment:** replaced `RecordDto.money(record.getPrice())` with `record.getPrice().toPlainString()` in `RecordDetailDto`; `RecordControllerTest` failed (`recordDetailPriceWithoutTwoDecimalsIsWrittenWithTwo`). File restored from a copy; working tree clean afterwards.
+
+**Five axes:** correctness as above; readable, every test class header updated (layer, risk, why, real vs mocked) and edge-case comments present; architecture follows Task 17's controller/service/DTO split and the existing `ResourceNotFoundException` → `GlobalExceptionHandler` path; security: the id is bound as a `long` and looked up through Spring Data `findById` (parameterised), the 400 detail exposes only the parameter name; performance: one primary-key lookup.
+
+**Documentation:** `app/README.md` endpoint row and curl example are accurate. `docs/api-conventions.md` needs no change (sections 3 and 7 already describe this endpoint's 400/404 split and the 404 shape); verified.
+
+**Findings:**
+- Nit: the handoff mentions the first commit carries only the card move; the squash merge folds it, no action.
+- FYI: the Task 17 deferred "consider" on class-level `ObjectError` naming stays open, correctly, since this task adds no Bean Validation.
+
+**Verdict:** APPROVED.
