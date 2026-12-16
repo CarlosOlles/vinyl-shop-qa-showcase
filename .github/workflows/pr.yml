@@ -1,6 +1,7 @@
 # PR pipeline v0 (Task 10): the fast suite every pull request to main must pass
 # (ADR 0002: fast PR suite, full nightly regression). Task 34 extends it with
-# contracts, coverage, mutation testing and the UI smoke.
+# contracts, coverage, mutation testing and the UI smoke. It also runs on every
+# push to main, to save the Gradle cache that PR runs restore (Task 42).
 #
 #   actionlint ─────────────────────────────┐
 #   frontend-lint ──> build-and-smoke ──────┴──> pr-gate
@@ -12,16 +13,45 @@ name: PR
 on:
   pull_request:
     branches: [main]
+  # Every merge to main reruns the whole pipeline (Task 42). The point is the
+  # Gradle cache: gradle/actions/setup-gradle saves the Gradle User Home
+  # (wrapper distribution, dependencies, build cache) only from runs on the
+  # default branch. pull_request runs restore it but never save it (the
+  # cache-read-only default), and GitHub would scope a PR's cache to its
+  # refs/pull/N/merge ref anyway. With no run on main, every PR build started
+  # cold. The npm caches of actions/setup-node are saved from main the same way.
+  # https://github.com/gradle/actions/blob/main/docs/setup-gradle.md
+  #
+  # Why this trigger and not a small dedicated workflow: the cache key holds the
+  # job id and a hash of the workflow name, and a restore prefers an entry saved
+  # by the same job. Saving from this same build-and-smoke job gives PRs the
+  # closest match. The cost is runner minutes: each merge runs lint, build and
+  # smoke once more (about one extra PR run per merge, growing with Task 34), in
+  # exchange for warm PR builds and a post-merge check that main itself builds.
+  # The nightly pipeline (Task 35) also runs on main and could become the cache
+  # writer instead, but its entries would come from different jobs (restored
+  # only through the same-OS fallback) and would lag up to a day behind merges.
+  #
+  # pr-gate runs on these pushes too. That does not change its meaning for pull
+  # requests, where the ruleset (Task 14b) requires it; on main it only reports.
+  push:
+    branches: [main]
 
 # Read-only token: the pipeline only checks out code and uploads artifacts.
+# (setup-gradle saves its cache through the Actions cache service, which needs
+# no token permission.)
 permissions:
   contents: read
 
 # A new push to the same PR cancels the run still going for the previous commit:
 # only the latest commit's result matters, and it saves runner minutes.
+# Push runs on main have no PR number, so they group by ref (refs/heads/main) and
+# are never cancelled mid-run: each one checks a merged commit and saves the
+# cache. GitHub keeps at most one pending run per group, so a burst of merges
+# queues only the newest one behind the running one.
 concurrency:
-  group: pr-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  group: pr-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # Static check of the workflow files themselves (syntax, expressions, job
@@ -86,8 +116,10 @@ jobs:
           distribution: temurin
           java-version: "25"
 
-      # Caches the Gradle distribution, dependencies and build cache between runs
-      # (read-only on PR branches, written by main). Also validates the wrapper jar.
+      # Caches the Gradle distribution, dependencies and build cache between runs:
+      # restored on every run, saved only by the push runs on main (see the
+      # trigger comment at the top). Defaults kept on purpose: cache-read-only
+      # off main, cache-cleanup on-success. Also validates the wrapper jar.
       - uses: gradle/actions/setup-gradle@v6
 
       # ./gradlew build runs `npm ci` through the node-gradle plugin, which reuses
