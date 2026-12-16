@@ -51,7 +51,7 @@
 
 **Tests and results**
 - `node -e "JSON.parse(...)"` on `main.json`: valid JSON.
-- No code changed, so no Gradle/npm run locally. The PR's own `pr.yml` run is the check (result recorded below).
+- No code changed, so no Gradle/npm run locally. PR #22 (https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/22) `pr.yml` run 49775467724: actionlint, frontend-lint, build-and-smoke and pr-gate all passed (4/4).
 - Verification checkboxes (direct push rejected, failing PR unmergeable) not run: they require the ruleset to be applied.
 
 **Skills used:** none beyond the worker workflow (docs checked via the official GitHub REST and rulesets pages).
