@@ -65,6 +65,8 @@
 - Unknown non-API paths (e.g. `/missing.html`) also get a 404 Problem Details instead of Boot's whitelabel page; consistent, and no page links to missing files.
 - No `spring-boot-starter-validation` added: `app/build.gradle.kts` and the catalog are owned by Task 16 this round, and nothing here needs it. The doc says Task 17 adds it; its 400s go through the same handler.
 
+**PR.** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/28 (branch `feat/15-api-conventions`).
+
 **Documentation changes.** `docs/api-conventions.md`, ADR 0008 and the ADR index. CLAUDE.md is not changed because no command changed. `app/README.md` is not owned; it could link the conventions later.
 
 **Remaining issues.**
