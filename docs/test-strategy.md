@@ -13,11 +13,11 @@ This document explains what is tested in the Vinyl Shop, at which layer, when it
 
 | Layer | Tools | What it covers | Where it lives | When it runs |
 |---|---|---|---|---|
-| **Unit** | JUnit 5, Mockito, AssertJ; Vitest on the frontend | Business rules: cart total, discounts, rounding, search normalisation (accents), validations; pure frontend logic | `app/src/test`, `frontend/src/**/*.test.ts` | Every PR |
+| **Unit** | JUnit 6 (Jupiter), Mockito, AssertJ; Vitest on the frontend | Business rules: cart total, discounts, rounding, search normalisation (accents), validations; pure frontend logic | `app/src/test`, `frontend/src/**/*.test.ts` | Every PR |
 | **Integration (slices)** | `@WebMvcTest` + MockMvc with the service mocked; `@DataJpaTest` + Testcontainers (real PostgreSQL) | Controllers (status codes, validation, serialisation, error format) and queries and filters against real PostgreSQL | `app/src/test` | Every PR |
 | **Service integration** | `@SpringBootTest` + Testcontainers; WireMock for any external HTTP dependency | Service and database flow without a browser | `app/src/test` | Every PR |
-| **Contract (frontend ↔ API)** | Pact JS + Vitest (consumer), `pact-jvm` with JUnit 5 (provider), `openapi-diff` against the committed OpenAPI baseline | The API keeps returning exactly what the frontend uses (fields, types, formats, status codes, errors), and the frontend relies on nothing the API does not promise | `frontend/src/**/*.pact.test.ts`, `frontend/pacts/`, `app/src/test`, `docs/openapi.yaml` | Every PR |
-| **API E2E** | REST Assured + JUnit 5, responses validated against the OpenAPI schema | Full flows through the running API: search, cart, checkout, authentication and permissions, error codes | `api-tests/` | PR (smoke) + nightly (full) |
+| **Contract (frontend ↔ API)** | Pact JS + Vitest (consumer), `pact-jvm` on JUnit 6 (provider; its artifact is still named `junit5`), `openapi-diff` against the committed OpenAPI baseline | The API keeps returning exactly what the frontend uses (fields, types, formats, status codes, errors), and the frontend relies on nothing the API does not promise | `frontend/src/**/*.pact.test.ts`, `frontend/pacts/`, `app/src/test`, `docs/openapi.yaml` | Every PR |
+| **API E2E** | REST Assured + JUnit 6 (Jupiter), responses validated against the OpenAPI schema | Full flows through the running API: search, cart, checkout, authentication and permissions, error codes | `api-tests/` | PR (smoke) + nightly (full) |
 | **UI E2E** | Playwright + TypeScript (page objects, fixtures) | Golden paths and the critical cases that need a browser. State is prepared through the API, not the UI | `e2e/` | PR (`@smoke`) + nightly (`@regression`) |
 | **Test quality** | PIT (mutation testing), JaCoCo (coverage) | Whether the unit tests catch real changes in the code, not just execute it | `app/` build configuration | Nightly |
 
