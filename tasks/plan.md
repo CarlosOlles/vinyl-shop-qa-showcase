@@ -45,6 +45,9 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - [ ] C2 Checkpoint: Phase 0 complete *(owner sign-off)*
 
 ### Phase 1: v1 shop and full pyramid
+- [ ] 40 Pages over HTTP smoke on the running stack *(C2 follow-up)*
+- [ ] 41 Test strategy names JUnit 6 *(C2 follow-up)*
+- [ ] 42 Warm the Gradle CI cache from main *(C2 follow-up)*
 - [ ] 15 API conventions and common error format
 - [ ] 16 Catalogue data model and seed data
 - [ ] 17 Catalogue list endpoint with pagination
@@ -86,7 +89,7 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 
 ### Parallelization
 - After 01 and 14a: tracks **02→05** (backend), **06** (frontend), **11→39**, **12**, **13** can run in parallel.
-- After C2: 15 and 16 in parallel; then backend features (17–20) are mostly sequential because they share the record controller and service.
+- After C2: 15 and 16 in parallel, with the C2 follow-ups 40, 41 and 42 (independent of each other and of 15–20; 42 and Task 34 both edit `pr.yml`, so serialise them); then backend features (17–20) are mostly sequential because they share the record controller and service.
 - After C3: the cart backend (21→22, then 23 once 18, 20 and 22 are in) and the frontend pages (24→25→26) run in parallel; 27 joins them, serialised with 26 because both edit the catalogue page.
 - After C4: 28→29, 30, 31→32 and 33 run in parallel.
 
