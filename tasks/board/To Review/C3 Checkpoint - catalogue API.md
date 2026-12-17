@@ -99,3 +99,13 @@ Recommendation: sign off with no follow-up tasks, or with the XS wording task at
 PR: https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/38 (do not merge before the owner answers).
 
 Files changed: this card only (moved TODO → In Progress → To Review). Documentation: none needed (a checkpoint changes no behaviour).
+
+## Owner answer (2026-12-17)
+
+Question: the three-part owner question above (sign-off, conventions review, follow-ups for the two Problem Details wording points).
+
+Answer, from the owner Carlos Ollés in chat on 2026-12-17: "Sign off, no follow-up".
+
+1. **Sign-off:** C3 signed off by the owner, Carlos Ollés, on 2026-12-17.
+2. **Conventions review:** the API conventions are confirmed as built, unchanged.
+3. **Follow-ups:** none. The two wording observations do not become a task.
