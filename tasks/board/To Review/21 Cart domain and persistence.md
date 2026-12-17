@@ -33,6 +33,8 @@
 
 ## Handoff (round 1, backlog-worker)
 
+**PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/41
+
 **Summary:** Anonymous cart entity with lines, its domain rules and its table pair. `Cart` owns the rules (one line per record, quantity ≥ 1, total rounded once HALF_EVEN to 2 decimals); `V4__create_cart.sql` backs each rule with a named constraint; `CartRepository` is a plain `JpaRepository<Cart, UUID>`.
 
 **Files changed:**
