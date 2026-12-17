@@ -28,6 +28,12 @@ A **skill** is a packaged set of instructions that Claude Code loads when a piec
 
 The skills and agent definitions are maintained privately, outside this repository; overviews of the custom pieces are in [`tooling/`](tooling/). Each agent chooses the skills a task needs and records them in the task card, so every card shows which skills were used for it. To make that choice the same in every task, every agent (worker, documenter and reviewer) starts with `using-agent-skills` loaded: the meta-skill that decides which other skills apply. When no installed skill fits, the agent searches for one with `find-skills` but never installs it on its own: it lists the candidates in the task card for the owner to approve and carries on with the installed skills. The reviewer also always starts with `code-review-and-quality` loaded: every review needs that checklist, so it is not left to a choice made per task. It can still add other skills (security, testing) when a task calls for them.
 
+**Loaded is not used.** An audit on 2026-12-17 of the agent transcripts showed that preloading the meta-skill was not enough: 66 of the 68 agents run so far had never invoked a skill, yet their task cards listed skills as "used". Three changes close that gap:
+
+- **The dispatch names the skills.** The orchestrator adds a `Skills:` line to each worker's assignment, picked from the card (behaviour change: `test-driven-development` and `incremental-implementation`; library APIs: `source-driven-development`; and so on), and checks the worker's report covers it before asking for review.
+- **A hook enforces the gate.** The worker and documenter definitions carry a `PreToolUse` hook that refuses file edits until the agent has invoked at least one skill with the `Skill` tool, and tells it which skills fit which work. It cannot see edits made through the shell, so the next two points still matter.
+- **The record must be honest and is checked.** "Skills used" lists only skills actually invoked, each with evidence (for example the test that was written and seen failing first). The reviewer treats a missing or unsupported record as a finding.
+
 | Stage | Skill | Why it is used here |
 |---|---|---|
 | Every stage | `using-agent-skills` | Picks the skills that apply to each piece of work. Always loaded into the worker, documenter and reviewer agents at startup. |
@@ -132,7 +138,7 @@ sequenceDiagram
     participant B as Board
     O->>W: assign task + owned files
     W->>B: TODO → In Progress
-    W->>W: implement, test, document
+    W->>W: invoke skills (gate), then test first, implement, document
     W->>B: handoff in card → To Review
     O->>R: request independent review
     R->>B: → In Review
