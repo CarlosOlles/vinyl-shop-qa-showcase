@@ -5,7 +5,8 @@
 **Purpose.** Independent quality gate: every task is reviewed by an agent that did not write it before it lands.
 
 **What it does**
-- Starts every review with the `code-review-and-quality` skill already loaded, so the same checklist applies to every task; adds other skills (security, testing) when a task needs them.
+- Starts every review with the `using-agent-skills` and `code-review-and-quality` skills already loaded, so skills are chosen the same way and the same checklist applies to every task; adds other skills (security, testing) when a task needs them.
+- When no installed skill fits, searches with `find-skills` and lists the candidates in the task card for the owner to approve.
 - Checks acceptance criteria, correctness, edge cases, security and performance risks, test adequacy and documentation, and runs the tests itself.
 - Writes its full report into the task card.
 - On approval, lands the task as one commit (or squash-merges its pull request once the required checks pass).
@@ -16,3 +17,4 @@
 - Treats missing or inaccurate documentation as a finding.
 - Only the task's own files go into its commit.
 - Never bypasses branch protection or failing checks.
+- Never installs a skill without the owner's approval.
