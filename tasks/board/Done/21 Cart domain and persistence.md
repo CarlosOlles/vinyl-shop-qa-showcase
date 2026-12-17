@@ -63,3 +63,30 @@
 **Remaining issues / notes for later tasks:**
 - Deleting a record that is in a cart is rejected by `cart_line_record_fk` (default NO ACTION); catalogue deletion is not a v1 feature.
 - No cleanup of abandoned carts in v1 (no timestamp column); ON DELETE CASCADE is in place for when one exists.
+
+## Review (round 1, reviewer): APPROVED
+
+**Reviewed ref:** `feat/21-cart-domain` at `1c9cc89` (clean worktree, equal to the PR #41 head), base `origin/main` `1dceabf`.
+
+**Acceptance criteria:**
+- V4 migration: `cart` (uuid PK, Hibernate `UuidGenerator.Style.RANDOM` plus `gen_random_uuid()` default) and `cart_line` with named FK, check and unique constraints; `Cart`, `CartLine`, `CartRepository`. Met.
+- Domain rules: re-adding increments (matched by record id, so a reloaded record still hits its line), quantity >= 1 on add and change, overflow fails via `Math.addExact`, total summed then rounded once HALF_EVEN to 2 decimals, no stock check. Met.
+- Unit tests per rule (`CartTest`, 23) and `@DataJpaTest` on Testcontainers PostgreSQL (`CartRepositoryTest`, 12). Met; both headers follow F7, edge cases are named.
+
+**Tests run by the reviewer:** `./gradlew :app:test --rerun` (JDK 25.0.5.1, Docker 29.10.2): 269 tests, 0 failures, 0 errors, 0 skipped. PR #41 checks: actionlint, frontend-lint, build-and-smoke, pr-gate, SonarCloud all SUCCESS; mergeable, CLEAN.
+
+**Mutation experiment:** dropping `DEFERRABLE INITIALLY DEFERRED` from `cart_line_one_per_record` turns `removingAndAddingTheSameRecordAgainInOneTransactionFlushes` red (12 run, 1 failed); file restored afterwards. The deferral is pinned by a test.
+
+**Judgement on the deferred unique constraint:** justified. Hibernate's action queue runs entity inserts before entity deletes (orphan-removed lines are deleted last), so remove-then-re-add in one transaction would hit an immediate unique index; the worker reproduced that. Deferring keeps the rule (a duplicate surviving to commit is still rejected, and the test forces the check with `SET CONSTRAINTS ALL IMMEDIATE`) without making the domain or service work around flush order. Costs, for Task 22 to know (FYI, not blocking):
+- A violation now surfaces at commit, not at `flush()`, so Spring reports it from the transaction commit (not necessarily as `DataIntegrityViolationException` at the call site). In v1 only concurrent adds of the same record to the same cart can trigger it, since `Cart` itself never makes a duplicate.
+- PostgreSQL does not accept a deferrable constraint as an `ON CONFLICT` arbiter, so a future SQL upsert on `(cart_id, record_id)` would need a different approach.
+
+**Findings:** no blocking or required findings.
+- FYI: no `@Version` on `Cart`; two concurrent requests changing the same cart can lose an update. Belongs to Task 22 (endpoints), where it can be decided with the HTTP behaviour.
+- FYI: `getTotal()` touches each line's lazy `record` (N+1 per cart); acknowledged in the handoff, Task 22 should fetch lines and records together.
+- Security: the cart id is the only access key; a v4 UUID (122 random bits from a CSPRNG) is adequate, and the test asserts version 4 for both the Hibernate and SQL paths. No PII stored, no query built from strings.
+
+**Scope:** branch diff touches only the owned paths (V4, `Cart*.java`, `CartRepository.java`, their tests, the card).
+**Documentation:** no doc lists migrations or tables and no command was added; Javadoc and SQL comments explain the why with doc links. Rationale verified.
+**Skills record:** present; test-driven-development (red runs recorded, deferral test seen failing), incremental-implementation, source-driven-development (Hibernate 7, Java 25, PostgreSQL 18 docs cited in code). Covers the change type.
+**Reviewer skills:** code-review-and-quality, test-driven-development, security-and-hardening.
