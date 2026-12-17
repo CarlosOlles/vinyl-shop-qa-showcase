@@ -1,8 +1,11 @@
 package io.github.carlosolles.vinylshop.controller;
 
+import io.github.carlosolles.vinylshop.controller.dto.FacetsDto;
 import io.github.carlosolles.vinylshop.controller.dto.PageResponse;
 import io.github.carlosolles.vinylshop.controller.dto.RecordDetailDto;
 import io.github.carlosolles.vinylshop.controller.dto.RecordDto;
+import io.github.carlosolles.vinylshop.domain.Format;
+import io.github.carlosolles.vinylshop.domain.RecordFilter;
 import io.github.carlosolles.vinylshop.service.CatalogueService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -21,7 +24,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * The catalogue: {@code /api/records} and one record, {@code /api/records/{id}}.
+ * The catalogue: {@code /api/records} (filtered and paginated), one record,
+ * {@code /api/records/{id}}, and the filter values that exist,
+ * {@code /api/records/facets}.
  *
  * <p>The {@code @Min} constraints are checked by Spring MVC's built-in method
  * validation (no {@code @Validated} on the class: that would switch to AOP
@@ -44,14 +49,18 @@ public class RecordController {
 
     @GetMapping
     @Operation(
-            summary = "List the catalogue, one page at a time",
+            summary = "List the catalogue, filtered, one page at a time",
             description = "Records in catalogue order (by id: the order they were added). "
-                    + "A page past the last one is not an error: it is empty and still carries the totals. "
-                    + "Pagination rules: docs/api-conventions.md, section 5.")
+                    + "The filters are optional and combine with AND, and with pagination; "
+                    + "the totals count the matching records only. "
+                    + "A page past the last one, or filters that nothing matches, is not an error: "
+                    + "the page is empty and still carries the totals. "
+                    + "Rules: docs/api-conventions.md, sections 5 and 6.")
     @ApiResponse(responseCode = "200", description = "The requested page.")
     @ApiResponse(
             responseCode = "400",
-            description = "page or size is not a number, page is negative or size is below 1.",
+            description = "page, size, yearFrom or yearTo is not an integer, page is negative, size is below 1, "
+                    + "format is not one of the formats, or yearFrom is greater than yearTo.",
             content = @Content(
                     mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
                     schema = @Schema(implementation = ProblemDetail.class)))
@@ -72,8 +81,57 @@ public class RecordController {
                             defaultValue = "" + CatalogueService.DEFAULT_PAGE_SIZE))
             @RequestParam(required = false)
             @Min(value = 1, message = "must be greater than or equal to 1")
-            @Nullable Integer size) {
-        return PageResponse.from(catalogue.listRecords(page, size), RecordDto::from);
+            @Nullable Integer size,
+            @Parameter(
+                    description = "Only records released in this year or later (inclusive). "
+                            + "Must not be greater than yearTo.",
+                    example = "1970",
+                    schema = @Schema(type = "integer", format = "int32"))
+            @RequestParam(required = false)
+            @Nullable Integer yearFrom,
+            @Parameter(
+                    description = "Only records released in this year or earlier (inclusive).",
+                    example = "1980",
+                    schema = @Schema(type = "integer", format = "int32"))
+            @RequestParam(required = false)
+            @Nullable Integer yearTo,
+            @Parameter(
+                    description = "Only records on this label: an exact, case-sensitive match, so use a value "
+                            + "from /api/records/facets. Empty means no label filter.",
+                    example = "Blue Note",
+                    schema = @Schema(type = "string"))
+            @RequestParam(required = false)
+            @Nullable String label,
+            @Parameter(
+                    description = "Only records of this style: an exact, case-sensitive match, so use a value "
+                            + "from /api/records/facets. Empty means no style filter.",
+                    example = "Jazz",
+                    schema = @Schema(type = "string"))
+            @RequestParam(required = false)
+            @Nullable String style,
+            @Parameter(
+                    description = "Only records in this format (upper case, as listed). Any other value is a 400.",
+                    schema = @Schema(implementation = Format.class))
+            @RequestParam(required = false)
+            @Nullable Format format) {
+        RecordFilter filter = new RecordFilter(yearFrom, yearTo, label, style, format);
+        return PageResponse.from(catalogue.listRecords(filter, page, size), RecordDto::from);
+    }
+
+    /**
+     * The filter values that exist. A literal path, which Spring MVC prefers over
+     * the {@code /{id}} pattern, so {@code facets} is never read as a (malformed)
+     * record id.
+     */
+    @GetMapping("/facets")
+    @Operation(
+            summary = "List the filter values that exist in the catalogue",
+            description = "Distinct labels, styles and formats, each sorted, and the earliest and latest "
+                    + "release year, for the catalogue's filter controls. Always the whole catalogue: "
+                    + "not narrowed by any filter.")
+    @ApiResponse(responseCode = "200", description = "The facets.")
+    public FacetsDto facets() {
+        return FacetsDto.from(catalogue.facets());
     }
 
     /**

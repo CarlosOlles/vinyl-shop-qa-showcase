@@ -1,9 +1,16 @@
 package io.github.carlosolles.vinylshop.service;
 
+import io.github.carlosolles.vinylshop.api.error.InvalidRequestException;
 import io.github.carlosolles.vinylshop.api.error.ResourceNotFoundException;
+import io.github.carlosolles.vinylshop.domain.Format;
 import io.github.carlosolles.vinylshop.domain.Record;
+import io.github.carlosolles.vinylshop.domain.RecordFilter;
 import io.github.carlosolles.vinylshop.repository.RecordRepository;
+import io.github.carlosolles.vinylshop.repository.YearRange;
+import java.text.Collator;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -14,14 +21,17 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Reads the catalogue: a page at a time, or one record by its id.
+ * Reads the catalogue: a filtered page at a time, one record by its id, and the
+ * filter values that exist (facets).
  *
  * <p>The pagination rules are in {@code docs/api-conventions.md}, section 5: page
  * numbers are zero-based, the page size defaults to {@value #DEFAULT_PAGE_SIZE} and
  * is capped (not rejected) at {@value #MAX_PAGE_SIZE}, and a page past the last one
- * is an empty page with the totals of the whole catalogue. The lower bounds
- * ({@code page >= 0}, {@code size >= 1}) are checked by Bean Validation in the
- * controller before this class is called.
+ * is an empty page with the totals of the whole result. The lower bounds
+ * ({@code page >= 0}, {@code size >= 1}) and the conversion of the filter values
+ * (a known format, integer years) are checked by Spring MVC in the controller
+ * before this class is called; the rule between two values ({@code yearFrom} not
+ * after {@code yearTo}) is checked here.
  */
 @Service
 @Transactional(readOnly = true)
@@ -36,12 +46,24 @@ public class CatalogueService {
     /**
      * The catalogue order: by id, which is the order records were added (the seed
      * rows in {@code V3__seed_catalogue.sql} order). The id is unique, so walking
-     * every page returns every record exactly once. Ordering by artist or title
-     * would depend on the database collation, which differs between the Alpine
-     * image used locally and in CI and the hosted database, so the first page
-     * could change between environments. Sorting is a v2 feature.
+     * every page returns every record exactly once, filtered or not. Ordering by
+     * artist or title would depend on the database collation, which differs
+     * between the Alpine image used locally and in CI and the hosted database, so
+     * the first page could change between environments. Sorting is a v2 feature.
      */
     static final Sort CATALOGUE_ORDER = Sort.by(Sort.Direction.ASC, "id");
+
+    /**
+     * The order of the label and style facets, decided here rather than with SQL
+     * {@code ORDER BY} for the same reason as {@link #CATALOGUE_ORDER}: the same on
+     * every database. Alphabetical for a person (the JDK's root-locale collator:
+     * {@code Capitol} before {@code CBS}, an accented letter next to its plain
+     * one), then plain {@code String} order as a tie-breaker, so two different
+     * values never compare as equal and the order is total.
+     */
+    static final Comparator<String> FACET_ORDER =
+            Comparator.comparing((String value) -> value, Collator.getInstance(Locale.ROOT))
+                    .thenComparing(Comparator.naturalOrder());
 
     private final RecordRepository records;
 
@@ -50,24 +72,30 @@ public class CatalogueService {
     }
 
     /**
-     * One page of the catalogue.
+     * One page of the records matching {@code filter}.
      *
+     * @param filter the filters to apply; {@link RecordFilter#NONE} for the whole catalogue
      * @param page zero-based page number, at least 0
      * @param size requested page size, at least 1, or {@code null} for the default;
      *     sizes above {@link #MAX_PAGE_SIZE} are capped
      * @return the records of the page; {@link Page#getSize()} is the size actually
-     *     used and the totals always describe the whole catalogue
+     *     used and the totals count every matching record
+     * @throws InvalidRequestException when {@code yearFrom} is after {@code yearTo}
      */
-    public Page<Record> listRecords(int page, @Nullable Integer size) {
+    public Page<Record> listRecords(RecordFilter filter, int page, @Nullable Integer size) {
+        if (filter.hasYearsInWrongOrder()) {
+            throw new InvalidRequestException("yearFrom (" + filter.yearFrom()
+                    + ") must not be greater than yearTo (" + filter.yearTo() + ").");
+        }
         Pageable pageable = PageRequest.of(page, effectiveSize(size), CATALOGUE_ORDER);
         // JPA takes the row offset as an int (Query#setFirstResult), and Spring Data
         // fails with an exception (a 500) when page * size does not fit. Such a page
         // is far past the last one anyway, so answer it like any other page past the
-        // end: empty, with the real totals.
+        // end: empty, with the real totals of the filtered result.
         if (pageable.getOffset() > Integer.MAX_VALUE) {
-            return new PageImpl<>(List.of(), pageable, records.count());
+            return new PageImpl<>(List.of(), pageable, records.countMatching(filter));
         }
-        return records.findAll(pageable);
+        return records.findMatching(filter, pageable);
     }
 
     /**
@@ -81,6 +109,21 @@ public class CatalogueService {
      */
     public Record getRecord(long id) {
         return records.findById(id).orElseThrow(() -> new ResourceNotFoundException("Record", id));
+    }
+
+    /**
+     * The filter values that exist in the whole catalogue, each list sorted and
+     * without duplicates, and the year span. Not narrowed by any filter: the
+     * frontend shows every option at all times.
+     */
+    public CatalogueFacets facets() {
+        YearRange years = records.findYearRange();
+        return new CatalogueFacets(
+                records.findDistinctLabels().stream().sorted(FACET_ORDER).toList(),
+                records.findDistinctStyles().stream().sorted(FACET_ORDER).toList(),
+                records.findDistinctFormats().stream().sorted(Comparator.comparing(Format::name)).toList(),
+                years.min(),
+                years.max());
     }
 
     /** Applies the default and the cap to a requested page size. */

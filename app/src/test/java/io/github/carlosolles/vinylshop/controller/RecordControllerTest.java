@@ -3,15 +3,20 @@ package io.github.carlosolles.vinylshop.controller;
 import static io.github.carlosolles.vinylshop.support.TestDataBuilders.aRecord;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import io.github.carlosolles.vinylshop.api.error.InvalidRequestException;
 import io.github.carlosolles.vinylshop.api.error.ResourceNotFoundException;
 import io.github.carlosolles.vinylshop.domain.Format;
 import io.github.carlosolles.vinylshop.domain.Record;
+import io.github.carlosolles.vinylshop.domain.RecordFilter;
+import io.github.carlosolles.vinylshop.service.CatalogueFacets;
 import io.github.carlosolles.vinylshop.service.CatalogueService;
 import java.math.BigDecimal;
 import java.util.List;
@@ -33,7 +38,9 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 /**
  * {@code GET /api/records}: status codes, the JSON of the page envelope and of a
- * record, and the validation of {@code page} and {@code size}.
+ * record, the validation of {@code page} and {@code size}, and the filters
+ * ({@code yearFrom}, {@code yearTo}, {@code label}, {@code style}, {@code format};
+ * issue #10). {@code GET /api/records/facets}: the JSON of the facets.
  * {@code GET /api/records/{id}}: the JSON of the record detail, 404 for an unknown
  * id and 400 for a malformed one (issue #9).
  *
@@ -46,19 +53,24 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
  * missing total, Spring Data's own {@code Page} JSON); an invalid {@code page} or
  * {@code size} that reaches the service or answers something other than a 400
  * Problem Details naming the parameter (the invalid rows of issue #8); defaults
- * that are not applied when the parameters are left out; a record detail missing a
- * field or with a numeric price, an unknown id answered with anything but a 404
- * Problem Details, and a malformed id ({@code abc}, {@code 1.5}, past
- * {@code Long.MAX_VALUE}) that reaches the service or is not a 400.
+ * that are not applied when the parameters are left out; a filter not bound or
+ * bound to the wrong field, an empty form value turned into a filter or a 400, an
+ * unknown format or a non-integer year that reaches the service or is not a 400
+ * naming the parameter, {@code yearFrom > yearTo} answered with anything but a 400
+ * Problem Details; facets with a missing member, a null list or the path read as a
+ * record id; a record detail missing a field or with a numeric price, an unknown id
+ * answered with anything but a 404 Problem Details, and a malformed id
+ * ({@code abc}, {@code 1.5}, past {@code Long.MAX_VALUE}) that reaches the service
+ * or is not a 400.
  *
  * <p><b>Why this layer:</b> parameter binding, validation and JSON serialisation
  * happen inside Spring MVC; a unit test of the controller method would skip all
  * three, and a database adds nothing to them.
  *
  * <p><b>Real vs mocked:</b> {@link CatalogueService} is a Mockito bean, so each
- * test decides the page or record the service returns (or the 404 it throws) and
- * can check what the controller asked it for. Everything else in the web layer is
- * real.
+ * test decides the page, facets or record the service returns (or the 400 or 404 it
+ * throws) and can check what the controller asked it for. Everything else in the
+ * web layer is real.
  */
 @WebMvcTest(RecordController.class)
 class RecordControllerTest {
@@ -86,7 +98,7 @@ class RecordControllerTest {
                 .withPrice(new BigDecimal("19.90"))
                 .withStock(1)
                 .build());
-        when(catalogue.listRecords(1, 2))
+        when(catalogue.listRecords(RecordFilter.NONE, 1, 2))
                 .thenReturn(new PageImpl<>(List.of(kindOfBlue, single), PageRequest.of(1, 2), 66));
 
         MvcTestResult result = mvc.get().uri("/api/records?page=1&size=2").exchange();
@@ -121,7 +133,7 @@ class RecordControllerTest {
         // writes exactly two decimals.
         Record record = persisted(1, aRecord().withPrice(new BigDecimal("19.9")).build());
         Record whole = persisted(2, aRecord().withPrice(new BigDecimal("20")).build());
-        when(catalogue.listRecords(0, null))
+        when(catalogue.listRecords(RecordFilter.NONE, 0, null))
                 .thenReturn(new PageImpl<>(List.of(record, whole), PageRequest.of(0, 20), 2));
 
         MvcTestResult result = mvc.get().uri("/api/records").exchange();
@@ -132,14 +144,15 @@ class RecordControllerTest {
 
     @Test
     void withoutParametersAsksForPage0AndTheDefaultSize() {
-        when(catalogue.listRecords(0, null)).thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
+        when(catalogue.listRecords(RecordFilter.NONE, 0, null))
+                .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
 
         MvcTestResult result = mvc.get().uri("/api/records").exchange();
 
         assertThat(result).hasStatusOk();
         // The default size is the service's to apply (null = not given), so the
         // controller must not invent one of its own.
-        verify(catalogue).listRecords(eq(0), isNull());
+        verify(catalogue).listRecords(eq(RecordFilter.NONE), eq(0), isNull());
         assertThat(result).bodyJson().extractingPath("$.size").isEqualTo(20);
     }
 
@@ -147,7 +160,8 @@ class RecordControllerTest {
     void responseStatesTheSizeTheServiceUsed() {
         // The "size 1000" scenario of issue #8: the cap is the service's, and the
         // envelope must report the size used, not the size requested.
-        when(catalogue.listRecords(0, 1000)).thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 100), 66));
+        when(catalogue.listRecords(RecordFilter.NONE, 0, 1000))
+                .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 100), 66));
 
         assertThat(mvc.get().uri("/api/records?size=1000"))
                 .hasStatusOk()
@@ -159,7 +173,8 @@ class RecordControllerTest {
     @Test
     void pagePastTheLastOneIsAnEmpty200WithTheTotals() {
         // Issue #8, "Page past the last one": not an error.
-        when(catalogue.listRecords(10, 20)).thenReturn(new PageImpl<>(List.of(), PageRequest.of(10, 20), 66));
+        when(catalogue.listRecords(RecordFilter.NONE, 10, 20))
+                .thenReturn(new PageImpl<>(List.of(), PageRequest.of(10, 20), 66));
 
         MvcTestResult result = mvc.get().uri("/api/records?page=10&size=20").exchange();
 
@@ -171,7 +186,8 @@ class RecordControllerTest {
 
     @Test
     void emptyCatalogueHasZeroPages() {
-        when(catalogue.listRecords(0, null)).thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
+        when(catalogue.listRecords(RecordFilter.NONE, 0, null))
+                .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
 
         assertThat(mvc.get().uri("/api/records"))
                 .hasStatusOk()
@@ -247,11 +263,12 @@ class RecordControllerTest {
 
     @Test
     void validPageAndSizeArePassedToTheService() {
-        when(catalogue.listRecords(anyInt(), eq(5))).thenReturn(new PageImpl<>(List.of(), PageRequest.of(1, 5), 66));
+        when(catalogue.listRecords(eq(RecordFilter.NONE), anyInt(), eq(5)))
+                .thenReturn(new PageImpl<>(List.of(), PageRequest.of(1, 5), 66));
 
         assertThat(mvc.get().uri("/api/records?page=1&size=5")).hasStatusOk();
 
-        verify(catalogue).listRecords(1, 5);
+        verify(catalogue).listRecords(RecordFilter.NONE, 1, 5);
     }
 
     @Test
@@ -351,6 +368,124 @@ class RecordControllerTest {
         assertThat(result).bodyJson().extractingPath("$.instance").isEqualTo("/api/records/" + id);
         assertThat(result).bodyJson().extractingPath("$.detail").asString().contains("'id'");
         verifyNoInteractions(catalogue);
+    }
+
+    @Test
+    void everyFilterAndThePaginationReachTheService() {
+        // Issue #10, "Filters are combined with AND" and "Filters work with
+        // pagination": all five filters and both page parameters in one request.
+        RecordFilter filter = new RecordFilter(1970, 1980, "Blue Note", "Jazz", Format.LP);
+        when(catalogue.listRecords(filter, 2, 5)).thenReturn(new PageImpl<>(List.of(), PageRequest.of(2, 5), 3));
+
+        MvcTestResult result = mvc.get()
+                .uri("/api/records?yearFrom=1970&yearTo=1980&label={label}&style=Jazz&format=LP&page=2&size=5",
+                        "Blue Note")
+                .exchange();
+
+        assertThat(result).hasStatusOk();
+        assertThat(result).bodyJson().isStrictlyEqualTo("""
+                {"content": [], "page": 2, "size": 5, "totalElements": 3, "totalPages": 1}
+                """);
+        verify(catalogue).listRecords(filter, 2, 5);
+    }
+
+    @Test
+    void emptyFilterValuesMeanNoFilter() {
+        // Edge case: an HTML form sends every field, empty for "any"
+        // (label=&format=...). That is no filter, not a 400 and not a filter on "".
+        when(catalogue.listRecords(RecordFilter.NONE, 0, null))
+                .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 66));
+
+        assertThat(mvc.get().uri("/api/records?yearFrom=&yearTo=&label=&style=&format=")).hasStatusOk();
+
+        verify(catalogue).listRecords(RecordFilter.NONE, 0, null);
+    }
+
+    @ParameterizedTest(name = "{0}={1} -> 400 naming {0}")
+    @CsvSource({
+        // Issue #10, "Unknown format".
+        "format, 8-track",
+        // Edge cases: formats are upper case as listed (the facets return them that
+        // way), and a format is one value, not a list.
+        "format, lp",
+        "format, 'LP,EP'",
+        // Years are integers.
+        "yearFrom, abc",
+        "yearTo, 1975.5",
+        "yearFrom, 99999999999"
+    })
+    void invalidFilterValueIsA400NamingTheParameter(String parameter, String value) {
+        MvcTestResult result = mvc.get().uri("/api/records?{parameter}={value}", parameter, value).exchange();
+
+        assertThat(result)
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        assertThat(result).bodyJson().extractingPath("$").asMap()
+                .containsOnlyKeys("title", "status", "detail", "instance");
+        assertThat(result).bodyJson().extractingPath("$.status").isEqualTo(400);
+        assertThat(result).bodyJson().extractingPath("$.instance").isEqualTo("/api/records");
+        assertThat(result).bodyJson().extractingPath("$.detail").asString().contains("'" + parameter + "'");
+        verifyNoInteractions(catalogue);
+    }
+
+    @Test
+    void yearsInTheWrongOrderAreA400ProblemDetails() {
+        // Issue #10, "Year range in the wrong order". The rule is the service's; this
+        // checks the web layer turns its exception into the common error format.
+        RecordFilter filter = new RecordFilter(1990, 1980, null, null, null);
+        when(catalogue.listRecords(filter, 0, null))
+                .thenThrow(new InvalidRequestException("yearFrom (1990) must not be greater than yearTo (1980)."));
+
+        MvcTestResult result = mvc.get().uri("/api/records?yearFrom=1990&yearTo=1980").exchange();
+
+        assertThat(result)
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        assertThat(result).bodyJson().isStrictlyEqualTo("""
+                {
+                  "title": "Bad Request",
+                  "status": 400,
+                  "detail": "yearFrom (1990) must not be greater than yearTo (1980).",
+                  "instance": "/api/records"
+                }
+                """);
+    }
+
+    @Test
+    void facetsAreSerialisedWithEveryMember() {
+        // Issue #10, "Filter options come from the catalogue". Also proves that
+        // "facets" is routed to its own endpoint, not read as a malformed record id.
+        when(catalogue.facets()).thenReturn(new CatalogueFacets(
+                List.of("Blue Note", "Columbia"), List.of("Jazz", "Rock"), List.of(Format.EP, Format.LP), 1954, 2018));
+
+        MvcTestResult result = mvc.get().uri("/api/records/facets").exchange();
+
+        assertThat(result).hasStatusOk().hasContentType(MediaType.APPLICATION_JSON);
+        // Strict: exactly these members, in the service's order; formats as strings.
+        assertThat(result).bodyJson().isStrictlyEqualTo("""
+                {
+                  "labels": ["Blue Note", "Columbia"],
+                  "styles": ["Jazz", "Rock"],
+                  "formats": ["EP", "LP"],
+                  "minYear": 1954,
+                  "maxYear": 2018
+                }
+                """);
+        verify(catalogue, never()).getRecord(anyLong());
+    }
+
+    @Test
+    void facetsOfAnEmptyCatalogueKeepEveryMember() {
+        // Edge case: no records means empty lists and null years, never missing
+        // members (docs/api-conventions.md, section 2).
+        when(catalogue.facets()).thenReturn(new CatalogueFacets(List.of(), List.of(), List.of(), null, null));
+
+        assertThat(mvc.get().uri("/api/records/facets"))
+                .hasStatusOk()
+                .bodyJson()
+                .isStrictlyEqualTo("""
+                        {"labels": [], "styles": [], "formats": [], "minYear": null, "maxYear": null}
+                        """);
     }
 
     /** Gives a built record the id the database would have assigned. */
