@@ -73,3 +73,29 @@
 **Remaining issues:** none. The OpenAPI baseline (Task 23) will freeze the new parameters and the `Facets` schema.
 
 **PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/33 (branch `feat/19-catalogue-filters`).
+
+## Review (round 1, reviewer): APPROVED
+
+**Scope:** PR #33, head `15d6e1f`, against `main` (`54f508e`, merge base, so the branch is up to date). Every changed path is inside the owned paths (`app/src/**`, `app/README.md`, `docs/api-conventions.md`, this card); `GlobalExceptionHandler` and `tasks/orchestration/**` untouched. No secrets in the diff.
+
+**Acceptance criteria:**
+- Filters `yearFrom`, `yearTo`, `label`, `style`, `format` combine with AND and with pagination: `RecordSpecifications.matching` uses `Specification.allOf` with one predicate per filter (`null` when unset), values bound as parameters (no SQL concatenation). The page-too-far guard now counts the filtered result (`countMatching`). Met.
+- `yearFrom > yearTo` and unknown format are 400 Problem Details: the year rule throws `InvalidRequestException` before any query; an unknown format (`8-track`, `lp`) or non-integer year is a Spring conversion error naming the parameter. Met.
+- `GET /api/records/facets`: distinct labels, styles, formats, sorted, plus min/max year; OpenAPI schema `Facets` with all members required and years nullable; the literal path wins over `/{id}` (tested). Met.
+- Tests at each required layer: `RecordFilterTest` (`@DataJpaTest` + Testcontainers, Java oracle independent of the SQL), `RecordControllerTest` (`@WebMvcTest` 400 cases and facets shape), `CatalogueServiceTest` (unit), plus `RecordFilterRulesTest`, `CatalogueServiceIntegrationTest`, `RecordApiDocsTest`. Met. All new test classes have the required header.
+
+**Dispatch question (service exception vs class-level constraint):** consistent with `docs/api-conventions.md` section 7, which already named `InvalidRequestException("yearFrom (1990) must not be greater than yearTo (1980).")` as the way to signal this 400 and says services throw it without depending on Spring MVC. A cross-parameter rule on separate `@RequestParam`s would otherwise need a cross-parameter constraint; the service check is simpler and keeps the rule unit-testable. Leaving `GlobalExceptionHandler` unchanged is correct; the Task 17 class-level-constraint finding stays deferred as recorded.
+
+**Correctness notes checked:** `label`, `style`, `year`, `format` are `NOT NULL` in the schema, so the facet lists can never hold a `null` that would break the `Collator` comparator; `findYearRange` returns `(null, null)` on an empty table and `facetsOfAnEmptyCatalogueKeepEveryMember` pins the JSON. `FACET_ORDER` is total (collator then natural order). Facets are four small queries over one table, no N+1; the list endpoint stays paginated and capped.
+
+**Tests run by the reviewer** (Temurin 25.0.5, worktree): the local Docker engine was not running, so the Docker-free classes were run: `./gradlew :app:test --rerun --tests '*CatalogueServiceTest' --tests '*RecordFilterRulesTest' --tests '*RecordControllerTest' --tests '*GlobalExceptionHandlerTest'`: 95/95 passed, 0 failures. The Testcontainers classes (`RecordFilterTest`, `CatalogueServiceIntegrationTest`, `RecordApiDocsTest`...) were not run locally; they ran in CI run 49844842473 on head `15d6e1f` (`./gradlew build` executed `:app:test`, BUILD SUCCESSFUL; `apiSmokeTest` passed; `pr-gate` green).
+
+**Mutation experiments** (restored, working tree verified clean afterwards): `yearFrom > yearTo` to `>=` in `RecordFilter.hasYearsInWrongOrder` fails 2 tests (`RecordFilterRulesTest`, `CatalogueServiceTest` equal bounds); `isBlank()` to `isEmpty()` in `blankToNull` fails 3 `RecordFilterRulesTest` cases. Both killed.
+
+**Documentation:** `docs/api-conventions.md` section 6 records the new details (single bounds, empty values, exact case-sensitive matching, upper-case formats, facets contract and order) without changing an existing rule; `app/README.md` endpoint rows match the behaviour. Accurate.
+
+**Findings:**
+- Nit: the `format` query parameter has no `example` in its `@Parameter`, unlike the other filters; Swagger UI shows the enum anyway. Optional.
+- FYI: `RecordApiDocsTest` pins `minYear`/`maxYear` as `["integer","null"]` (OpenAPI 3.1); Task 23 must update it if it switches to 3.0, as the handoff says.
+
+**Verdict:** APPROVED.
