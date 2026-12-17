@@ -75,6 +75,7 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - [ ] 36 Allure report on GitHub Pages *(owner enables Pages)*
 - [ ] 37 Slack notifications *(needs the owner)*
 - [ ] 38 Traceability, triage guide and bug log
+- [ ] 43 Test pyramid report per layer *(owner request, LOW; after 34 and 35, not a C6 prerequisite)*
 - [ ] C6 Checkpoint: Phase 1 complete *(owner sign-off)*
 
 ### Gates
