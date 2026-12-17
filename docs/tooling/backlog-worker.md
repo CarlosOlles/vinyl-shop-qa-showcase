@@ -6,7 +6,9 @@
 
 **What it does**
 - Works only on the task it is given and only on the files it owns for that task.
-- Starts with `using-agent-skills` loaded and uses it to choose the relevant skills for the task (testing, API design, security…); records which ones it used.
+- Starts with `using-agent-skills` loaded as a map of the skills, then, before its first edit, invokes the skills the task needs (test-first development and thin slices for any behaviour change, official-docs checks for library APIs, API design, UI, CI…). A hook enforces this: file edits are refused until the agent has invoked at least one skill.
+- Follows the invoked skills' workflows, e.g. writes the failing test before the production code.
+- Records in the task card only the skills it actually invoked, each with evidence, plus those it considered and skipped.
 - When no installed skill fits, searches with `find-skills` and lists the candidates in the task card for the owner to approve.
 - Addresses every finding when a task comes back from review.
 - Raises decisions it should not take (architecture, cross-task contracts, owner choices) instead of guessing.
