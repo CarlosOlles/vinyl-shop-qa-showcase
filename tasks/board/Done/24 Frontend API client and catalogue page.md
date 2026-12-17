@@ -87,3 +87,42 @@
 **Remaining issues.** None blocking. Follow-ups that belong to later tasks: Pact tests for `listRecords` (28), and the cart count in the header (27).
 
 **Delivery.** Branch `feat/24-catalogue-page`; PR https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/40.
+
+## Review (reviewer, round 1, 2026-12-17)
+
+**Verdict: APPROVED.** Reviewed ref `81ba4e4` (PR #40 head; clean worktree, up to date with `origin/main` 1dceabf). Changed files are all inside the owned paths (`frontend/index.html`, `frontend/src/**`, this card); `package.json` and the lockfile are untouched, so there is no new dependency.
+
+**Acceptance criteria**
+- Typed client: `getJson` is the only `fetch`, and `fetchFn` can be injected for Pact (Task 28). `ApiError` is built from Problem Details, with a fallback for non-problem bodies and for a missing or blank `title`/`detail`. `RecordSummary`/`Page<T>` match docs/api-conventions.md (price as a string, zero-based `page`). Met.
+- Shared header: `renderHeader()` is called from all three entries, with a labelled `<nav>` and `aria-current`. Met.
+- Pagination: the page is kept in the query string, and plain links keep reload and history working. `toApiPage` is the single tested mapping. Loading, empty, out-of-range and error states exist, and each card links to `record.html?id=<id>`. Met.
+- Accessibility: native elements, `h1`, then `h2` per card; the section is labelled; `data-testid` is used only on the price. Met (see the non-blocking notes below).
+- Vitest unit tests for the rendering logic: met, as view models (decision below).
+
+**Verification run by the reviewer** (Node 24.22.1, in the worktree)
+- `npm --prefix frontend test`: 5 files, 35/35 passed.
+- `npm --prefix frontend run lint`: clean (ESLint `--max-warnings 0`, Prettier). `typecheck`: clean. `build`: three pages plus shared CSS.
+- Mutation probes, each reverted: `displayPage > 1` changed to `>= 1`, the Problem Details `detail` mapping dropped, and the `MAX_PAGE` guard removed. All three were killed (1 failure each).
+- No browser re-check by the reviewer. The worker's manual Compose check is recorded in the handoff (pagination, reload, back, out of range, `?page=abc`, 320px, clean console).
+
+**Worker decisions: all accepted**
+- View-model tests instead of DOM tests: consistent with `vitest.config.ts` (`environment: 'node'`, "unit tests cover logic, not the DOM"). Adding jsdom would touch the shared `package.json`. The DOM wiring is thin and Playwright covers it (Tasks 31-32).
+- `€` plus the API string: no float parsing; the currency is set in one place (`toCard`). Acceptable; the plan names no currency.
+- An invalid `?page` falls back to page 1: reasonable for a hand-edited address, and bounded by int32 so the API never gets a 400 from it. It is tested at both bounds.
+- `renderHeader` in `cart.ts`/`record.ts`: these files are inside `frontend/src/**` (owned), and the criterion requires every page to use the header.
+
+**Skills record:** present, and every listed skill has evidence (RED-first suites, slices, states and contrast, native-element a11y, types that mirror the DTOs). It covers the change type. `source-driven-development` is not needed: only standard Fetch, URLSearchParams and DOM APIs are used.
+
+**Security:** every API-derived string goes through `textContent`. Hrefs are built only from numeric ids and integers. There is no `innerHTML` and no `eval`, and no secrets.
+
+**Performance:** one request per page load, bounded by the API page size (20). No concerns.
+
+**Documentation:** no new command. docs/api-conventions.md already describes the one-based mapping and the `textContent` rule, and both now hold. The rationale for no doc change is verified.
+
+**Non-blocking findings**
+- Consider: `catalogue.ts` error state. "Try again" calls `load()`, which replaces the region's children, so the focused button is removed and keyboard focus drops to `<body>`. A follow-up could move focus to the heading or region after a retry (Task 31/32 Playwright can pin it).
+- Nit: the loading `<p role="status">` is created and filled in the same mutation. Some screen readers only announce changes to a live region that already exists. `aria-busy` on the section partly covers this.
+- FYI: `catalogue.ts` (~125 lines) and `renderHeader` have no unit coverage. When Task 33 turns on the 80% line threshold for `frontend/src`, these lines count against it, so that task may need jsdom or a coverage exclusion decided by the owner. No `v8 ignore` is allowed (CONSTRAINTS F4).
+- Nit: the `catalogue.test.ts` header lists "render an API message as HTML" as a covered risk. The view-model test can only show that the message is passed through unchanged; the `textContent` guarantee is in `catalogue.ts` and was verified by reading it.
+
+**Skills invoked by the reviewer:** code-review-and-quality (preloaded checklist), fixing-accessibility, security-and-hardening, test-driven-development.
