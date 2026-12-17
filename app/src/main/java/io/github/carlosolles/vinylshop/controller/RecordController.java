@@ -49,11 +49,11 @@ public class RecordController {
 
     @GetMapping
     @Operation(
-            summary = "List the catalogue, filtered, one page at a time",
+            summary = "List the catalogue, searched and filtered, one page at a time",
             description = "Records in catalogue order (by id: the order they were added). "
-                    + "The filters are optional and combine with AND, and with pagination; "
+                    + "The search (q) and the filters are optional and combine with AND, and with pagination; "
                     + "the totals count the matching records only. "
-                    + "A page past the last one, or filters that nothing matches, is not an error: "
+                    + "A page past the last one, or a search or filters that nothing matches, is not an error: "
                     + "the page is empty and still carries the totals. "
                     + "Rules: docs/api-conventions.md, sections 5 and 6.")
     @ApiResponse(responseCode = "200", description = "The requested page.")
@@ -83,6 +83,15 @@ public class RecordController {
             @Min(value = 1, message = "must be greater than or equal to 1")
             @Nullable Integer size,
             @Parameter(
+                    description = "Free-text search: records whose artist or title contains this text, "
+                            + "ignoring case and accents (camaron finds Camarón). Surrounding spaces are "
+                            + "ignored and inner runs of spaces count as one; % and _ match literally. "
+                            + "Empty or blank means no search: the whole catalogue, still filtered.",
+                    example = "camaron",
+                    schema = @Schema(type = "string"))
+            @RequestParam(required = false)
+            @Nullable String q,
+            @Parameter(
                     description = "Only records released in this year or later (inclusive). "
                             + "Must not be greater than yearTo.",
                     example = "1970",
@@ -111,10 +120,11 @@ public class RecordController {
             @Nullable String style,
             @Parameter(
                     description = "Only records in this format (upper case, as listed). Any other value is a 400.",
+                    example = "LP",
                     schema = @Schema(implementation = Format.class))
             @RequestParam(required = false)
             @Nullable Format format) {
-        RecordFilter filter = new RecordFilter(yearFrom, yearTo, label, style, format);
+        RecordFilter filter = new RecordFilter(q, yearFrom, yearTo, label, style, format);
         return PageResponse.from(catalogue.listRecords(filter, page, size), RecordDto::from);
     }
 

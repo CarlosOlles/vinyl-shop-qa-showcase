@@ -371,14 +371,17 @@ class RecordControllerTest {
     }
 
     @Test
-    void everyFilterAndThePaginationReachTheService() {
+    void searchEveryFilterAndThePaginationReachTheService() {
         // Issue #10, "Filters are combined with AND" and "Filters work with
-        // pagination": all five filters and both page parameters in one request.
-        RecordFilter filter = new RecordFilter(1970, 1980, "Blue Note", "Jazz", Format.LP);
+        // pagination", and issue #11, "Search combined with filters and pagination":
+        // the search term, all five filters and both page parameters in one request.
+        RecordFilter filter = new RecordFilter("miles davis", 1970, 1980, "Blue Note", "Jazz", Format.LP);
         when(catalogue.listRecords(filter, 2, 5)).thenReturn(new PageImpl<>(List.of(), PageRequest.of(2, 5), 3));
 
         MvcTestResult result = mvc.get()
-                .uri("/api/records?yearFrom=1970&yearTo=1980&label={label}&style=Jazz&format=LP&page=2&size=5",
+                .uri("/api/records?q={q}&yearFrom=1970&yearTo=1980&label={label}"
+                                + "&style=Jazz&format=LP&page=2&size=5",
+                        " miles   davis ",
                         "Blue Note")
                 .exchange();
 
@@ -392,11 +395,12 @@ class RecordControllerTest {
     @Test
     void emptyFilterValuesMeanNoFilter() {
         // Edge case: an HTML form sends every field, empty for "any"
-        // (label=&format=...). That is no filter, not a 400 and not a filter on "".
+        // (q=&label=&format=...). That is no search and no filter, not a 400 and
+        // not a search or filter on "" (D9).
         when(catalogue.listRecords(RecordFilter.NONE, 0, null))
                 .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 66));
 
-        assertThat(mvc.get().uri("/api/records?yearFrom=&yearTo=&label=&style=&format=")).hasStatusOk();
+        assertThat(mvc.get().uri("/api/records?q=&yearFrom=&yearTo=&label=&style=&format=")).hasStatusOk();
 
         verify(catalogue).listRecords(RecordFilter.NONE, 0, null);
     }
@@ -432,7 +436,7 @@ class RecordControllerTest {
     void yearsInTheWrongOrderAreA400ProblemDetails() {
         // Issue #10, "Year range in the wrong order". The rule is the service's; this
         // checks the web layer turns its exception into the common error format.
-        RecordFilter filter = new RecordFilter(1990, 1980, null, null, null);
+        RecordFilter filter = new RecordFilter(null, 1990, 1980, null, null, null);
         when(catalogue.listRecords(filter, 0, null))
                 .thenThrow(new InvalidRequestException("yearFrom (1990) must not be greater than yearTo (1980)."));
 

@@ -19,7 +19,7 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
  * {@code GET /api/records/{id}} with its 64-bit path id, the 200, 400 and 404
  * responses and the record detail schema; the catalogue filters with
  * their types and the allowed formats, and {@code GET /api/records/facets} with
- * its schema (Task 19).
+ * its schema (Task 19); the search term {@code q} (Task 20).
  *
  * <p><b>Layer:</b> integration (full Spring context with springdoc, MockMvc).
  *
@@ -28,8 +28,8 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
  * API tests' response validation (Task 30) read: a parameter typed as a string, a
  * missing default, a price described as a number, members not marked required (a
  * response without them would then pass validation), a filter missing or typed
- * loosely, a format list that drifts from the enum, a facets year that is not
- * marked nullable.
+ * loosely (the search term {@code q} included), a format list that drifts from
+ * the enum, a facets year that is not marked nullable.
  *
  * <p><b>Why this layer:</b> the spec is generated at runtime by springdoc from the
  * annotations, so only a running context shows it. Until Task 23 commits a
@@ -104,7 +104,7 @@ class RecordApiDocsTest {
                         json.assertThat().extractingPath(parameter + ".schema.type").asArray()
                                 .containsExactly("integer");
                     }
-                    for (String text : new String[] {"label", "style"}) {
+                    for (String text : new String[] {"q", "label", "style"}) {
                         String parameter = get + ".parameters[?(@.name == '" + text + "')]";
                         json.assertThat().extractingPath(parameter + ".required").asArray().containsExactly(false);
                         json.assertThat().extractingPath(parameter + ".schema.type").asArray()

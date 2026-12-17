@@ -185,7 +185,7 @@ class CatalogueServiceTest {
 
     @Test
     void filterReachesTheRepositoryUnchanged() {
-        RecordFilter filter = new RecordFilter(1970, 1980, "Blue Note", "Jazz", Format.LP);
+        RecordFilter filter = new RecordFilter(null, 1970, 1980, "Blue Note", "Jazz", Format.LP);
         Page<Record> found = new PageImpl<>(List.of(aRecord().build()));
         when(repository.findMatching(eq(filter), any(Pageable.class))).thenReturn(found);
 
@@ -196,7 +196,7 @@ class CatalogueServiceTest {
     void filteredPageKeepsTheCatalogueOrderAndTheSize() {
         // Filtering must not lose the id tie-breaker: issue #10, "Filters work with
         // pagination" (every matching record exactly once).
-        RecordFilter filter = new RecordFilter(null, null, null, "Jazz", null);
+        RecordFilter filter = new RecordFilter(null, null, null, null, "Jazz", null);
         when(repository.findMatching(eq(filter), any(Pageable.class))).thenReturn(Page.empty());
 
         service.listRecords(filter, 1, 10);
@@ -212,7 +212,7 @@ class CatalogueServiceTest {
     void yearsInTheWrongOrderAreRejectedBeforeAnyQuery() {
         // Issue #10, "Year range in the wrong order". The message becomes the 400's
         // detail, so it names both parameters and the values sent.
-        RecordFilter filter = new RecordFilter(1990, 1980, null, null, null);
+        RecordFilter filter = new RecordFilter(null, 1990, 1980, null, null, null);
 
         assertThatThrownBy(() -> service.listRecords(filter, 0, null))
                 .isInstanceOf(InvalidRequestException.class)
@@ -223,7 +223,7 @@ class CatalogueServiceTest {
     @Test
     void yearsOneApartInTheWrongOrderAreRejected() {
         // Boundary just past equal bounds.
-        RecordFilter filter = new RecordFilter(1976, 1975, null, null, null);
+        RecordFilter filter = new RecordFilter(null, 1976, 1975, null, null, null);
 
         assertThatThrownBy(() -> service.listRecords(filter, 0, null)).isInstanceOf(InvalidRequestException.class);
     }
@@ -238,7 +238,7 @@ class CatalogueServiceTest {
         ", 1970"
     })
     void validYearRangesAreQueried(Integer yearFrom, Integer yearTo) {
-        RecordFilter filter = new RecordFilter(yearFrom, yearTo, null, null, null);
+        RecordFilter filter = new RecordFilter(null, yearFrom, yearTo, null, null, null);
         when(repository.findMatching(eq(filter), any(Pageable.class))).thenReturn(Page.empty());
 
         service.listRecords(filter, 0, null);
@@ -250,7 +250,7 @@ class CatalogueServiceTest {
     void pageTooFarOutCountsTheFilteredRecordsOnly() {
         // Edge case: the empty page answered without a query must carry the totals of
         // the filtered result, not of the whole catalogue.
-        RecordFilter filter = new RecordFilter(null, null, "Blue Note", null, null);
+        RecordFilter filter = new RecordFilter(null, null, null, "Blue Note", null, null);
         when(repository.countMatching(filter)).thenReturn(8L);
 
         Page<Record> page = service.listRecords(filter, Integer.MAX_VALUE, 100);
@@ -263,7 +263,7 @@ class CatalogueServiceTest {
     @Test
     void wrongYearOrderIsRejectedEvenForAPageTooFarOut() {
         // The rule is checked first, whatever the page: a 400, not an empty 200.
-        RecordFilter filter = new RecordFilter(1990, 1980, null, null, null);
+        RecordFilter filter = new RecordFilter(null, 1990, 1980, null, null, null);
 
         assertThatThrownBy(() -> service.listRecords(filter, Integer.MAX_VALUE, 100))
                 .isInstanceOf(InvalidRequestException.class);
