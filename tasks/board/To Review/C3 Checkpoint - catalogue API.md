@@ -96,4 +96,6 @@ Recommendation: sign off with no follow-up tasks, or with the XS wording task at
 - api-and-interface-design: reviewed the live endpoints against the conventions (consistent error format, pagination envelope, naming, validation at the boundary) for section 3.
 - git-workflow-and-versioning: branch `chore/C3-catalogue-api`, one card-only commit with a conventional subject, PR against `main`.
 
+PR: https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/38 (do not merge before the owner answers).
+
 Files changed: this card only (moved TODO → In Progress → To Review). Documentation: none needed (a checkpoint changes no behaviour).
