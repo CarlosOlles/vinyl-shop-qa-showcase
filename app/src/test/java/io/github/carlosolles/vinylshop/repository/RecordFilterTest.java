@@ -76,7 +76,7 @@ class RecordFilterTest {
     @Test
     void yearRangeIncludesBothBounds() {
         // Issue #10, "Year range includes both bounds".
-        List<Record> found = matching(new RecordFilter(1970, 1980, null, null, null));
+        List<Record> found = matching(new RecordFilter(null, 1970, 1980, null, null, null));
 
         assertThat(found).extracting(Record::getYear)
                 .contains(1970, 1975, 1980)
@@ -88,7 +88,7 @@ class RecordFilterTest {
     @Test
     void onlyYearFromIsAnOpenRangeUpwards() {
         // Issue #10, "Only one year bound".
-        List<Record> found = matching(new RecordFilter(1980, null, null, null, null));
+        List<Record> found = matching(new RecordFilter(null, 1980, null, null, null, null));
 
         assertThat(found).extracting(Record::getYear).contains(1980, 2018).doesNotContain(1979);
         assertThat(found).isEqualTo(expected(r -> r.getYear() >= 1980));
@@ -96,7 +96,7 @@ class RecordFilterTest {
 
     @Test
     void onlyYearToIsAnOpenRangeDownwards() {
-        List<Record> found = matching(new RecordFilter(null, 1970, null, null, null));
+        List<Record> found = matching(new RecordFilter(null, null, 1970, null, null, null));
 
         assertThat(found).extracting(Record::getYear).contains(1970, 1954).doesNotContain(1971);
         assertThat(found).isEqualTo(expected(r -> r.getYear() <= 1970));
@@ -105,7 +105,7 @@ class RecordFilterTest {
     @Test
     void sameYearOnBothBoundsIsThatYearOnly() {
         // Issue #10, "Same year on both bounds": the seed has two records from 1975.
-        List<Record> found = matching(new RecordFilter(1975, 1975, null, null, null));
+        List<Record> found = matching(new RecordFilter(null, 1975, 1975, null, null, null));
 
         assertThat(found).hasSize(2).extracting(Record::getYear).containsOnly(1975);
     }
@@ -113,15 +113,15 @@ class RecordFilterTest {
     static Stream<Arguments> singleFilters() {
         // Issue #10, "Single filter".
         return Stream.of(
-                Arguments.of("label Blue Note", new RecordFilter(null, null, "Blue Note", null, null),
+                Arguments.of("label Blue Note", new RecordFilter(null, null, null, "Blue Note", null, null),
                         (Predicate<Record>) r -> r.getLabel().equals("Blue Note")),
-                Arguments.of("style Jazz", new RecordFilter(null, null, null, "Jazz", null),
+                Arguments.of("style Jazz", new RecordFilter(null, null, null, null, "Jazz", null),
                         (Predicate<Record>) r -> r.getStyle().equals("Jazz")),
-                Arguments.of("format LP", new RecordFilter(null, null, null, null, Format.LP),
+                Arguments.of("format LP", new RecordFilter(null, null, null, null, null, Format.LP),
                         (Predicate<Record>) r -> r.getFormat() == Format.LP),
-                Arguments.of("format EP", new RecordFilter(null, null, null, null, Format.EP),
+                Arguments.of("format EP", new RecordFilter(null, null, null, null, null, Format.EP),
                         (Predicate<Record>) r -> r.getFormat() == Format.EP),
-                Arguments.of("format SINGLE", new RecordFilter(null, null, null, null, Format.SINGLE),
+                Arguments.of("format SINGLE", new RecordFilter(null, null, null, null, null, Format.SINGLE),
                         (Predicate<Record>) r -> r.getFormat() == Format.SINGLE));
     }
 
@@ -148,7 +148,7 @@ class RecordFilterTest {
         repository.saveAndFlush(aRecord().withLabel("Columbia").withStyle("Rock").withYear(1965).build());
         catalogue = repository.findAll(Sort.by("id"));
 
-        List<Record> found = matching(new RecordFilter(1959, 1970, "Columbia", "Jazz", Format.LP));
+        List<Record> found = matching(new RecordFilter(null, 1959, 1970, "Columbia", "Jazz", Format.LP));
 
         // Take Five (Columbia, Jazz, 1959) is a SINGLE: excluded by the format alone.
         assertThat(found).extracting(Record::getTitle)
@@ -164,17 +164,17 @@ class RecordFilterTest {
     void labelAndStyleAreExactMatches() {
         // Edge cases: the values come from the facets, so a different case, a
         // fragment or a padded value matches nothing.
-        assertThat(matching(new RecordFilter(null, null, "blue note", null, null))).isEmpty();
-        assertThat(matching(new RecordFilter(null, null, "Blue", null, null))).isEmpty();
-        assertThat(matching(new RecordFilter(null, null, "Blue Note ", null, null))).isEmpty();
-        assertThat(matching(new RecordFilter(null, null, null, "JAZZ", null))).isEmpty();
+        assertThat(matching(new RecordFilter(null, null, null, "blue note", null, null))).isEmpty();
+        assertThat(matching(new RecordFilter(null, null, null, "Blue", null, null))).isEmpty();
+        assertThat(matching(new RecordFilter(null, null, null, "Blue Note ", null, null))).isEmpty();
+        assertThat(matching(new RecordFilter(null, null, null, null, "JAZZ", null))).isEmpty();
     }
 
     @Test
     void combinationNothingMatchesIsAnEmptyPageWithZeroTotals() {
         // Issue #10, "Combined filters with no results": not an error.
         Page<Record> page = repository.findMatching(
-                new RecordFilter(1980, 1990, "Blue Note", "Jazz", Format.LP), PageRequest.of(0, 20, Sort.by("id")));
+                new RecordFilter(null, 1980, 1990, "Blue Note", "Jazz", Format.LP), PageRequest.of(0, 20, Sort.by("id")));
 
         assertThat(page.getContent()).isEmpty();
         assertThat(page.getTotalElements()).isZero();
@@ -185,7 +185,7 @@ class RecordFilterTest {
     void walkingEveryPageOfAFilteredResultReturnsEachMatchExactlyOnce() {
         // Issue #10, "Filters work with pagination": Jazz has 23 seed rows, more than
         // a page of 20, and size 5 makes several pages and a partial last one.
-        RecordFilter jazz = new RecordFilter(null, null, null, "Jazz", null);
+        RecordFilter jazz = new RecordFilter(null, null, null, null, "Jazz", null);
         List<Record> matches = expected(r -> r.getStyle().equals("Jazz"));
         int size = 5;
         int pages = (matches.size() + size - 1) / size;
@@ -205,7 +205,7 @@ class RecordFilterTest {
 
     @Test
     void countMatchingCountsTheFilteredRecordsOnly() {
-        RecordFilter filter = new RecordFilter(1970, 1980, null, null, null);
+        RecordFilter filter = new RecordFilter(null, 1970, 1980, null, null, null);
 
         assertThat(repository.countMatching(filter))
                 .isEqualTo(expected(r -> r.getYear() >= 1970 && r.getYear() <= 1980).size())

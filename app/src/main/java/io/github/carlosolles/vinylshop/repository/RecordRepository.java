@@ -11,9 +11,9 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 
 /**
- * Catalogue persistence: paging from {@link JpaRepository}, the catalogue filters
- * (Task 19) through {@link RecordSpecifications}, and the facet queries that tell
- * the frontend which filter values exist. The search is added by Task 20.
+ * Catalogue persistence: paging from {@link JpaRepository}, the search (Task 20)
+ * and the catalogue filters (Task 19) through {@link RecordSpecifications}, and
+ * the facet queries that tell the frontend which filter values exist.
  *
  * <p>The facet queries return the distinct values unsorted: the service sorts them
  * in Java, so the order does not depend on the database collation (see

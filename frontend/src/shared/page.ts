@@ -1,7 +1,7 @@
 /**
  * Shared page shell, imported by every page entry (D10: one HTML file per
- * screen, shared code as TypeScript modules). Later tasks add the header with
- * the cart count here (Task 24 onwards).
+ * screen, shared code as TypeScript modules). The site header lives in
+ * `src/layout/header.ts`.
  */
 
 /** Renders a placeholder for a screen that is not built yet. */

@@ -80,6 +80,7 @@ The response is this envelope:
 - Filters combine with AND, and with pagination.
 - A range is inclusive on both bounds, and either bound may be given alone; equal bounds are a one-year range. `yearFrom` greater than `yearTo` → 400, with a `detail` naming both values (`yearFrom (1990) must not be greater than yearTo (1980).`).
 - An empty or blank search term `q` returns the whole catalogue, still filtered and paginated (D9).
+- `q` is free text, unlike the filters (Task 20): it matches the records whose artist or title contains it, ignoring case and accents on both sides (`camaron`, `CAMARÓN` and `Camarón` all find `Camarón de la Isla`; PostgreSQL `lower(unaccent(...))`). Surrounding whitespace is dropped and inner runs of whitespace count as one space. Every character matches itself: `%`, `_`, `'` and `/` are not wildcards or syntax (`q=%` finds only `100% Colombian`). It combines with the filters by AND.
 - An empty filter value (`label=`, `format=`, `yearFrom=`) means "no filter", like an absent parameter: an HTML form sends every field, empty for its "any" option. A blank `label` or `style` counts as empty.
 - `label` and `style` are exact, case-sensitive matches. Clients offer the values `GET /api/records/facets` returns rather than free text, so a value that is not one of them simply matches nothing (200, empty page).
 - A fixed set (`format`) is matched exactly too: the values are upper case as listed in the OpenAPI spec, and anything else (`8-track`, `lp`) is a 400 (section 2).
