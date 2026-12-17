@@ -65,3 +65,5 @@ Mutation experiments (restored, re-run green afterwards): `unaccent` removed fro
 **Documentation:** `docs/api-conventions.md` section 6: a rule for `q` (artist or title, case and accents ignored, whitespace, every character literal, AND with filters). `app/README.md`: endpoint row and a `curl` example. No new command, so `CLAUDE.md` unchanged.
 
 **Remaining issues:** none. The OpenAPI baseline (Task 23), the frontend search box (Task 26) and API E2E (Task 30) build on `q`. Note for the reviewer: Docker Desktop was not running at the start; the worker started it to run the Testcontainers tests and left it running.
+
+**PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/36 (branch `feat/20-accent-insensitive-search`, body `Closes #11` as PR #33 did for #10). The branch has three commits: the first (`3429bcb`) holds only the card move, because the staging command failed on the old card path and the commit went ahead; the next ones hold the change and this note. No force-push; the squash merge combines them.
