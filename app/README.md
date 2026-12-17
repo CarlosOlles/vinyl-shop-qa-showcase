@@ -39,7 +39,7 @@ Locally all of them come from the root `.env` (template: [`.env.example`](../.en
 | `/` | catalogue page (`index.html` from the built frontend, Spring Boot's welcome page) |
 | `/record.html` | record detail page |
 | `/cart.html` | cart page |
-| `GET /api/records?page=0&size=20` | the catalogue, one page at a time (Task 17): zero-based `page` (default 0), `size` default 20 and capped at 100, ordered by id; a page past the last one is an empty 200 with the totals; invalid values are 400 Problem Details naming the parameter. Optional filters (Task 19), combined with AND and with pagination: `yearFrom` and `yearTo` (inclusive, either alone), `label` and `style` (exact, case-sensitive match with a value from the facets), `format` (`LP`, `EP` or `SINGLE`); an empty value means no filter, an unknown format, a non-integer year or `yearFrom > yearTo` is a 400. Rules: [API conventions](../docs/api-conventions.md), sections 5 and 6 |
+| `GET /api/records?page=0&size=20` | the catalogue, one page at a time (Task 17): zero-based `page` (default 0), `size` default 20 and capped at 100, ordered by id; a page past the last one is an empty 200 with the totals; invalid values are 400 Problem Details naming the parameter. Optional filters (Task 19), combined with AND and with pagination: `yearFrom` and `yearTo` (inclusive, either alone), `label` and `style` (exact, case-sensitive match with a value from the facets), `format` (`LP`, `EP` or `SINGLE`); an empty value means no filter, an unknown format, a non-integer year or `yearFrom > yearTo` is a 400. Optional search `q` (Task 20), combined with the filters and pagination: artist or title contains the term, ignoring case and accents (`camaron` finds `Camarón`, through PostgreSQL `unaccent`), surrounding and repeated spaces ignored, `%` and `_` matched literally; an empty or blank `q` means no search (D9). Rules: [API conventions](../docs/api-conventions.md), sections 5 and 6 |
 | `GET /api/records/facets` | the filter values that exist (Task 19): distinct `labels` and `styles` (alphabetical), `formats` present (by name), and `minYear` / `maxYear` of the catalogue (`null` only when it is empty). Always the whole catalogue, never narrowed by a filter |
 | `GET /api/records/{id}` | one record with every field (Task 18): artist, title, year, label, style, format, price (two-decimal string) and stock. An id that is not a 64-bit integer (`abc`, `1.5`) is a 400; an id no record has (0 and negative ids included) is a 404, both Problem Details. Rules: [API conventions](../docs/api-conventions.md), sections 3 and 7 |
 | `/actuator/health` | liveness check for Compose, CI and Render; the only Actuator endpoint exposed over HTTP |
@@ -57,6 +57,7 @@ docker compose up -d --wait postgres # PostgreSQL 18, healthy when it accepts co
 curl localhost:8080/actuator/health  # {"status":"UP",...}
 curl "localhost:8080/api/records?page=0&size=5"  # first 5 records of the catalogue
 curl "localhost:8080/api/records?style=Jazz&yearFrom=1970&yearTo=1980"  # filtered, both years inclusive
+curl "localhost:8080/api/records?q=camaron"  # search: artist or title, case and accents ignored
 curl localhost:8080/api/records/facets  # labels, styles, formats and year span for the filters
 curl localhost:8080/api/records/1    # one record; an unknown id answers 404 Problem Details
 ```
