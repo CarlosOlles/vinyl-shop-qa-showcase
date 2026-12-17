@@ -7,13 +7,13 @@
 **Description:** Verification gate. Confirms the catalogue API and its conventions before the cart and the frontend build on them. The worker runs every check below and records the evidence (commands, output summaries, screenshots where useful) in this card, then stops with a `NEEDS-OWNER` question asking for sign-off. It never signs off itself. The reviewer lands the card only after the owner's answer is recorded here. Tasks 21 and 24 depend on it.
 
 **Acceptance criteria:**
-- [ ] `./gradlew build` passes.
-- [ ] List, detail, facets, filters and search (including an empty search returning everything) work through `curl` against the Compose stack.
-- [ ] API conventions reviewed with the owner.
-- [ ] Owner sign-off recorded in this card (name, date and any follow-up tasks).
+- [x] `./gradlew build` passes.
+- [x] List, detail, facets, filters and search (including an empty search returning everything) work through `curl` against the Compose stack.
+- [x] API conventions reviewed with the owner.
+- [x] Owner sign-off recorded in this card (name, date and any follow-up tasks).
 
 **Verification:**
-- [ ] Evidence for every check above is in the card and was produced in this run, not copied from earlier handoffs.
+- [x] Evidence for every check above is in the card and was produced in this run, not copied from earlier handoffs.
 
 **Dependencies:** C2, 15, 16, 17, 18, 19, 20
 
@@ -109,3 +109,34 @@ Answer, from the owner Carlos Ollés in chat on 2026-12-17: "Sign off, no follow
 1. **Sign-off:** C3 signed off by the owner, Carlos Ollés, on 2026-12-17.
 2. **Conventions review:** the API conventions are confirmed as built, unchanged.
 3. **Follow-ups:** none. The two wording observations do not become a task.
+
+## Review (reviewer, round 1, 2026-12-17)
+
+**Result: APPROVED**
+
+Reviewed ref: `chore/C3-catalogue-api` at `12f5a41` (PR #38), worktree clean before the review; base `main` at `17b9e00`.
+
+**Scope.** The branch changes only this card (`git diff --name-status origin/main...HEAD`: the card moved from `TODO` to `To Review`, no other path). Checkpoint rule respected: no fix inside the checkpoint.
+
+**Dependencies.** C2 (`125b120`), 15 (`a5c0684`), 16 (`ff2e649`), 17 (`be5666c`), 18 (`54f508e`), 19 (`0c1e0ea`), 20 (`17b9e00`) are all ancestors of the branch, and their cards are in `Done`.
+
+**Independent verification (this review, not copied from the handoff).**
+- `./gradlew build`: BUILD SUCCESSFUL in 56s, 12 tasks executed; `:app:test` 234 tests in 16 classes, 0 failures, 0 errors, 0 skipped (summed from `app/build/test-results/test/*.xml`), matching the worker's numbers.
+- Compose stack from that jar (`JAR_SOURCE=prebuilt docker compose -p c3review up --build -d --wait`, an isolated project with a fresh volume, removed afterwards with `down -v`). Spot checks via `curl`, all as recorded in the handoff: list defaults 200 `application/json` with the page envelope; `size=1000` capped; `page=-1` 400 Problem Details; detail `/1` 200 with all fields and price `"24.90"`; `/999999` 404 and `/abc` 400 Problem Details with `instance`; facets 200 with labels in human alphabetical order; `style=Jazz&yearFrom=1970&yearTo=1980` 200 starting with Bitches Brew 1970; `yearFrom=1990&yearTo=1980` 400 with the documented `detail`; `q=camaron` and `q=CAMARÓN` both return the two Camarón de la Isla records; `q=` and `q=%20%20%20` both `totalElements 66` (empty search returns everything, D9); `q=%25` only `100% Colombian`; no-match search returns an empty page; `POST /api/records` 405 with `Allow: GET`.
+
+**Acceptance criteria.**
+- `./gradlew build` passes: yes (worker's run and this review's run).
+- List, detail, facets, filters and search through `curl` against the Compose stack, including empty search: yes, evidence table in the handoff, confirmed by the spot checks above.
+- API conventions reviewed with the owner: yes, section 3 compares live behaviour with `docs/api-conventions.md`; the owner confirmed the conventions unchanged.
+- Owner sign-off recorded with name, date and follow-ups: yes, "Owner answer (2026-12-17)": Carlos Ollés, 2026-12-17, no follow-up tasks.
+- Verification (evidence produced in this run): yes; the handoff names branch, commit, environment and uses `--rerun-tasks` and a fresh database; my reruns reproduce it.
+
+**Findings.** None blocking.
+- FYI: the two Problem Details wording observations (Spring `detail` without full stop; "No static resource" for unknown `/api` paths) are outside the documented contract (conventions section 7) and the owner chose not to follow them up. Agreed.
+- FYI: `api-tests` has no catalogue tests yet; that is planned Task 30, not a gap of this checkpoint.
+
+**Worker's skill record.** Present. `api-and-interface-design` is backed by section 3 (live endpoints checked against naming, envelope, pagination and error format); `git-workflow-and-versioning` by one branch named per `branch-pattern`, card-only conventional commits (`chore(C3): ...`) and a PR against `main`. Covers the change type (verification only, no behaviour change, so no TDD or source-driven requirement).
+
+**Documentation.** None needed: a checkpoint changes no behaviour; the rationale in the handoff holds.
+
+**Skills invoked by the reviewer:** code-review-and-quality, api-and-interface-design, git-workflow-and-versioning.
