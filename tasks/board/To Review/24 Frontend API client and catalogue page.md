@@ -86,4 +86,4 @@
 
 **Remaining issues.** None blocking. Follow-ups that belong to later tasks: Pact tests for `listRecords` (28), and the cart count in the header (27).
 
-**Delivery.** Branch `feat/24-catalogue-page`; PR link below.
+**Delivery.** Branch `feat/24-catalogue-page`; PR https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/40.
