@@ -64,3 +64,32 @@
 **Remaining issues:** after "Try again", keyboard focus returns to the page body because the button is replaced. The catalogue page behaves the same, so it is best fixed on both together.
 
 **PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/47 (branch `feat/25-record-detail-page`)
+
+## Review (round 1): APPROVED
+
+Reviewed PR #47 at 5674816 with `main` (e9e37fb) merged in. No blocking findings.
+
+**Acceptance criteria**
+- `getRecord`, `id` from the query string, all fields and price: met. The fields match `RecordDetailDto`.
+- Not-found for a 404 and for a missing or malformed `id` without an API call: met.
+- Vitest tests for rendering and not-found: met at view-model level, the layer the project chose (`vitest.config.ts`, no jsdom).
+
+**Evidence**
+- `npm --prefix frontend test`: 53/53 passed, 0 skipped. `run lint` and `run build`: clean.
+- Mutation probes on `record-detail-view.ts` (safe-integer guard, id pattern, both parts of the 404 check, two stock boundaries, a dropped field): 7 of 7 caught by the tests.
+- Error state, which the worker had not checked: the unit tests cover the view but not the button. Checked in a browser with the built page and a stub API. A 500 shows the API's detail in a `role="alert"`; "Try again" shows the loading state and then the record. A dropped connection shows the generic message and "Try again".
+- Not run locally: Gradle build and API smoke tests. They passed in CI on 5674816 and must pass again on the updated branch before the merge.
+
+**Axes**
+- Security: API text is set with `textContent`; markup in the artist and in the error detail was shown as plain text in the browser. The id is validated before it goes into the URL. No secrets, no new dependencies.
+- Accessibility: one `h1` per loaded state, `dl` for fields, status and alert roles, and the reason for the disabled button is linked with `aria-describedby`.
+- Architecture: moving `element`/`link`/`formatPrice` to `src/shared/` removes duplication; the catalogue's behaviour is unchanged.
+- Scope: only `frontend/**` and this card. No skipped tests, suppressions or fixed waits.
+- Documentation: leaving the docs unchanged is right; no command, configuration or endpoint changed.
+- Worker's skill record: present, with evidence, and covers the change type.
+
+**Non-blocking**
+- Optional: "Try again" drops keyboard focus to the page body, here and on the catalogue page. Fix both together (the worker noted it too).
+- FYI: Task 31 or 32 should cover the "Try again" wiring, which no automated test exercises.
+
+**Skills invoked:** test-driven-development, frontend-ui-engineering, fixing-accessibility, security-and-hardening, anthropic-skills:built-in-browser; code-review-and-quality (preloaded).
