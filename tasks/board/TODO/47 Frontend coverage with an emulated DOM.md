@@ -1,3 +1,37 @@
+## Review round 1: CHANGES_REQUESTED
+
+Reviewed at `63ed8f1` (PR 63). No production code changes, and the production code is correct. Two rules of the cart page can still be broken with every test green, and the first is one that acceptance criterion 4 names. Both need only a short test in `frontend/src/pages/cart.dom.test.ts`.
+
+### Required
+
+1. **"Only the latest cart change being shown" is not pinned when the older change fails** (`frontend/src/pages/cart.ts`, `catch` of `change`). Replacing `if (thisChange === latestChange) showCart(cartStore.lastConfirmed());` with an unconditional `showCart(...)` leaves 170 of 170 green. The shopper would notice: change 1 to 2 to 3 quickly, the change to 2 fails, and the field jumps back to 1 while 3 is still on its way. The existing test covers only an older change that succeeds.
+   - Fix: a test with two overlapping changes to the same line, where the first answers `problem(500, ...)` and the second is `held`. While the second waits, the field must still show 3.
+   - I ran this as a probe: it passes on the current code and fails with the rule broken (`expected '1' to be '3'`).
+   - No Playwright test asserts that intermediate state. `cart.spec.ts` checks only the final one.
+2. **Nothing checks that a new change clears the previous error** (`cart.ts`, `notify('')` at the start of `change`). Removing it leaves every test green, in jsdom and by reading `cart.spec.ts`. The error would then stay for good and hide every later success, because a success is announced only when the notice has no `error` class.
+   - Fix: a test where one change fails, its error is shown, and a later change succeeds; the notice must then show the success message.
+   - Also run as a probe: it passes now and fails with the line removed.
+
+### Optional
+
+3. **Filter form:** removing `event.preventDefault()` survives. jsdom does not submit forms, so "applies nothing" for a year that is not valid is checked only through `location.assign`. Asserting that the `submit` event has `defaultPrevented` closes it.
+4. **Smaller breaks that also survive:** the `error` class on the cart notice and on the "Add to cart" status, and `aria-busy` left on after the cart loads.
+5. **"The error of a failed change stays when a later one succeeds"** was left to Playwright on purpose. The reason is documented, so it is accepted. The test for finding 1 could assert it in one more line, on the pull request instead of at night. If it does, update the "Overlap" paragraph of `docs/test-strategy.md`, which says that the rule is only in Playwright.
+
+### Verified
+
+- **Tests** (scratch copy of `63ed8f1`, after `npm ci`): `npm test -- --coverage` 170 of 170, 97.26% of lines (534 of 549). `run lint` and `run typecheck` pass. `npm audit --audit-level=high`: 0 vulnerabilities.
+- **`./gradlew build`** was not run locally. It passed in CI (`build-and-smoke`), and `pr-gate` is green on `63ed8f1`. The Playwright tests were not run; only comments changed there.
+- **Breaking rules on purpose:** 27 changes, 20 caught. Caught: the double-click guard (removed, and extended to the keyboard), an older success being shown, "Try again" without the load or without the focus on all three pages, the focus after Remove, and overwriting a quantity being typed. Not caught: findings 1 to 4 (six changes) and the one in point 5.
+- **Gate:** it fails with the threshold at 98; at 80 without the DOM tests (33.69%); and at 80 with an untested 200-line file added (71.2%), so files that no test imports do count. No exclusions, ignore comments, suppressions or skipped tests.
+- **Documentation:** Vitest's pages on the environment and on coverage support the jsdom reason and the need for `coverage.include`. The strategy, commands and headers match the code, and the figures are right.
+- **Scope:** only owned paths. The new packages come from the npm registry with permissive licences.
+- **Worker's skill record:** present, with evidence, and it covers the change type.
+
+**Skills used in the review:** `test-driven-development`, `source-driven-development`, `documentation-and-adrs`, `code-review-and-quality`.
+
+---
+
 # Task 47: Frontend coverage with an emulated DOM
 
 **Priority:** HIGH
@@ -10,7 +44,7 @@
 - [x] Vitest runs the page tests with an emulated DOM (jsdom or happy-dom; the choice and its reason are recorded). Tests that need no DOM keep running in plain Node.
 - [x] `npm --prefix frontend test -- --coverage` enforces at least 80% of lines, counting every file in `frontend/src`. The threshold is not lowered and no page file is excluded to reach it; any exclusion of test-only support code is justified in a comment.
 - [x] The tests check behaviour a user can notice (what is shown, what is sent to the API, where the focus goes), not lines for their own sake. They include the rules of the wiring: a double click on Remove, only the latest cart change being shown, and errors with "Try again".
-- [x] Breaking each of those rules on purpose makes a test fail.
+- [ ] Breaking each of those rules on purpose makes a test fail.
 - [x] `docs/test-strategy.md` says what the emulated DOM covers, what it cannot prove (layout, real focus and browser navigation) and what stays in Playwright. Cases already covered by Playwright are not copied without a reason.
 - [x] Every new test file has its documentation header.
 
