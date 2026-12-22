@@ -68,8 +68,11 @@ public class CartLine {
         return record.getId() == recordId;
     }
 
-    /** Price times quantity, unrounded: the cart rounds the sum once. */
-    BigDecimal amount() {
+    /**
+     * Price times quantity, unrounded: the cart rounds the sum once, and the API
+     * formats this one as the line total.
+     */
+    public BigDecimal amount() {
         return record.getPrice().multiply(BigDecimal.valueOf(quantity));
     }
 }

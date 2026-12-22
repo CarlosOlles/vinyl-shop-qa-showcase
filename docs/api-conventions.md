@@ -16,7 +16,7 @@ Status: agreed in Task 15 and reviewed and approved by the owner on 2026-12-16. 
 - Member names are **camelCase** (`totalElements`, `yearFrom`, `recordId`), in request bodies, response bodies and query parameters alike.
 - Every member an endpoint documents is always present. A value that does not exist is `null`, never an omitted member, so a client never has to tell "missing" from "empty". The only exception is Problem Details' `type` (section 7).
 - Lists are JSON arrays, empty (`[]`) when there is nothing, never `null`.
-- Counts, quantities, stock and years are JSON integers.
+- Counts, quantities, stock and years are JSON integers. In a request body nothing else is converted into one: `1.5`, `"2"` and `""` are a 400, not 1, 2 and `null` (Task 22, `spring.jackson` in `application.yml`).
 - Fixed sets of values (such as a record's format) are JSON strings; the allowed values are listed in the OpenAPI spec, and a query parameter with a value outside the set is a 400.
 - Timestamps, if an endpoint ever needs one, are ISO 8601 strings in UTC (`2026-12-16T15:03:07Z`). v1 has none.
 
@@ -134,7 +134,7 @@ No other members. There are no extension members in v1: no `errors` list, no `ti
 | Status | When |
 |---|---|
 | 400 Bad Request | A parameter or body that cannot be converted (`page=abc`, malformed record or cart id), a missing required parameter, an unreadable JSON body, a value outside its allowed range or set (`size=0`, `quantity < 1`, unknown format), or a rule between values (`yearFrom > yearTo`). |
-| 404 Not Found | The record or cart in the path does not exist, or the path itself does not exist. |
+| 404 Not Found | The record or cart in the path does not exist, the record to add to a cart does not exist, the cart does not hold the item in the path, or the path itself does not exist. |
 | 405 Method Not Allowed | The path exists but not with this method; the `Allow` header lists the methods it has. |
 | 415 Unsupported Media Type | A request body that is not `application/json`. |
 | 500 Internal Server Error | Anything unexpected. The `detail` is fixed and says nothing about the cause; the full exception is logged on the server. The same applies to every 5xx. |
@@ -163,3 +163,22 @@ Errors raised before a request reaches Spring MVC (in a servlet filter, or a req
 | Remove a sub-resource | `DELETE` | `200` with the whole updated parent |
 
 Cart operations return the whole cart so the frontend never has to compute a total or make a second request (Task 22). `PUT` and `DELETE` are idempotent; `POST` on `/items` adds to the quantity of a line that already exists (Task 21).
+
+**The cart** (Task 22). Every cart endpoint answers with this object:
+
+```json
+{
+  "id": "3f0b6c1e-8a4d-4f7e-9d2a-5b1c7e9a0d44",
+  "items": [
+    { "recordId": 42, "artist": "Miles Davis", "title": "Kind of Blue", "price": "19.99", "quantity": 3, "lineTotal": "59.97" }
+  ],
+  "total": "59.97"
+}
+```
+
+- `items` has one entry per record, in the order the records were first added; `[]` with total `"0.00"` for an empty cart. An item is addressed by its `recordId` and has no id of its own.
+- `POST /api/carts` takes no body. `POST /api/carts/{id}/items` takes `{"recordId": 42, "quantity": 1}` and `PUT /api/carts/{id}/items/{recordId}` takes `{"quantity": 4}`; every member is required.
+- `PUT` and `DELETE` on a record that is not in the cart are a 404, whether or not the record exists in the catalogue. So a repeated `DELETE` answers 404: it is still idempotent, because that describes the state of the cart, not the status code ([RFC 9110, section 9.2.2](https://www.rfc-editor.org/rfc/rfc9110#section-9.2.2)).
+- `POST` is not idempotent: a client that repeats it after a timeout may add twice, and sees the real quantity in the next answer.
+- Simultaneous changes to one cart are applied one after the other, so none is lost.
+- `Location` holds the path only (`/api/carts/{id}`), without scheme and host.

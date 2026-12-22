@@ -10,6 +10,8 @@ import io.github.carlosolles.vinylshop.domain.CartLine;
 import io.github.carlosolles.vinylshop.domain.Record;
 import io.github.carlosolles.vinylshop.support.PostgresTestcontainer;
 import java.util.UUID;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -31,7 +33,8 @@ import org.springframework.test.context.ActiveProfiles;
  * are lost, duplicated or reordered on the way to the database, a removed line that
  * stays in the table, a cart whose lines outlive it, and a database that accepts a
  * line the domain forbids (quantity below 1, a second line for the same record, a
- * record or cart that does not exist).
+ * record or cart that does not exist); and reading a cart (Task 22) with one query
+ * per line, out of order, or not at all when it is empty.
  *
  * <p><b>Why this layer:</b> id generation, cascades, orphan removal, Hibernate's
  * flush order and the check, unique and foreign-key constraints only exist with
@@ -108,6 +111,51 @@ class CartRepositoryTest {
                         tuple("Added First", 3),
                         tuple("Added Second", 2));
         assertThat(found.getTotal().toString()).isEqualTo("69.80");
+    }
+
+    @Test
+    void findWithLinesLoadsTheCartItsLinesAndTheirRecordsInOneQuery() {
+        Cart cart = new Cart();
+        // Added in reverse id order: the fetch must keep the order records were added.
+        Record earlier = savedRecord("Lower Id", "10.00");
+        cart.add(savedRecord("Higher Id", "19.90"), 1);
+        cart.add(earlier, 2);
+        UUID id = repository.saveAndFlush(cart).getId();
+        flushAndClear();
+        Statistics statistics = entityManager.getEntityManager()
+                .getEntityManagerFactory()
+                .unwrap(SessionFactory.class)
+                .getStatistics();
+        statistics.setStatisticsEnabled(true);
+        statistics.clear();
+
+        Cart found = repository.findWithLinesById(id).orElseThrow();
+
+        assertThat(found.getLines())
+                .extracting(line -> line.getRecord().getTitle())
+                .containsExactly("Higher Id", "Lower Id");
+        assertThat(found.getTotal()).hasToString("39.90");
+        // One, not one per line: reading the lines and the total loads nothing more.
+        assertThat(statistics.getPrepareStatementCount()).isEqualTo(1);
+    }
+
+    @Test
+    void cartWithoutLinesIsFoundByBothReads() {
+        // Edge case: an inner join on the lines would lose an empty cart.
+        UUID id = repository.saveAndFlush(new Cart()).getId();
+        flushAndClear();
+
+        assertThat(repository.findWithLinesById(id)).get().extracting(Cart::getLines).asList().isEmpty();
+        entityManager.clear();
+        assertThat(repository.findForUpdate(id)).get().extracting(Cart::getLines).asList().isEmpty();
+    }
+
+    @Test
+    void unknownCartIsNotFoundByEitherRead() {
+        UUID unknown = UUID.randomUUID();
+
+        assertThat(repository.findWithLinesById(unknown)).isEmpty();
+        assertThat(repository.findForUpdate(unknown)).isEmpty();
     }
 
     @Test

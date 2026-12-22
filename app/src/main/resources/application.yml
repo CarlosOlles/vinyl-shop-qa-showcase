@@ -35,6 +35,16 @@ spring:
     # (e.g. "V2_catalogue.sql"), so a typo would leave the schema behind without
     # any error. Fail at startup instead.
     validate-migration-naming: true
+  jackson:
+    # Numbers in request bodies are JSON integers (docs/api-conventions.md, section
+    # 2). By default Jackson is lenient: a quantity of 1.5 becomes 1, "2" becomes 2
+    # and "" becomes null. Reject them instead (400), so the cart never holds a
+    # quantity the client did not ask for.
+    # https://docs.spring.io/spring-boot/how-to/spring-mvc.html
+    deserialization:
+      accept-float-as-int: false
+    mapper:
+      allow-coercion-of-scalars: false
 
 management:
   endpoints:
