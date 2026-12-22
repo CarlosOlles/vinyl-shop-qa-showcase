@@ -119,3 +119,15 @@ Considered and not invoked: anthropic-skills:built-in-browser (the markup was cl
 **Remaining issues:** carts created by the tests stay in the database, because the API cannot delete a cart.
 
 **PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/57
+
+## Handoff (round 2, backlog-worker)
+
+**Answer to the review:** `testDir` now has a comment saying why only `tests/` is searched. Every other option in `playwright.config.ts` was checked and has one.
+
+**Files changed:** `e2e/playwright.config.ts` (comment only).
+
+**Tests:** `npm --prefix e2e run typecheck` and `run lint`: clean; `npx playwright test --list` still finds the 2 tests. The tests were not run again, because only a comment changed.
+
+**Skills used:** constraint-driven-development: the config was checked option by option against CONSTRAINTS.md F8.
+
+**Not done:** the optional check that every test has a tag, left for Task 32 or 34 as the review suggests.

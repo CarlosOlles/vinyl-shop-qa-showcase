@@ -12,6 +12,8 @@ import { defineConfig, devices } from '@playwright/test';
 const isCI = Boolean(process.env['CI']);
 
 export default defineConfig({
+  // Only this folder is searched for tests, so a file in pages/ or fixtures/ is never
+  // collected as one.
   testDir: './tests',
 
   // Tests of the same file run in parallel too, not only the files. Every test
