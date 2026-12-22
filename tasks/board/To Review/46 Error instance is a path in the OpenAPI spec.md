@@ -58,3 +58,5 @@
 **Documentation:** `docs/api-conventions.md` section 7 already says `instance` is the request path; no new command or setting, so nothing else changes.
 
 **Remaining issues:** none known.
+
+**PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/59
