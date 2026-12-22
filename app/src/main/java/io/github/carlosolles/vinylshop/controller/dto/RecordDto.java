@@ -31,7 +31,8 @@ public record RecordDto(
                 requiredMode = REQUIRED,
                 description = "Price as a decimal string with exactly two decimals; no currency.",
                 pattern = PRICE_PATTERN,
-                example = "19.90")
+                // Not "19.90": swagger-core would publish it as "19.9" (no trailing zero).
+                example = "18.95")
         String price,
         @Schema(requiredMode = REQUIRED, description = "Copies in stock; 0 means sold out.", example = "3") int stock) {
 

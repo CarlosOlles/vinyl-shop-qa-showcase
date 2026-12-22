@@ -63,7 +63,79 @@ dependencies {
 }
 
 tasks.test {
-    useJUnitPlatform()
+    useJUnitPlatform {
+        // OpenApiSpecExportTest only produces the input of openApiCheck (below).
+        excludeTags("openapi")
+    }
+}
+
+// --- OpenAPI baseline (Task 23, decision D6, ADR 0004) --------------------------
+// openApiExport writes the live spec, openApiCheck fails if it differs in any way
+// from the committed docs/openapi.yaml, updateOpenApiBaseline accepts the change.
+// See docs/test-strategy.md, "OpenAPI baseline".
+
+val openApiBaseline = rootProject.layout.projectDirectory.file("docs/openapi.yaml")
+val exportedOpenApiSpec = layout.buildDirectory.file("openapi/openapi.yaml")
+
+// The spec only exists in the running application, which needs PostgreSQL, so a
+// test with Testcontainers exports it (the reasons are in OpenApiSpecExportTest).
+// https://docs.gradle.org/current/userguide/java_testing.html
+val openApiExport = tasks.register<Test>("openApiExport") {
+    group = "verification"
+    description = "Writes the live OpenAPI spec to build/openapi/openapi.yaml (needs Docker)."
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    useJUnitPlatform { includeTags("openapi") }
+    outputs.file(exportedOpenApiSpec)
+}
+
+testing {
+    suites {
+        // The comparison and its unit tests, in src/openApiDiff. A suite of its own
+        // because openapi-diff needs swagger-core 2.x and springdoc 3.x runs on
+        // swagger-core 3.x: on one classpath Gradle would pick a single version, and
+        // either the comparison or the exported spec would use the wrong one.
+        // https://docs.gradle.org/current/userguide/jvm_test_suite_plugin.html
+        register<JvmTestSuite>("openApiDiff") {
+            useJUnitJupiter(libs.versions.junit)
+            dependencies {
+                implementation(libs.openapi.diff.core)
+                runtimeOnly(libs.slf4j.nop)
+                implementation(libs.assertj.core)
+            }
+        }
+    }
+}
+
+val openApiCheck = tasks.register<JavaExec>("openApiCheck") {
+    group = "verification"
+    description = "Fails if the live OpenAPI spec differs from docs/openapi.yaml."
+    dependsOn(openApiExport)
+    classpath = sourceSets["openApiDiff"].runtimeClasspath
+    mainClass = "io.github.carlosolles.vinylshop.contract.OpenApiBaselineCheck"
+    args(openApiBaseline.asFile.path, exportedOpenApiSpec.get().asFile.path)
+}
+
+// The only way the baseline changes: on purpose, never as part of a build.
+val updateOpenApiBaseline = tasks.register("updateOpenApiBaseline") {
+    group = "verification"
+    description = "Replaces docs/openapi.yaml with the live OpenAPI spec."
+    dependsOn(openApiExport)
+    inputs.file(exportedOpenApiSpec)
+    outputs.file(openApiBaseline)
+    doLast {
+        // A plain byte copy keeps the LF line endings of the export.
+        exportedOpenApiSpec.get().asFile.copyTo(openApiBaseline.asFile, overwrite = true)
+    }
+}
+
+openApiCheck {
+    // For `./gradlew updateOpenApiBaseline build`: compare with the new baseline.
+    mustRunAfter(updateOpenApiBaseline)
+}
+
+tasks.check {
+    dependsOn(openApiCheck, testing.suites.named("openApiDiff"))
 }
 
 // --- Frontend (Task 07, ADR 0003) -----------------------------------------------

@@ -30,6 +30,7 @@ Gradle needs a JDK 17+ on the machine to start (`JAVA_HOME` or `PATH`); it compi
 - `./gradlew javaToolchains`: show which JDK the Java 25 toolchain resolved to.
 - `./gradlew :app:test`: run the app's tests. Needs a running Docker engine: the integration tests start PostgreSQL (same image as Compose) with Testcontainers; no `.env` or `DB_*` variables needed. New database-backed tests reuse it with `@Import(PostgresTestcontainer.class)` (`app/src/test/java/.../support/`).
 - `./gradlew :app:test --tests '*ApplicationIntegrationTest'`: run one test class.
+- `./gradlew openApiCheck`: export the live OpenAPI spec (Testcontainers, needs Docker) and fail on any difference from `docs/openapi.yaml`, saying whether it is breaking; part of `build`. After an intended API change, `./gradlew updateOpenApiBaseline` rewrites the baseline: commit it, and explain a breaking change in the PR. `./gradlew :app:openApiDiff` runs only the comparison's unit tests.
 - `./gradlew :app:bootJar`: build the single deployable `app/build/libs/app.jar` with the frontend in its `static/` (ADR 0003); `:app:frontendTest` / `:app:frontendBuild` run the frontend unit tests / Vite build alone (also part of `check` / `processResources`).
 - Configuration cache (`--configuration-cache`) is not supported yet: node-gradle 7.1.0's `nodeSetup` task cannot be serialized on Gradle 9.
 

@@ -64,8 +64,17 @@ springdoc:
   # on purpose: the documented API is part of the showcase.
   api-docs:
     path: /v3/api-docs
+    # springdoc's default is OpenAPI 3.1, but openapi-diff (Task 23) and the API
+    # tests' response validator (Task 30) only read 3.0.
+    # https://github.com/OpenAPITools/openapi-diff#readme
+    version: openapi_3_0
   swagger-ui:
     path: /swagger-ui.html
+  # Alphabetical order. The default follows the order in which Spring and
+  # reflection find the endpoints, which nothing guarantees; the spec is compared
+  # with the committed docs/openapi.yaml, so it must come out the same everywhere.
+  # https://springdoc.org/properties.html
+  writer-with-order-by-keys: true
 
 ---
 spring:
