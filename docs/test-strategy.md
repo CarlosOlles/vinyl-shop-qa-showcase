@@ -40,11 +40,15 @@ Two pipelines split the work ([ADR 0002](adr/0002-fast-pr-suite-and-full-nightly
 
 | Suite | Trigger | Contents | Purpose |
 |---|---|---|---|
-| **Fast suite** (`pr.yml`) | Every pull request to `main`; required check for merging | Build, unit, integration (Testcontainers), contract (Pact consumer, provider verification, pact drift check, `openapi-diff`), API smoke, UI `@smoke` | Shift-left: a defect in anything this suite covers blocks the merge and never reaches `main` |
+| **Fast suite** (`pr.yml`) | Every pull request to `main`; required check for merging | Build, unit, integration (Testcontainers), contract (Pact consumer, provider verification, pact drift check, `openapi-diff`), API smoke, UI `@smoke`, frontend coverage, dependency scan | Shift-left: a defect in anything this suite covers blocks the merge and never reaches `main` |
 | **Full regression** (`nightly.yml`) | Daily schedule + manual dispatch | Every layer in full: all API E2E, all UI `@regression`, mutation testing, coverage, unified report, Slack notification | Catches defects that live between pieces tested on their own: combined features, flows across services, frontend wiring across pages |
 | **Post-deploy smoke** (`deploy.yml`) | Push to `main` | Smoke checks against the deployed application | Confirms the deployment itself works |
 
 Because every rule is tested at the lowest layer that can catch it, a defect that breaks a single rule is caught on the pull request. A defect reaches the nightly only when it lives between pieces that each pass their own tests. The bug log records both outcomes.
+
+**Order in the pull request.** Lint and the frontend unit tests run first, then the contract tests next to the backend build. API smoke and UI smoke come last and share one running stack. Each layer runs once, so a red job names the layer that found the defect.
+
+**Results per layer.** The summary page of each run shows how many tests were run, passed, failed, flaky and skipped in each layer. The script behind it (`.github/scripts/test-summary.mjs`) also fails the pipeline in two cases no test tool reports: a skipped test, and a suite that left no results. A layer can have several suites (the contract layer has the Pact consumer tests, the provider verification and the OpenAPI export), and each must have run at least one test, so one that stops running is not hidden by the others. A flaky test is listed but does not fail the run; it gets an issue and is fixed. Gradle runs unit and integration tests in the same task, so the script tells them apart by the class: one annotated with `@SpringBootTest`, `@WebMvcTest` or `@DataJpaTest` counts as integration, any other as unit.
 
 ## API end-to-end tests
 
@@ -53,7 +57,7 @@ The suite in `api-tests/` runs against an already running application and only t
 - **What it covers.** Flows that chain several requests: search, add to cart, change the quantity and read the total; adding a record twice, removing it and removing it again; two carts that never affect each other; walking every page of a filtered search. Each area also keeps a few representative 400 and 404 cases. The variants of each rule stay in `app/src/test`.
 - **Schema validation on every request.** `OpenApiValidation` checks each `/api` answer against the committed baseline `docs/openapi.yaml`, not against the specification the running application serves: an application that changed its own specification would otherwise validate itself. An undocumented status, content type or member fails the test. What the specification says about the request is ignored only when the API rejected it with a 400, because the error tests send invalid requests on purpose.
 - **What the schema cannot check.** Values, and the members of an error: the `ProblemDetail` schema requires none. `ProblemDetails` asserts `title`, `status`, `detail` and `instance` explicitly.
-- **Checking the checker.** `OpenApiValidationTest` feeds the validation canned answers that break the contract and expects each to be rejected, because a healthy application never sends one.
+- **Checking the checker.** `OpenApiValidationTest` feeds the validation canned answers that break the contract and expects each to be rejected, because a healthy application never sends one. It sends nothing over the network and runs on every pull request, next to the smoke tests.
 - **Data.** Each test creates its own carts. The catalogue is read-only, and ids and expected results come from the API, so the same suite runs against any environment.
 - **Tags.** `smoke` marks one happy path per area (catalogue list, record detail, cart total) and runs on every pull request; the full suite runs every night.
 
@@ -94,7 +98,7 @@ The frontend and the API live in the same repository but are treated as if separ
 
 ### OpenAPI baseline
 
-[`docs/openapi.yaml`](openapi.yaml) is the published API, committed. `./gradlew openApiCheck` compares it with the live API and is part of `./gradlew build`, so it runs on every pull request.
+[`docs/openapi.yaml`](openapi.yaml) is the published API, committed. `./gradlew openApiCheck` compares it with the live API. It is part of `./gradlew build`; the pull request runs it in the `contract` job.
 
 **How the spec is generated.** springdoc builds it from the running application, which cannot start without PostgreSQL. `OpenApiSpecExportTest` therefore starts the application with `@SpringBootTest` and Testcontainers, calls `/v3/api-docs.yaml` and writes the answer to `app/build/openapi/openapi.yaml`. It is tagged `openapi`: `./gradlew test` excludes it and only the `openApiExport` task, which the check and the update run first, includes it. The build needs a running Docker engine, as the integration tests already do, and no other database setup.
 
@@ -151,8 +155,35 @@ Coverage finds code that no test runs. It does not say that the code is tested w
 - **Command.** `npm --prefix frontend test -- --coverage` fails below 80% of lines. A plain `npm test`, which `./gradlew build` runs, does not measure coverage.
 - **Report.** A table in the console and `frontend/coverage/index.html`.
 - **What counts.** The logic tests and the page tests together. The contract tests are not counted, so their support code in `src/api` shows as not covered.
-- **When.** Locally for now; Task 34 adds it to the pull request.
+- **When.** Every pull request, and locally.
 - **First result (Task 47).** 97.3% of lines (534 of 549), up from 33.7% before the page tests. 14 of the 15 lines left are the contract tests' support code; the other is the error for a page without its `#app` element.
+
+## Dependency vulnerabilities
+
+The `dependency-scan` job fails a pull request when a Gradle or npm dependency has a known vulnerability rated high or critical ([`CONSTRAINTS.md`](../CONSTRAINTS.md)). It covers what the application ships, and also the test libraries and the Gradle plugins, because those run on every developer's machine and in CI. Lower ratings are listed in the job summary and handled through Dependabot alerts.
+
+- **How.** A Gradle init script lists every version the build resolves, [`osv-scanner`](https://google.github.io/osv-scanner/) checks that list and both `package-lock.json` files against [osv.dev](https://osv.dev), and `.github/scripts/vulnerability-gate.mjs` applies the severity limit, which the scanner does not have.
+- **Malicious packages** have no rating and always fail. Any other advisory without a rating is only listed.
+
+**Why not GitHub's dependency review action.** It only looks at the dependencies a pull request changes, so it would not report an advisory published for one that is already there, and the rule is 0 vulnerabilities, not 0 new ones. For Gradle it also needs the resolved dependencies submitted to GitHub first, which takes a repository setting or a token with write access. `osv-scanner` needs neither, and no secret.
+
+**What this costs.** A new advisory can turn a pull request red that did not touch any dependency. That is intended: the rule is about the state of the project.
+
+**When it fails.**
+
+1. Update the dependency that brings the vulnerable library. `./gradlew :app:dependencyInsight --configuration <configuration> --dependency <name>` shows which one it is.
+2. If that dependency has no fixed release, raise the library itself with a constraint, as under "Security floors" in `gradle/libs.versions.toml`.
+3. If there is no fix at all, the owner decides: an exception goes into `CONSTRAINTS.md` with an expiry date.
+
+**Run it locally** (needs a running Docker engine; in Git Bash, prefix `docker` with `MSYS_NO_PATHCONV=1`):
+
+```sh
+./gradlew -I .github/scripts/resolved-dependencies.init.gradle.kts resolvedDependencies
+docker run --rm -v "$PWD:/src:ro" -w /src ghcr.io/google/osv-scanner:v2.7.1 scan source --all-packages --format json -L build/scan/gradle.lockfile -L frontend/package-lock.json -L e2e/package-lock.json > build/scan/osv.json
+node .github/scripts/vulnerability-gate.mjs build/scan/osv.json build/scan/gradle.lockfile frontend/package-lock.json e2e/package-lock.json
+```
+
+**First result (Task 34).** The scan found high or critical vulnerabilities in four libraries: Tomcat in the application, Bouncy Castle, Guava and Jackson 2 in the tests, with an even older Jackson 2 in a Gradle plugin. Spring Boot 4.2.1 fixed Tomcat; the others are the security floors. Three findings with a lower rating remain.
 
 ## Related documents
 

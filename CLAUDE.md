@@ -67,4 +67,13 @@ UI E2E tests (`e2e/`, Playwright against an already running app; start it first 
 - Base URL: the `E2E_BASE_URL` environment variable; default `http://localhost:8080`.
 - `npm --prefix e2e run lint` / `run typecheck` / `run format`: as in the frontend; the lint also rejects `waitForTimeout`, CSS/XPath selectors and skipped or focused tests.
 
-CI (`.github/workflows/pr.yml`, runs on every pull request to `main` and again on every push to `main`, which saves the Gradle and npm caches that PR runs restore, Task 42): `actionlint` on the workflow files, frontend lint, then `./gradlew build`, the Compose stack built from that jar (`JAR_SOURCE=prebuilt`) and `apiSmokeTest`. The `pr-gate` job fails if any other job failed or was cancelled; it is the only check branch protection requires, so jobs can be added or renamed without touching the repository settings. Test reports and Compose logs are uploaded as the `test-reports` artifact when a job fails. `gh pr checks <PR>` / `gh run watch` follow a run.
+CI (`.github/workflows/pr.yml`, runs on every pull request to `main` and again on every push to `main`, which saves the Gradle and npm caches that PR runs restore, Task 42). `gh pr checks <PR>` / `gh run watch` follow a run. Jobs, cheap ones first:
+- `pipeline-checks`: `actionlint` and the unit tests of the pipeline's scripts (`node --test .github/scripts/*.test.mjs`).
+- `dependency-scan`: fails on a high or critical vulnerability in the Gradle and npm dependencies (`docs/test-strategy.md`, "Dependency vulnerabilities", also for running it locally and fixing a finding).
+- `frontend`: lint, then the unit tests with `-- --coverage`. `e2e-lint`: lint and type check of `e2e/`.
+- `contract`: `./gradlew contractTest :app:openApiCheck`, then fails if that changed `frontend/pacts/`. After changing the frontend's API client, run `./gradlew contractTest` and commit the pact.
+- `build-and-smoke`: `./gradlew build` without the contract and frontend tests, the Compose stack built from that jar (`JAR_SOURCE=prebuilt`), `apiSmokeTest` plus `OpenApiValidationTest`, and Playwright `@smoke`.
+- `test-summary`: the table of results per layer on the run's summary page; fails on a skipped test, or when any suite of a layer has no results. `node .github/scripts/test-summary.mjs` prints it locally from the reports on disk, old ones included: delete the `test-results` folders first if in doubt.
+- `pr-gate`: fails unless every other job succeeded. It is the only check branch protection requires, so jobs can be added or renamed without touching the repository settings, but each new job must be in its `needs`.
+
+When a job fails, its reports are uploaded as artifacts: `frontend-coverage`, `contract-reports`, or `test-reports` (Gradle and Playwright reports, traces, Compose logs).
