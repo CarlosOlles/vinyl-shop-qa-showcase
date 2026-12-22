@@ -30,6 +30,18 @@ dependencies {
     testImplementation(libs.rest.assured)
     // REST Assured 7 ships JSON path support (body("status", ...)) as a separate module.
     testImplementation(libs.rest.assured.json.path)
+    // Validates every API response against docs/openapi.yaml (support/OpenApiValidation.java).
+    testImplementation(libs.openapi.request.validator.restassured)
+    // Readable failures when comparing whole lists (which record is missing or repeated).
+    testImplementation(libs.assertj.core)
+}
+
+// The committed baseline goes on the test classpath as openapi.yaml, so the tests
+// always validate against the published contract and there is no second copy to
+// keep in sync. It is the baseline and not the running app's /v3/api-docs on
+// purpose: an app that changed its own spec would otherwise validate itself.
+tasks.processTestResources {
+    from(rootProject.layout.projectDirectory.file("docs/openapi.yaml"))
 }
 
 // The default `test` task is switched off: every test here needs a running app,

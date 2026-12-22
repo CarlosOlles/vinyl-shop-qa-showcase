@@ -46,6 +46,7 @@ Local database and app (needs a running Docker engine):
 API tests (`api-tests/`, REST Assured against an already running app; start it first with `docker compose up --build -d --wait`):
 - `./gradlew :api-tests:apiSmokeTest`: only the `@Tag("smoke")` tests (PR suite, post-deploy check).
 - `./gradlew :api-tests:apiRegressionTest`: every API test, smoke included (nightly regression).
+- Requests to `/api` start with `OpenApiValidation.requestSpec()`, which fails the test when an answer breaks `docs/openapi.yaml`; error answers are also checked with `ProblemDetails`. Tag classes `regression` and one happy path per area `smoke`.
 - Base URL: `-Dapi.baseUrl=https://...` on the Gradle command line, or the `API_BASE_URL` environment variable; default `http://localhost:8080`. Both tasks always run (never up to date).
 - The module's plain `test` task is disabled, so `./gradlew build` compiles the API tests but never runs them and needs no running app.
 
