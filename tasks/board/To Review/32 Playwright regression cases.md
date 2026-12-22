@@ -16,6 +16,8 @@
   - Back keeps the filters: filter the catalogue, leave the page and go back **with a page reload** (not a back/forward cache restore); the selects still show the applied values and the next Apply keeps them. It is the only automated guard for the bug found in the review of Task 26, because Vitest has no DOM there.
   - Back after a cart change shows the current cart: open the cart, follow a line to its record, add it again and go back **with a page reload** (not a back/forward cache restore); the quantity, the total and the header count are the new ones. Same check for the header count on the catalogue. It is the browser side of Task 45; the header that fixes it (`Cache-Control: no-store`) is tested in `CartControllerTest`.
   - "Try again": when the API request fails, the catalogue shows its error state, and the button loads the records once the API answers (found in the reviews of Tasks 25 and 31).
+  - Issue #8, "Catalogue page in the browser keeps the page on reload": go to page 2, the address shows page 2, and a reload shows the same records.
+  - Issue #9, "Detail page reached from the catalogue" and "Deep link and reload": open a record from the catalogue; open it directly by its address, reload, same record.
 - [x] Each test has a comment naming the edge case and the acceptance criterion (issue from Task 39) it comes from, and, for the search case, where the other variants are tested.
 - [x] Tests are independent and run in parallel.
 
@@ -81,8 +83,35 @@ Considered and not invoked: debugging-and-error-recovery (no unexpected failure)
 **Documentation:** `e2e/README.md` (new fixture, when to mock). `CLAUDE.md` needs no change: no new command.
 
 **Remaining issues:**
-- Two scenarios that Task 39 assigned to this task are not on this card and have no browser test: "Catalogue page in the browser keeps the page on reload" (#8) and opening and reloading a record's address (#9). For the orchestrator to decide.
+- The two scenarios of issues #8 and #9 that were missing here are added in the continuation below.
 - "Try again" is tested on the catalogue only, as the card asks. The record and cart pages have their own button code, still without a test.
 - Nothing checks that every test has a tag (optional note from the review of Task 31), left for Task 34.
 
 **PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/58
+
+## Handoff (round 1, continued)
+
+**Why:** the orchestrator decided that every case the user stories assign to Task 32 belongs in this PR. `main` (`d167dca`) is merged into the branch.
+
+**The "Task 32" line of each user story, and the test that covers it:**
+
+| Issue | Case | Test |
+|---|---|---|
+| #8 | Reload keeps the page | **New:** "reloading page 2 of the catalogue shows the same records" (`navigation.spec.ts`) |
+| #9 | Catalogue to detail, deep link and reload | **New:** "a record opens from the catalogue and from its own address, and survives a reload" (`navigation.spec.ts`) |
+| #10 | Filter and reload | No new test: "going back keeps the filters in the form and in the next Apply" loads the filtered address again. It now also checks the address and the results after Back, which it did not before |
+| #11 | `camaron` finds `Camarón` | The search test. It did not check "the address contains the search term, so reloading keeps the result"; now it does |
+| #12 | Reload and navigation keep the cart | "the cart survives a reload and moving between pages". It uses one record; several records and a changed quantity are in the golden path |
+
+In #10, returning to page 1 when a filter changes has no browser test: the issue assigns that rule to Vitest (`query.test.ts`).
+
+**Files changed:** new `e2e/tests/navigation.spec.ts`; `search.spec.ts`, `filters.spec.ts`; `e2e/pages/catalogue-page.ts` (`pagination`, `nextPage`); `e2e/pages/record-page.ts` (`content`, `fields`); this card.
+
+**Tests** (own stack, rebuilt after the merge, removed afterwards). There are now 13 `@regression` tests and one `@smoke`:
+- `npx playwright test --grep @regression`: 13 of 13, three times in a row.
+- `npx playwright test --repeat-each=15 --workers=8`: 210 of 210.
+- `npm run typecheck` and `npm run lint`: clean.
+- With a build that forgets the query string on a reload, the two new tests and the search test fail; the other 11 pass.
+- "Back keeps the filters", changed here, still fails 10 of 10 without `autocomplete="off"`.
+
+**Skills used** (same run, still loaded): test-driven-development (the new spec failed first on missing page object members, then on the broken build), incremental-implementation, source-driven-development.

@@ -11,7 +11,7 @@
  */
 import { expect, test } from '../fixtures/index.ts';
 
-// Issue #11, scenario "Search in the browser". Edge case: the text typed has no
+// Issue #11, scenario "Search in the browser", reload included. Edge case: the text typed has no
 // accent and the artist has one ("Camarón de la Isla"), so a plain comparison finds
 // nothing. The other variants (upper case, extra spaces, special characters, empty
 // search, no results) are tested against PostgreSQL in the app's RecordSearchTest
@@ -19,12 +19,16 @@ import { expect, test } from '../fixtures/index.ts';
 test(
   'searching without accents finds the accented artist',
   { tag: '@regression' },
-  async ({ cataloguePage }) => {
+  async ({ page, cataloguePage }) => {
     await cataloguePage.goto();
 
     await cataloguePage.search('camaron');
 
     await expect(cataloguePage.recordTitles).toHaveText(['La leyenda del tiempo', 'Soy gitano']);
     await expect(cataloguePage.results).toContainText('Camarón de la Isla');
+    await expect(page).toHaveURL('/?q=camaron');
+
+    await page.reload();
+    await expect(cataloguePage.recordTitles).toHaveText(['La leyenda del tiempo', 'Soy gitano']);
   },
 );

@@ -28,6 +28,9 @@ export class CataloguePage {
   readonly label: Locator;
   readonly style: Locator;
   readonly format: Locator;
+  /** Below the results: "Page 2 of 4" and the links to the pages around it. */
+  readonly pagination: Locator;
+  readonly nextPage: Locator;
   private readonly page: Page;
   private readonly form: Locator;
 
@@ -38,6 +41,8 @@ export class CataloguePage {
     this.results = page.getByRole('region', { name: 'Catalogue' });
     this.recordTitles = this.results.getByRole('heading', { level: 2 });
     this.tryAgain = this.results.getByRole('button', { name: 'Try again' });
+    this.pagination = this.results.getByRole('navigation', { name: 'Pagination' });
+    this.nextPage = this.pagination.getByRole('link', { name: 'Next page' });
     this.label = this.form.getByRole('combobox', { name: 'Label' });
     this.style = this.form.getByRole('combobox', { name: 'Style' });
     this.format = this.form.getByRole('combobox', { name: 'Format' });

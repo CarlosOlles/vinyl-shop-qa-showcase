@@ -63,24 +63,28 @@ test(
 test(
   'going back keeps the filters in the form and in the next Apply',
   { tag: '@regression' },
-  async ({ cataloguePage, goBackWithReload }) => {
+  async ({ page, cataloguePage, goBackWithReload }) => {
+    const columbiaJazz = [
+      'Kind of Blue',
+      'Bitches Brew',
+      'Head Hunters',
+      'Mingus Ah Um',
+      'Time Out',
+      'Heavy Weather',
+    ];
+
     await test.step('filter, then filter by something else', async () => {
       await cataloguePage.goto();
       await cataloguePage.filterBy({ label: 'Columbia', style: 'Jazz', format: 'LP' });
-      await expect(cataloguePage.recordTitles).toHaveText([
-        'Kind of Blue',
-        'Bitches Brew',
-        'Head Hunters',
-        'Mingus Ah Um',
-        'Time Out',
-        'Heavy Weather',
-      ]);
+      await expect(cataloguePage.recordTitles).toHaveText(columbiaJazz);
       await cataloguePage.filterBy({ label: 'Factory', style: 'Rock', format: 'SINGLE' });
       await expect(cataloguePage.recordTitles).toHaveText(['Love Will Tear Us Apart']);
     });
 
-    await test.step('go back: the selects show the first filters', async () => {
+    await test.step('go back: the address, the results and the selects have the first filters', async () => {
       await goBackWithReload();
+      await expect(page).toHaveURL('/?label=Columbia&style=Jazz&format=LP');
+      await expect(cataloguePage.recordTitles).toHaveText(columbiaJazz);
       // The facets have arrived: before that the selects offer only the active filter.
       await expect(cataloguePage.label).toContainText('Factory');
       await expect(cataloguePage.label).toHaveValue('Columbia');
