@@ -67,3 +67,5 @@ Considered and skipped: `frontend-ui-engineering` and `fixing-accessibility` (no
 - The headers of `e2e/tests/filters.spec.ts` and `try-again.spec.ts` still say that the unit tests cannot load DOM code.
 - `CONSTRAINTS.md` (owner only) still says that Task 33 wires in the frontend coverage.
 - Task 34 has to run the coverage command on pull requests.
+
+**PR.** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/63
