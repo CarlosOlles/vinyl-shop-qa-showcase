@@ -144,3 +144,43 @@ Answer, from the owner Carlos Ollés in chat on 2026-12-22, to the question abov
 1. **Sign-off:** C5 signed off by the owner, Carlos Ollés, on 2026-12-22 (option A).
 2. **Follow-ups:** gaps 1 and 4 are now acceptance criteria of Task 34, and gap 2 of Task 35. Both cards are updated in this pull request.
 3. **Still open:** the owner has not answered whether to turn on Dependabot alerts (gap 3), so the setting has not been changed.
+
+
+## Review report (reviewer, round 1, 2026-12-22)
+
+**Verdict: APPROVED.** No blocking findings. Reviewed at `7b49cfe` (clean checkout, equal to the PR head, up to date with `main` at `b503124`).
+
+**Run again by the reviewer** (all exit 0, all equal to the card's numbers)
+
+| Check | Result |
+|---|---|
+| `./gradlew build :app:jacocoTestCoverageVerification :app:pitest --rerun-tasks` | BUILD SUCCESSFUL, 21 tasks executed. `:app:test` 335, provider contract 14, OpenAPI export 1 and comparison 8; 0 failed or skipped |
+| JaCoCo | 279 of 285 lines, 70 of 80 branches |
+| PIT | 70 of 78 mutants killed (90%); 8 without coverage, none survived |
+| `npm --prefix frontend test -- --coverage` | 172 of 172; 97.26% of lines (534 of 549) |
+| `:api-tests:apiRegressionTest` | 39 of 39 |
+| `npm --prefix e2e test` | 14 of 14, no retries |
+| `lint` and `typecheck` in `frontend/` and `e2e/` | 0 errors |
+| `git diff --exit-code frontend/pacts docs/openapi.yaml` after the build | no difference |
+
+The API and UI suites ran against a separate Compose project, `c5-review` (ports 18090 and 15442), since removed with its volume. No other project was touched.
+
+**Scans**
+- F1, F3, F4 and F5 patterns in `app`, `api-tests`, `frontend` and `e2e`: no violation. No test file was ever deleted.
+- 30 Java test classes, 19 Vitest files and 7 Playwright spec files, as the card says. A keyword scan found the header terms in all of them; the reviewer did not read every header.
+- Thresholds in `app/build.gradle.kts` and `frontend/vitest.config.ts` equal those in `CONSTRAINTS.md`, which has a single commit (Task 13).
+- GitHub: 0 open secret-scanning alerts. Dependabot alerts are still off, as the card says.
+
+**Sign-off and scope**
+- The card records the owner's answer, name and date, and what option A meant. It says openly that the Dependabot question is unanswered.
+- The branch changes only this card and cards 34 and 35. All dependencies are in `Done`.
+- Card 34 now covers the frontend coverage, vulnerability scan and skipped-test rows of `CONSTRAINTS.md` with the same thresholds, plus the `e2e/` lint and the outdated header, which the reviewer confirmed. Card 35 now has the backend coverage gate, at night as `CONSTRAINTS.md` says.
+
+**Findings**
+- Optional (Task 35): its table reports skipped tests, but no criterion makes the nightly fail on one. `CONSTRAINTS.md` asks for 0 skipped at every layer, and the full API regression runs only at night. Reusing Task 34's check would cover it.
+- FYI (owner): Dependabot alerts remain undecided. `CONSTRAINTS.md` relies on them for vulnerabilities below high.
+- Nit: the PR description still says only the card changes, and its card link points to the `In Progress` lane. The squash message describes the final change.
+
+**Skill record:** present, with evidence. No behaviour changed, so no new test was needed. Documentation: no other change needed.
+
+**Skills invoked by the reviewer:** documentation-and-adrs, test-driven-development; code-review-and-quality (preloaded).
