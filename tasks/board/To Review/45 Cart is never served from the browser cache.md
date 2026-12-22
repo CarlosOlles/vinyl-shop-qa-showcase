@@ -77,3 +77,5 @@
 **Documentation:** listed above; no new command, so `CLAUDE.md` is unchanged.
 
 **Remaining issues:** none known. C4 can repeat its Back check once this lands. The local stack was stopped with `docker compose down`; its volume is kept and holds three empty test carts and the cart used in the browser.
+
+**PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/55
