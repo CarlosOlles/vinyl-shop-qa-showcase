@@ -182,3 +182,15 @@ Cart operations return the whole cart so the frontend never has to compute a tot
 - `POST` is not idempotent: a client that repeats it after a timeout may add twice, and sees the real quantity in the next answer.
 - Simultaneous changes to one cart are applied one after the other, so none is lost.
 - `Location` holds the path only (`/api/carts/{id}`), without scheme and host.
+
+## 9. Caching
+
+| Responses | `Cache-Control` |
+|---|---|
+| Everything under `/api/carts`, errors included | `no-store` |
+| The rest of the API (catalogue, record, facets) | not sent |
+
+- A cart changes with every click, so a stored copy is wrong as soon as the shopper adds something. Without the header, a browser that reloads a page on Back may show the stored cart: old quantities, old total, old header count (Task 45).
+- It is `no-store` and not `no-cache`, because `no-cache` lets the browser reuse a stored answer on Back without asking the server ([MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control#no-cache)).
+- `CartNoStoreFilter` sets it for the path, so a new cart endpoint gets it without doing anything, and so do the errors Spring MVC answers before reaching a controller (unknown path, 405, 415).
+- It is not in `docs/openapi.yaml`: no client reads it, and it would have to be repeated on every documented response while the undocumented ones (405, 415, 500) would still be missing. `CartControllerTest` guards it instead.
