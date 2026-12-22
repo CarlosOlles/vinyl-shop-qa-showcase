@@ -1,3 +1,71 @@
+## Review report (round 1): CHANGES_REQUESTED
+
+Reviewed: `cd45911` merged with `main` at `2931611`. One blocking finding; everything else holds.
+
+### Blocking
+
+**1. The pipeline stays green when the contract is never verified against the API** (`.github/scripts/test-summary.mjs`, `readReports` and `findProblems`)
+
+A layer is checked only as a whole, but most layers add up several reports. A missing report is read as "no tests", and the other reports of the layer hide it.
+
+Reproduced on this branch, then restored:
+
+1. Change `@Tag("contract")` to `@Tag("contracts")` in `FrontendContractVerificationTest`.
+2. `./gradlew :app:contractTest` runs 0 tests, writes no report and ends with BUILD SUCCESSFUL.
+3. `test-summary.mjs` shows `Contract | 15 | 15 | 0 | 0 | 0` instead of 29 and reports no problem for the layer.
+
+The provider verification is the half of the contract that catches a backend change breaking the frontend. The script's header names this exact risk: "a layer that silently ran nothing looks as green as one that passed". Skipped tests in a report that moved or was not written are missed in the same way.
+
+**What to change**
+
+- Fail when any path listed in a layer's `reports` has no tests, and name the path in the message.
+- Add tests: one report of a layer missing, and one present but without tests, while the others have results.
+- Show the case above once (a local run is enough).
+- Correct the header, the `pr.yml` comment and `docs/test-strategy.md` ("Results per layer"), which speak only of a layer without results.
+
+### Optional
+
+**2. Missing test cases.** Four changes to the scripts leave all 23 tests green. The code is correct today, so this does not block:
+
+- `>= HIGH_SCORE` to `>`: no case for a score of exactly 7.0 without a word rating.
+- Removing `CRITICAL`: no case for that word without a score.
+- Removing `process.exitCode = 1` in either script. The red runs prove both exit codes now, but no test protects them later.
+
+**3. Nit.** `test-summary.mjs` run locally also counts old reports: it showed 6 contract failures left on disk by an earlier experiment. One sentence in `CLAUDE.md` would avoid confusion.
+
+**4. Nit.** The comment above `build-and-smoke` in `pr.yml` has one line far longer than the others.
+
+### Checked and correct
+
+- **Version bumps.** Checked against osv.dev: the old versions have the advisories the handoff describes, and the new ones (Tomcat 11.0.30, Bouncy Castle 1.87, Guava 33.7.2-jre, Jackson 2.21.10) have none. The resolved versions are the intended ones. Nothing is suppressed: no scanner configuration or ignore list exists.
+- **Scan.** Repeated locally: 0 high or critical, 3 lower. The pinned digest is the one of `v2.7.1`.
+- **TEMPORARY commits.** All three are fully reverted: the diff between `4b55719` and `62fd390` is empty.
+- **Thresholds and tests.** None weakened, removed or skipped.
+- **`pr-gate`.** Needs all seven other jobs, and fails on failed, cancelled and skipped ones.
+- **Permissions.** Read-only token, no secrets. Actions use major version tags, as before this PR.
+- **Red cases.** The three red runs failed in the steps the handoff names, with `pr-gate` red each time.
+
+### Tests run by the reviewer
+
+| Command | Result |
+|---|---|
+| `node --test .github/scripts/*.test.mjs` | 23 of 23 |
+| `./gradlew build` with the CI exclusions, and `:app:test --rerun` | green; 116 unit and 227 integration |
+| `./gradlew contractTest :app:openApiCheck` | green; 29 tests, no pact drift |
+| Frontend unit tests with coverage | 172 of 172, 97.3% of lines |
+| Lint of `frontend` and `e2e`, type check of `e2e` | clean |
+| API smoke plus `OpenApiValidationTest`, on a Compose stack | 20 of 20 |
+| Playwright `@smoke` | 1 of 1 |
+
+Not run: `:app:pitest`, and the coverage failure below 80%, which the handoff reports from a local run. After these tests, `main` moved again (Task 48, #67) and was merged into the branch; that merge was not tested locally, so rely on its CI run.
+
+### Skills
+
+- Reviewer: `ci-cd-and-automation`, `security-and-hardening`, `test-driven-development`, `code-review-and-quality`.
+- Worker's record: present, with evidence, and it covers the type of change.
+
+---
+
 # Task 34: PR pipeline v1
 
 **Priority:** MEDIUM
