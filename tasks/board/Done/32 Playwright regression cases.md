@@ -115,3 +115,41 @@ In #10, returning to page 1 when a filter changes has no browser test: the issue
 - "Back keeps the filters", changed here, still fails 10 of 10 without `autocomplete="off"`.
 
 **Skills used** (same run, still loaded): test-driven-development (the new spec failed first on missing page object members, then on the broken build), incremental-implementation, source-driven-development.
+
+## Review (round 1): APPROVED
+
+Reviewed at `de4ed4a`, which contains `main` up to `d167dca`. No blocking findings.
+
+**Tests run by the reviewer** (own stack `vinyl-shop-32`, app image rebuilt first):
+- `npx playwright test --grep @regression --repeat-each=3`: 39 of 39.
+- `npx playwright test`: 14 of 14 (13 `@regression`, one `@smoke`).
+- `npm run typecheck` and `npm run lint`: clean.
+- `pr-gate` was green on `de4ed4a`. It does not run these tests yet (Task 35).
+
+**Broken builds** (two throwaway images, every test repeated three times; each listed test failed 3 of 3):
+
+| Broken | Tests that fail |
+|---|---|
+| `autocomplete="off"` removed | Back keeps the filters: Label "" instead of "Columbia" |
+| `Cache-Control: no-store` removed | Both Back-to-cart tests: quantity 1 instead of 2, "Cart (1)" instead of "Cart (2)" |
+| Reload removed from "Try again" | Try again |
+| Check that keeps an earlier error removed | Error of a failed change |
+| The form does not send the style | Combined filters |
+| `unaccent` removed from the search | Search without accents |
+| Every add starts a new cart | Already in the cart |
+
+The last three are the tests the handoff said had not been tried against a broken build.
+
+**Back really reloads:** in the suite's browser, Back gives the type `back_forward` and a new page. In full Chromium with the back/forward cache switched on, the page came back from memory with the type `navigate`, so the check in `goBackWithReload` tells the two apart. In that browser `page.goBack()` itself timed out first; the test would fail there too, only with a different message.
+
+**Coverage:** the table matches the Task 32 lines of issues #8 to #12. Page 1 after a filter change stays in Vitest, as issue #10 says.
+
+**Lower layers:** no case repeats variants. The search and year cases keep one example each, as the card asks. The overlap and "Try again" cases are DOM code that no Vitest test loads.
+
+**Library use:** `page.route` switching the HTTP cache off, and its `times` option, confirmed in Playwright's documentation. `--disable-back-forward-cache` confirmed in the installed 1.66.1.
+
+**Scope, documentation, security:** only `e2e/**` and this card changed; `e2e/README.md` describes the new fixture and the mocking rule correctly; no secrets. The worker's skill record is complete and backed by evidence.
+
+**FYI, no action here:** "Try again" on the record and cart pages has no test, as the handoff says.
+
+**Skills used by the reviewer:** code-review-and-quality, test-driven-development, source-driven-development.
