@@ -5,6 +5,9 @@ import com.github.gradle.node.npm.task.NpmTask
 
 plugins {
     java
+    // Line and branch coverage of the Java tests; comes with Gradle (Task 33).
+    // https://docs.gradle.org/current/userguide/jacoco_plugin.html
+    jacoco
     // Plugin versions come from the root build (gradle/libs.versions.toml).
     alias(libs.plugins.spring.boot)
     // Imports the Spring Boot BOM, so the Boot-managed libraries below need no version.
@@ -14,6 +17,9 @@ plugins {
     // `:app:bootJar`) produces the jar with the frontend inside (Task 07).
     // https://github.com/node-gradle/gradle-node-plugin/blob/main/docs/usage.md
     alias(libs.plugins.node)
+    // Mutation testing of the business rules (Task 33).
+    // https://github.com/szpak/gradle-pitest-plugin
+    alias(libs.plugins.pitest)
 }
 
 java {
@@ -73,6 +79,89 @@ tasks.test {
         // Both have their own task below.
         excludeTags("openapi", "contract")
     }
+}
+
+// --- Test quality: coverage and mutation testing (Task 33) -----------------------
+// The thresholds are the owner's, from CONSTRAINTS.md; never lower one, and never
+// add an exclusion, to make a build pass (rule F4). Both gates run at night, so
+// `check` does not depend on them (ADR 0002).
+// See docs/test-strategy.md, "Mutation testing" and "Coverage".
+
+jacoco {
+    // Pinned: the instrumentation must understand the Java 25 class files, and the
+    // default changes with each Gradle version.
+    toolVersion = libs.versions.jacoco.get()
+}
+
+// Both tasks read what the `test` task recorded: unit and integration tests, not
+// the contract or OpenAPI export runs. Those check the shape of the API, so counting
+// them would show business code as covered that no test of its behaviour runs.
+tasks.jacocoTestReport {
+    // The plugin does not run the tests by itself; without this, the report would be
+    // skipped on a clean checkout or show an old run.
+    dependsOn(tasks.test)
+    reports {
+        html.required = true // For people: build/reports/jacoco/test/html/index.html
+        xml.required = true // For tools: build/reports/jacoco/test/jacocoTestReport.xml
+    }
+}
+
+tasks.jacocoTestCoverageVerification {
+    // The report first: it is needed most when a limit below fails the build.
+    dependsOn(tasks.test, tasks.jacocoTestReport)
+    violationRules {
+        // One rule for the whole module (the default element, BUNDLE), nothing excluded.
+        rule {
+            limit {
+                counter = "LINE"
+                value = "COVEREDRATIO"
+                minimum = "0.80".toBigDecimal()
+            }
+            limit {
+                counter = "BRANCH"
+                value = "COVEREDRATIO"
+                minimum = "0.70".toBigDecimal()
+            }
+        }
+    }
+}
+
+// PIT changes the compiled code in small ways, one at a time (each changed copy is a
+// "mutant": `<` becomes `<=`, a returned value becomes null, a call is removed), and
+// runs the tests that cover that line. If a test fails, the mutant is "killed": the
+// tests would notice that bug. If all pass, it "survived": the line is executed, but
+// nothing checks what it does. "No coverage" means that no unit test runs the line.
+pitest {
+    pitestVersion = libs.versions.pitest.asProvider().get()
+    // Lets PIT discover tests through the JUnit Platform, which JUnit 6 also uses.
+    junit5PluginVersion = libs.versions.pitest.junit5.plugin.get()
+    // The launcher is already declared above, in the version Spring Boot manages. Plugin
+    // 1.19.0 cannot see managed versions and would add 1.14, which cannot run JUnit 6
+    // ("did not pass without mutation"); also for `test`. Fixed upstream in 1.20.0.
+    // https://github.com/szpak/gradle-pitest-plugin/blob/master/CHANGELOG.md
+    addJUnitPlatformLauncher = false
+    // Only the business rules. In controllers, repositories and configuration most
+    // mutants are about framework wiring, which only slow Spring tests can notice.
+    targetClasses = listOf(
+        "io.github.carlosolles.vinylshop.domain.*",
+        "io.github.carlosolles.vinylshop.service.*",
+    )
+    // Only the plain unit tests of those packages. PIT runs tests again for every
+    // mutant; with a Spring context and a PostgreSQL container the run would no longer
+    // fit in the nightly. It also keeps the question clear: do the *unit* tests notice?
+    targetTests = listOf(
+        "io.github.carlosolles.vinylshop.domain.*",
+        "io.github.carlosolles.vinylshop.service.*",
+    )
+    // In these packages the tests that need Spring and Docker are named *IntegrationTest.
+    excludedTestClasses = listOf("*IntegrationTest")
+    // Percentage of mutants killed; below it the task fails.
+    mutationThreshold = 80
+    threads = 4
+    // HTML for people (build/reports/pitest/index.html), XML for tools. No folder per
+    // run, so the path is always the same.
+    outputFormats = listOf("HTML", "XML")
+    timestampedReports = false
 }
 
 // --- OpenAPI baseline (Task 23, decision D6, ADR 0004) --------------------------

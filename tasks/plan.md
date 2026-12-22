@@ -71,6 +71,7 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - [ ] 31 Playwright project setup
 - [ ] 32 Playwright regression cases
 - [ ] 33 Mutation testing and coverage
+- [ ] 47 Frontend coverage with an emulated DOM *(split from 33 by the owner, before C5)*
 - [ ] C5 Checkpoint: full pyramid *(owner sign-off)*
 - [ ] 34 PR pipeline v1
 - [ ] 35 Nightly regression pipeline
@@ -88,7 +89,7 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 | C2 | C1, 06–13, 14, 39 | 15, 16 |
 | C3 | 15–20 | 21, 24 |
 | C4 | C3, 21–27, 45 | 28, 30, 31, 33 |
-| C5 | C4, 28–33 | 34, 38 |
+| C5 | C4, 28–33, 47 | 34, 38 |
 | C6 | C5, 34–38 | Phase 2 |
 
 ### Parallelization
