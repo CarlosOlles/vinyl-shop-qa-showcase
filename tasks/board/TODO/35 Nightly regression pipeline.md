@@ -8,7 +8,7 @@
 
 **Acceptance criteria:**
 - [ ] `schedule` (UTC cron equivalent of 02:00 Europe/Madrid, comment explains DST) + `workflow_dispatch`.
-- [ ] Runs all Gradle tests, contracts, `apiRegressionTest`, Playwright `@smoke` + `@regression`, PIT.
+- [ ] Runs all Gradle tests, contracts, `apiRegressionTest`, Playwright `@smoke` + `@regression`, PIT (`:app:pitest`) and the backend coverage gate (`:app:jacocoTestCoverageVerification`, which `CONSTRAINTS.md` runs at night; found missing at C5).
 - [ ] Comment explains that GitHub disables scheduled workflows after 60 days without activity in a public repo, and how to re-enable it.
 - [ ] Reports and traces uploaded as artifacts with a retention period stated in a comment.
 - [ ] Job summary with the per-layer table (run/passed/failed/flaky/skipped), produced by the same `.github/scripts/test-summary.*` as the PR pipeline (Task 34); Slack (Task 37) reuses its data.
