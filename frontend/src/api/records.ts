@@ -22,6 +22,13 @@ export interface RecordSummary {
   stock: number;
 }
 
+/**
+ * Every field of one record (`RecordDetailDto` on the server). Its members match
+ * the list item's today, but the API keeps them as two contracts, so the detail
+ * page uses its own name for the type.
+ */
+export type RecordDetail = RecordSummary;
+
 /** The API's page envelope. `page` is zero-based. */
 export interface Page<T> {
   content: T[];
@@ -48,4 +55,9 @@ export function listRecords(
     query.set('size', String(params.size));
   }
   return getJson<Page<RecordSummary>>(`/records?${query.toString()}`, fetchFn);
+}
+
+/** `GET /api/records/{id}`: one record. Rejects with a 404 `ApiError` when it does not exist. */
+export function getRecord(id: number, fetchFn: typeof fetch = fetch): Promise<RecordDetail> {
+  return getJson<RecordDetail>(`/records/${String(id)}`, fetchFn);
 }

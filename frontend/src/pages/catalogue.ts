@@ -9,6 +9,7 @@
  */
 import { listRecords } from '../api/records';
 import { renderHeader } from '../layout/header';
+import { element, link } from '../shared/dom';
 import { appRoot } from '../shared/page';
 import {
   catalogueView,
@@ -19,23 +20,6 @@ import {
   type Pagination,
   type RecordCard,
 } from './catalogue-view';
-
-function element<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  text?: string,
-  className?: string,
-): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  if (text !== undefined) node.textContent = text;
-  if (className !== undefined) node.className = className;
-  return node;
-}
-
-function link(href: string, text: string): HTMLAnchorElement {
-  const anchor = element('a', text);
-  anchor.href = href;
-  return anchor;
-}
 
 function recordItem(card: RecordCard): HTMLLIElement {
   const heading = element('h2');
