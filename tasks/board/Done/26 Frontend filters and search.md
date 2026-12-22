@@ -135,3 +135,18 @@ Skills invoked: test-driven-development, fixing-accessibility, frontend-ui-engin
 **Documentation:** none needed, no command, configuration or endpoint changed.
 
 **Remaining issues:** a real back/forward cache restore is still unobserved.
+
+## Review (round 2): APPROVED
+
+Reviewed at `fe94d6b`, full diff since `763e407`. No blocking issues.
+
+- **Finding 1 (select shows "Any" after Back): resolved.** The three selects set `autocomplete="off"` in one helper, with the reason in a comment. Re-checked by the reviewer in the built-in browser on a production build of `fe94d6b` with a stub API (facets delayed 400 ms): from `/?label=Columbia&style=Jazz&format=LP`, change all three and the search, Apply, Back. Navigation type `back_forward`; the controls show Columbia, Jazz and LP. Adding only "Year from" and applying keeps all three. No console errors.
+- **Nits:** both comment headers re-wrapped. The rest of the diff is the card; no test or assertion changed.
+- **Accessibility:** the selects keep their labels and names.
+- **No automated regression test: acceptable under `CONSTRAINTS.md`.** No rule there is broken: nothing is skipped or weakened (F1, F2), and the lowest layer that can catch this is a real browser (F9), since the defect is the browser's own form restoration. The Playwright project arrives with Task 31. Until then nothing automated guards this fix.
+- **Follow-up for the orchestrator (needed, not blocking):** card 32 does not have the case yet. Add "Back keeps the filters", with Back reloading the page, as described in the round 2 handoff; otherwise it is recorded only in this closed card.
+- **Still unobserved:** a real back/forward cache restore (only a simulated `pageshow` was checked, in round 1).
+
+Tests run by the reviewer: `npm --prefix frontend test` 136/136, 0 skipped; `run lint` and `run typecheck` clean. `./gradlew build` and the API smoke tests were not run locally; the merge waits for them in `pr-gate`.
+
+Skills invoked: debugging-and-error-recovery, fixing-accessibility (plus the preloaded code-review-and-quality).
