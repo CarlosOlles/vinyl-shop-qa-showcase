@@ -57,3 +57,5 @@
 - `security-and-hardening`: permission on the job only, pinned actions, `persist-credentials: false`.
 - `documentation-and-adrs`: comparison table in the test strategy. No ADR: easy to reverse.
 - Skipped `test-driven-development`: no code with behaviour; the comparison above is the check.
+
+**PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/68
