@@ -19,7 +19,7 @@ This document explains what is tested in the Vinyl Shop, at which layer, when it
 | **Contract (frontend ↔ API)** | Pact JS + Vitest (consumer), `pact-jvm` on JUnit 6 (provider; its artifact is still named `junit5`), `openapi-diff` against the committed OpenAPI baseline | The API keeps returning exactly what the frontend uses (fields, types, formats, status codes, errors), and the frontend relies on nothing the API does not promise | `frontend/src/**/*.pact.test.ts`, `frontend/pacts/`, `app/src/test`, `app/src/openApiDiff`, `docs/openapi.yaml` | Every PR |
 | **API E2E** | REST Assured + JUnit 6 (Jupiter), responses validated against the OpenAPI schema | Full flows through the running API: search, cart, checkout, authentication and permissions, error codes | `api-tests/` | PR (smoke) + nightly (full) |
 | **UI E2E** | Playwright + TypeScript (page objects, fixtures) | Golden paths and the critical cases that need a browser. State is prepared through the API, not the UI | `e2e/` | PR (`@smoke`) + nightly (`@regression`) |
-| **Test quality** | PIT (mutation testing), JaCoCo (coverage) | Whether the unit tests catch real changes in the code, not just execute it | `app/` build configuration | Nightly |
+| **Test quality** | PIT (mutation testing); JaCoCo and Vitest (coverage) | Whether the unit tests catch real changes in the code, not just execute it, and which code no test runs | `app/build.gradle.kts`, `frontend/vitest.config.ts` | Nightly |
 
 The layers map to the risks they own. A layer higher up keeps only the representative cases that prove the wiring; the variants stay below. For example, search variants (case, extra spaces, special characters, empty term) are covered by integration tests, and the UI keeps a single "search without accents finds the accented record" case.
 
@@ -79,14 +79,38 @@ The comparison (`OpenApiBaselineCheck`) and its unit tests are in `app/src/openA
 
 ## Mutation testing
 
-> Placeholder. This section is completed by the mutation-testing task (Task 33), which adds the PIT configuration, its scope and its thresholds. The thresholds live in `CONSTRAINTS.md`.
+Coverage shows which lines the tests execute; mutation testing shows whether the tests would notice if those lines were wrong. PIT (Gradle plugin `info.solidsoft.pitest`) makes one small change at a time to the compiled code, such as `<` becoming `<=`, a returned value becoming `null` or a call being removed. Each changed copy is a **mutant**. PIT runs the unit tests that cover the changed line against it: if one fails, the mutant is killed; if all pass, it survives.
 
-What is fixed already:
+- **Command.** `./gradlew :app:pitest`. It takes well under a minute and needs no Docker engine.
+- **Threshold.** At least 80% of the mutants killed ([`CONSTRAINTS.md`](../CONSTRAINTS.md)); below that the task fails.
+- **When.** Nightly, as part of the full regression. It is not part of `./gradlew build`.
+- **Scope: only `domain` and `service`.** They hold the business rules, where a surviving mutant is a real gap. Most mutants in controllers, repositories and configuration would change framework wiring, which only slow Spring tests can notice.
+- **Only unit tests.** The `*IntegrationTest` classes are left out. PIT runs tests again for every mutant, and each run would need a Spring context and a PostgreSQL container. This is why the services have Mockito unit tests in addition to their integration tests. A new test in these packages that needs Spring or Docker must be named `*IntegrationTest`.
 
-- **Tool.** PIT through its Gradle plugin (`info.solidsoft.pitest`).
-- **What it answers.** Coverage shows which lines the tests execute; mutation testing shows whether the tests would notice if those lines were wrong. PIT makes small changes to the code (mutants, such as `>=` becoming `>`) and runs the unit tests against each one. A mutant that no test kills points to a missing or weak assertion.
-- **Scope.** Only the `domain` and `service` packages are mutated, and only unit tests run against the mutants, so the run stays fast enough for the nightly and services have Mockito unit tests in addition to their integration tests.
-- **When.** Nightly, as part of the full regression.
+**How to read the report.** Open `app/build/reports/pitest/index.html` and go to a class. Green lines have all their mutants killed; red lines have at least one that was not. The list under the source names each mutant and its result:
+
+| Result | Meaning | What to do |
+|---|---|---|
+| `KILLED` | A test failed, as it should | Nothing |
+| `SURVIVED` | Tests run the line, but none checks what it does | Add or sharpen an assertion, often for a boundary value |
+| `NO_COVERAGE` | No unit test runs the line | Add a unit test, unless a higher layer is the right place for it |
+| `TIMED_OUT` | The change caused an endless loop; counts as killed | Nothing |
+
+*Test strength* in the summary is the score without the `NO_COVERAGE` mutants. A mutant can also be equivalent: the changed code behaves the same, so no test can kill it. That is one reason why the threshold is not 100%.
+
+**First result (Task 33).** 70 of 78 mutants killed (90%), and none survived (test strength 100%). The other 8 are `NO_COVERAGE`: the plain getters `Cart.getId` and seven of `Record`. The repository and API tests check those values, and a unit test that only calls a getter would raise the score without covering a risk, so none was added.
+
+## Coverage
+
+Coverage finds code that no test runs. It does not say that the code is tested well, which is why mutation testing sits next to it. Both thresholds come from [`CONSTRAINTS.md`](../CONSTRAINTS.md), and nothing is excluded from either measurement.
+
+| Code | Tool | Threshold | Command | Report |
+|---|---|---|---|---|
+| Backend (`app`) | JaCoCo | 80% of lines, 70% of branches | `./gradlew :app:jacocoTestCoverageVerification` | `app/build/reports/jacoco/test/html/index.html`, and `jacocoTestReport.xml` one folder up |
+| Frontend (`frontend/src`) | Vitest with `@vitest/coverage-v8` | 80% of lines | `npm --prefix frontend test -- --coverage` | `frontend/coverage/index.html` |
+
+- **Backend.** Measured over `./gradlew test`, the unit and integration tests together, so it needs a running Docker engine. The contract verification and the OpenAPI export are not counted: they check the shape of the API, not what the code does. `./gradlew :app:jacocoTestReport` writes the report without checking the thresholds. Runs nightly, not in `./gradlew build`. First result (Task 33): 97.9% of lines, 87.5% of branches.
+- **Frontend.** Measured over the unit tests (`npm test`), counting every file in `src`, also those no test imports. **The threshold is not met yet:** 33.7% of lines (185 of 549), because the modules that build the pages need a DOM and the unit tests run without one. How to close the gap is an open owner decision in Task 33.
 
 ## Related documents
 

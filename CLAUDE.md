@@ -33,6 +33,8 @@ Gradle needs a JDK 17+ on the machine to start (`JAVA_HOME` or `PATH`); it compi
 - `./gradlew openApiCheck`: export the live OpenAPI spec (Testcontainers, needs Docker) and fail on any difference from `docs/openapi.yaml`, saying whether it is breaking; part of `build`. After an intended API change, `./gradlew updateOpenApiBaseline` rewrites the baseline: commit it, and explain a breaking change in the PR. `./gradlew :app:openApiDiff` runs only the comparison's unit tests.
 - `./gradlew contractTest`: the whole Pact chain: regenerate `frontend/pacts/` with the consumer tests, then verify the running app against it (needs Docker). `./gradlew :app:contractTest` runs only the provider verification, against the committed pact; it is part of `check` and `build`, not of `:app:test`.
 - `./gradlew :app:bootJar`: build the single deployable `app/build/libs/app.jar` with the frontend in its `static/` (ADR 0003); `:app:frontendTest` / `:app:frontendBuild` run the frontend unit tests / Vite build alone (also part of `check` / `processResources`).
+- `./gradlew :app:pitest`: mutation testing of `domain` and `service` with their unit tests only (no Docker); fails below 80% killed. Report: `app/build/reports/pitest/index.html`.
+- `./gradlew :app:jacocoTestReport`: run `test` and write the coverage report to `app/build/reports/jacoco/test/`; `:app:jacocoTestCoverageVerification` also fails below 80% of lines or 70% of branches. PIT and the coverage check are nightly gates, not part of `build` (`docs/test-strategy.md`, "Mutation testing" and "Coverage").
 - Configuration cache (`--configuration-cache`) is not supported yet: node-gradle 7.1.0's `nodeSetup` task cannot be serialized on Gradle 9.
 
 Local database and app (needs a running Docker engine):
@@ -53,6 +55,7 @@ Frontend (`frontend/`, Node 24 pinned to an exact version in `frontend/.nvmrc` (
 - `npm --prefix frontend run dev`: Vite dev server; proxies `/api` to the app on `localhost:8080`.
 - `npm --prefix frontend run build`: type-check and build the three pages into `frontend/dist/`.
 - `npm --prefix frontend test`: unit tests (Vitest), excluding `*.pact.test.ts`.
+- `npm --prefix frontend test -- --coverage`: the unit tests with line coverage of all of `frontend/src` (report in `frontend/coverage/`); fails below 80%.
 - `npm --prefix frontend run test:pact`: Pact consumer contract tests only; rewrites `frontend/pacts/`, so run the whole suite before committing it.
 - `npm --prefix frontend run lint`: ESLint (fails on any warning, `--max-warnings 0`) plus Prettier check; `npm --prefix frontend run format` rewrites formatting.
 - `npm --prefix frontend run typecheck`: `tsc --noEmit` only.
