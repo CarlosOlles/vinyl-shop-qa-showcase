@@ -34,8 +34,6 @@ on:
   # On demand: "Run workflow" in the Actions tab, or `gh workflow run nightly.yml`. With
   # --ref it runs on a branch, for example to check the fix of a nightly failure.
   workflow_dispatch:
-  push:
-    branches: [ci/35-nightly-regression]
 
 # Read-only token: the jobs only check out code and upload artifacts.
 permissions:
