@@ -16,9 +16,8 @@ updates:
       prefix: "build"
       include: "scope"
 
-  # npm: the frontend (Vite + Vitest + Pact JS) and the Playwright suite each
-  # have their own package.json. Until those folders exist (Tasks 06 and 31)
-  # Dependabot reports them as missing in the Dependabot log; nothing breaks.
+  # npm: the frontend (Vite + Vitest + Pact JS) and the Playwright suite (e2e/)
+  # each have their own package.json and lockfile.
   - package-ecosystem: "npm"
     directories:
       - "/frontend"
