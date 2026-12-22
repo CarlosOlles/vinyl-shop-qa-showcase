@@ -80,6 +80,7 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - [ ] 38 Traceability, triage guide and bug log
 - [ ] 43 Test pyramid report per layer *(owner request, LOW; after 34 and 35, not a C6 prerequisite)*
 - [ ] 48 Close the traceability gaps *(found by 38, LOW; not a C6 prerequisite)*
+- [ ] 49 Send the Gradle dependencies to GitHub *(found after 34; not a C6 prerequisite)*
 - [ ] 44 Fix backtracking regex in the Postgres version test *(SonarCloud bugfix, LOW; no dependencies, not a C6 prerequisite)*
 - [ ] C6 Checkpoint: Phase 1 complete *(owner sign-off)*
 
