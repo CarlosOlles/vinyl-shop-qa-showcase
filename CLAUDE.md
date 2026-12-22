@@ -76,6 +76,8 @@ CI (`.github/workflows/pr.yml`, runs on every pull request to `main` and again o
 - `test-summary`: the table of results per layer on the run's summary page; fails on a skipped test, or when any suite of a layer has no results. `node .github/scripts/test-summary.mjs` prints it locally from the reports on disk, old ones included: delete the `test-results` folders first if in doubt.
 - `pr-gate`: fails unless every other job succeeded. It is the only check branch protection requires, so jobs can be added or renamed without touching the repository settings, but each new job must be in its `needs`.
 
+`.github/workflows/dependency-graph.yml` submits the resolved Gradle dependencies to GitHub's dependency graph on every push to `main`, for the Dependabot alerts; it never runs on pull requests.
+
 When a job fails, its reports are uploaded as artifacts: `frontend-coverage`, `contract-reports`, or `test-reports` (Gradle and Playwright reports, traces, Compose logs).
 
 Nightly (`.github/workflows/nightly.yml`, 01:07 UTC and on demand with `gh workflow run nightly.yml [--ref <branch>]`): `frontend` (with coverage), `backend` (`:app:test`, `:app:openApiDiff`, `:app:jacocoTestCoverageVerification`), `contract`, `e2e` (`apiRegressionTest`, then every Playwright test) and `mutation` (`:app:pitest`) run in parallel; `test-summary` then runs `test-summary.mjs nightly`, which expects no separate `apiSmokeTest` report. A new suite must be added to `LAYERS` in that script. Artifacts `test-results-<job>` (raw results) and `reports-<job>` are kept for 30 days.
