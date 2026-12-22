@@ -1,0 +1,151 @@
+# Traceability: v1 acceptance criteria to tests
+
+Which tests prove each acceptance criterion of v1, and at which layer. The criteria are the 45 Gherkin scenarios in the five v1 user stories. **Every scenario has at least one test.** In six of them, a detail is not tested exactly as the story describes it: see [Known gaps](#known-gaps).
+
+The table shows how many scenarios of each story have a test at each layer.
+
+| Story | Scenarios | Unit | Slice | Service | Contract | API | UI |
+|---|---|---|---|---|---|---|---|
+| [#8 Catalogue with pagination](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/8) | 8 | 7 | 5 | 5 | 1 | 3 | 2 |
+| [#9 Record detail](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/9) | 7 | 5 | 3 | 2 | 2 | 3 | 2 |
+| [#10 Combinable catalogue filters](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/10) | 12 | 8 | 10 | 3 | 3 | 4 | 3 |
+| [#11 Accent- and case-insensitive search](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/11) | 8 | 5 | 7 | 0 | 1 | 1 | 1 |
+| [#12 Cart](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/12) | 10 | 10 | 8 | 5 | 6 | 8 | 5 |
+
+## How to read the tables
+
+- **Layers** are those of the [test strategy](test-strategy.md#pyramid), which also says [when each suite runs](test-strategy.md#pr-fast-suite-and-nightly-full-regression):
+
+  | Name here | Layer |
+  |---|---|
+  | Unit | Unit, backend and frontend. Files ending in `.dom.test.ts` use an emulated DOM |
+  | Slice | Integration slice: `@WebMvcTest`, or `@DataJpaTest` with real PostgreSQL |
+  | Service | Service integration: `@SpringBootTest` with real PostgreSQL |
+  | Contract | Pact. The consumer test is listed; [`FrontendContractVerificationTest`](../app/src/test/java/io/github/carlosolles/vinylshop/contract/FrontendContractVerificationTest.java) replays each one against the real API |
+  | API | API E2E |
+  | UI | UI E2E |
+
+- **Only the tests that prove the scenario are listed**, not every test that touches it. More edge cases are in the same files.
+- **A scenario at several layers is not tested twice for the same reason.** The lower layer proves the rule, and the higher one proves that the pieces work together. The header of each test file names the risk it covers.
+- **OpenAPI is not listed.** The [baseline check](test-strategy.md#openapi-baseline) covers the shape of every endpoint, not one scenario.
+
+## Catalogue with pagination ([#8](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/8))
+
+| Scenario | Tests |
+|---|---|
+| First page with the default page size | **Unit:** [`CatalogueServiceTest`][CatalogueServiceTest] `missingSizeUsesTheDefaultOf20`<br>**Slice:** [`RecordControllerTest`][RecordControllerTest] `withoutParametersAsksForPage0AndTheDefaultSize`, `pageIsSerialisedAsTheApiEnvelope`<br>**Service:** [`CatalogueServiceIntegrationTest`][CatalogueServiceIntegrationTest] `firstPageUsesTheDefaultSize`<br>**API:** [`CatalogueApiTest`][CatalogueApiTest] `listsTheFirstPageOfTheCatalogue` |
+| Requested page and size | **Unit:** [`CatalogueServiceTest`][CatalogueServiceTest] `requestedPageNumberIsPassedThrough`<br>**Slice:** [`RecordControllerTest`][RecordControllerTest] `validPageAndSizeArePassedToTheService`<br>**Service:** [`CatalogueServiceIntegrationTest`][CatalogueServiceIntegrationTest] `walkingEveryPageReturnsEveryRecordExactlyOnce`<br>**Contract:** [`records.pact.test.ts`][records.pact.test.ts] `gets a page of the catalogue` |
+| Pages cover the whole catalogue without overlap | **Unit:** [`CatalogueServiceTest`][CatalogueServiceTest] `catalogueIsOrderedByIdAscending`<br>**Service:** [`CatalogueServiceIntegrationTest`][CatalogueServiceIntegrationTest] `walkingEveryPageReturnsEveryRecordExactlyOnce` |
+| Size above the maximum is capped | **Unit:** [`CatalogueServiceTest`][CatalogueServiceTest] `sizeIsCappedAt100`<br>**Slice:** [`RecordControllerTest`][RecordControllerTest] `responseStatesTheSizeTheServiceUsed`<br>**Service:** [`CatalogueServiceIntegrationTest`][CatalogueServiceIntegrationTest] `sizeAboveTheMaximumIsCappedTo100` |
+| Page past the last one | **Unit:** [`CatalogueServiceTest`][CatalogueServiceTest] `pageWhoseOffsetDoesNotFitAnIntIsEmptyWithTheRealTotals`; [`catalogue.dom.test.ts`][catalogue.dom.test.ts] `links to the last page from one that does not exist`<br>**Slice:** [`RecordControllerTest`][RecordControllerTest] `pagePastTheLastOneIsAnEmpty200WithTheTotals`<br>**Service:** [`CatalogueServiceIntegrationTest`][CatalogueServiceIntegrationTest] `pagePastTheLastOneIsEmptyWithTheTotals`<br>**API:** [`CatalogueApiTest`][CatalogueApiTest] `walkingThePagesOfAFilterFindsEveryMatchOnce` |
+| Invalid page or size is rejected | **Slice:** [`RecordControllerTest`][RecordControllerTest] `invalidPageOrSizeIsA400NamingTheParameter`<br>**API:** [`CatalogueApiTest`][CatalogueApiTest] `rejectsAnInvalidParameter` |
+| Catalogue page in the browser keeps the page on reload | **Unit:** [`catalogue.test.ts`][catalogue.test.ts] `maps the one-based page people see to the zero-based API page`; [`catalogue.dom.test.ts`][catalogue.dom.test.ts] `asks for the page and the filters of the address and shows the records`<br>**UI:** [`navigation.spec.ts`][navigation.spec.ts] `reloading page 2 of the catalogue shows the same records` |
+| Catalogue page shows an error state when the API fails | **Unit:** [`catalogue.test.ts`][catalogue.test.ts] `shows the API's detail for a Problem Details error`; [`catalogue.dom.test.ts`][catalogue.dom.test.ts] `offers to try again when the records cannot be loaded, and then shows them`<br>**UI:** [`try-again.spec.ts`][try-again.spec.ts] `Try again loads the records once the API answers` |
+
+## Record detail ([#9](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/9))
+
+| Scenario | Tests |
+|---|---|
+| Detail of an existing record | **Slice:** [`RecordControllerTest`][RecordControllerTest] `recordDetailHasEveryField`, `recordDetailPriceWithoutTwoDecimalsIsWrittenWithTwo`<br>**Service:** [`CatalogueServiceIntegrationTest`][CatalogueServiceIntegrationTest] `recordDetailServesASeedRecordWithEveryField`<br>**Contract:** [`records.pact.test.ts`][records.pact.test.ts] `gets a record`<br>**API:** [`CatalogueApiTest`][CatalogueApiTest] `showsTheDetailOfARecordFromTheList` |
+| Missing record | **Unit:** [`CatalogueServiceTest`][CatalogueServiceTest] `unknownRecordIsAResourceNotFoundNamingTheId`<br>**Slice:** [`RecordControllerTest`][RecordControllerTest] `missingRecordIsA404ProblemDetails`<br>**Service:** [`CatalogueServiceIntegrationTest`][CatalogueServiceIntegrationTest] `unknownRecordIdIsA404FromTheDatabaseLookup`<br>**Contract:** [`records.pact.test.ts`][records.pact.test.ts] `gets an explanation when the record does not exist`<br>**API:** [`CatalogueApiTest`][CatalogueApiTest] `answersNotFoundForAnUnknownRecord` |
+| Malformed record id | **Slice:** [`RecordControllerTest`][RecordControllerTest] `malformedIdIsA400ProblemDetailsNamingTheId`<br>**API:** [`CatalogueApiTest`][CatalogueApiTest] `rejectsARecordIdThatIsNotANumber` |
+| Detail page reached from the catalogue | **Unit:** [`record-detail.test.ts`][record-detail.test.ts] `shows every field of the record named in the query string`<br>**UI:** [`navigation.spec.ts`][navigation.spec.ts] `a record opens from the catalogue and from its own address, and survives a reload` |
+| Deep link and reload | **Unit:** [`record-detail.dom.test.ts`][record-detail.dom.test.ts] `shows the record of the address and adds it to the cart`<br>**UI:** [`navigation.spec.ts`][navigation.spec.ts] `a record opens from the catalogue and from its own address, and survives a reload` |
+| Friendly message for a missing record | **Unit:** [`record-detail.test.ts`][record-detail.test.ts] `shows the not-found state when the API answers 404`; [`record-detail.dom.test.ts`][record-detail.dom.test.ts] `says that a record does not exist and leads back to the catalogue` |
+| Missing or malformed id in the address | **Unit:** [`record-detail.test.ts`][record-detail.test.ts] `shows the not-found state without calling the API for "%s"` |
+
+## Combinable catalogue filters ([#10](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/10))
+
+| Scenario | Tests |
+|---|---|
+| Year range includes both bounds | **Slice:** [`RecordFilterTest`][RecordFilterTest] `yearRangeIncludesBothBounds`<br>**Service:** [`CatalogueServiceIntegrationTest`][CatalogueServiceIntegrationTest] `filteredRequestThroughTheWholeStack`<br>**UI:** [`filters.spec.ts`][filters.spec.ts] `a year range includes the records of both bounds` |
+| Only one year bound | **Unit:** [`CatalogueServiceTest`][CatalogueServiceTest] `validYearRangesAreQueried`<br>**Slice:** [`RecordFilterTest`][RecordFilterTest] `onlyYearFromIsAnOpenRangeUpwards`, `onlyYearToIsAnOpenRangeDownwards` |
+| Same year on both bounds | **Unit:** [`RecordFilterRulesTest`][RecordFilterRulesTest] `yearsAreInTheWrongOrderOnlyWhenFromIsAfterTo`<br>**Slice:** [`RecordFilterTest`][RecordFilterTest] `sameYearOnBothBoundsIsThatYearOnly` |
+| Year range in the wrong order | **Unit:** [`CatalogueServiceTest`][CatalogueServiceTest] `yearsInTheWrongOrderAreRejectedBeforeAnyQuery`<br>**Slice:** [`RecordControllerTest`][RecordControllerTest] `yearsInTheWrongOrderAreA400ProblemDetails`<br>**Service:** [`CatalogueServiceIntegrationTest`][CatalogueServiceIntegrationTest] `yearsInTheWrongOrderAreA400ThroughTheWholeStack`<br>**Contract:** [`records.pact.test.ts`][records.pact.test.ts] `gets an explanation when the filters are invalid`<br>**API:** [`CatalogueApiTest`][CatalogueApiTest] `rejectsAYearRangeThatEndsBeforeItStarts` |
+| Unknown format | **Slice:** [`RecordControllerTest`][RecordControllerTest] `invalidFilterValueIsA400NamingTheParameter`<br>**API:** [`CatalogueApiTest`][CatalogueApiTest] `rejectsAnInvalidParameter` |
+| Single filter | **Slice:** [`RecordFilterTest`][RecordFilterTest] `singleFilterReturnsExactlyTheMatchingRecords` |
+| Filters are combined with AND | **Slice:** [`RecordFilterTest`][RecordFilterTest] `filtersCombineWithAnd`; [`RecordControllerTest`][RecordControllerTest] `searchEveryFilterAndThePaginationReachTheService`<br>**Contract:** [`records.pact.test.ts`][records.pact.test.ts] `gets the records that match every filter`<br>**API:** [`CatalogueApiTest`][CatalogueApiTest] `walkingThePagesOfAFilteredSearchFindsEveryMatchOnce` |
+| Combined filters with no results | **Unit:** [`catalogue.dom.test.ts`][catalogue.dom.test.ts] `says that no record matches the filters`<br>**Slice:** [`RecordFilterTest`][RecordFilterTest] `combinationNothingMatchesIsAnEmptyPageWithZeroTotals`<br>**UI:** [`filters.spec.ts`][filters.spec.ts] `combined filters that no record matches show the empty state` |
+| Filters work with pagination | **Unit:** [`CatalogueServiceTest`][CatalogueServiceTest] `filteredPageKeepsTheCatalogueOrderAndTheSize`<br>**Slice:** [`RecordFilterTest`][RecordFilterTest] `walkingEveryPageOfAFilteredResultReturnsEachMatchExactlyOnce`<br>**API:** [`CatalogueApiTest`][CatalogueApiTest] `walkingThePagesOfAFilterFindsEveryMatchOnce` |
+| Filter options come from the catalogue | **Unit:** [`CatalogueServiceTest`][CatalogueServiceTest] `facetsAreSortedAlphabeticallyForAPerson`; [`filters-view.test.ts`][filters-view.test.ts] `offers the values of the catalogue, in the order the API sent them`; [`filters.dom.test.ts`][filters.dom.test.ts] `shows the filters that apply, before and after the options arrive`<br>**Slice:** [`RecordFilterTest`][RecordFilterTest] `facetsAreTheDistinctValuesOfTheCatalogue`, `yearRangeSpansTheCatalogue`; [`RecordControllerTest`][RecordControllerTest] `facetsAreSerialisedWithEveryMember`<br>**Service:** [`CatalogueServiceIntegrationTest`][CatalogueServiceIntegrationTest] `facetsOfTheSeedCatalogueAreSortedAndSpanItsYears`<br>**Contract:** [`records.pact.test.ts`][records.pact.test.ts] `gets the values the filters can take` |
+| Filters in the address survive a reload | **Unit:** [`query.test.ts`][query.test.ts] `carries only the filters that are set, and no page unless one is given`, `round-trips through the query string: %j`; [`filters.dom.test.ts`][filters.dom.test.ts] `opens the address that holds what was typed and chosen`<br>**UI:** [`filters.spec.ts`][filters.spec.ts] `going back keeps the filters in the form and in the next Apply` |
+| Invalid year range in the browser | **Unit:** [`query.test.ts`][query.test.ts] `rejects a range in the wrong order, naming both years as the API does`; [`filters.dom.test.ts`][filters.dom.test.ts] `explains a year that is not valid, goes to its field and applies nothing`; [`catalogue.dom.test.ts`][catalogue.dom.test.ts] `asks to correct an impossible year range instead of asking the API` |
+
+## Accent- and case-insensitive search ([#11](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/11))
+
+| Scenario | Tests |
+|---|---|
+| Search matches artist and title | **Slice:** [`RecordSearchTest`][RecordSearchTest] `searchMatchesTheTitle`, `searchMatchesTheArtist`<br>**Contract:** [`records.pact.test.ts`][records.pact.test.ts] `gets the records that match a search` |
+| Search ignores case and accents | **Slice:** [`RecordSearchTest`][RecordSearchTest] `artistSearchIgnoresCaseAndAccents`, `titleSearchIgnoresCaseAndAccents` |
+| Search ignores extra spaces | **Unit:** [`SearchTermNormaliserTest`][SearchTermNormaliserTest] `trimsAndCollapsesWhitespace`<br>**Slice:** [`RecordSearchTest`][RecordSearchTest] `extraSpacesFindTheSameRecordsAsSingleSpaces` |
+| Special characters are matched literally | **Unit:** [`SearchTermNormaliserTest`][SearchTermNormaliserTest] `containsPatternEscapesTheWildcards`<br>**Slice:** [`RecordSearchTest`][RecordSearchTest] `slashMatchesLiterally`, `apostropheMatchesLiterallyAndDoesNotBreakTheQuery`, `percentMatchesLiterally`, `underscoreMatchesLiterally` |
+| Empty or blank search returns the whole catalogue (D9) | **Unit:** [`SearchTermNormaliserTest`][SearchTermNormaliserTest] `absentEmptyOrBlankIsNoSearch`; [`query.test.ts`][query.test.ts] `treats empty values as not filtered: %s`<br>**Slice:** [`RecordSearchTest`][RecordSearchTest] `emptyOrBlankTermIsTheWholeCatalogue`, `blankTermStillAppliesTheFilters`; [`RecordControllerTest`][RecordControllerTest] `emptyFilterValuesMeanNoFilter` |
+| Search combined with filters and pagination | **Slice:** [`RecordSearchTest`][RecordSearchTest] `searchCombinesWithFiltersAndPagination`; [`RecordControllerTest`][RecordControllerTest] `searchEveryFilterAndThePaginationReachTheService`<br>**API:** [`CatalogueApiTest`][CatalogueApiTest] `walkingThePagesOfAFilteredSearchFindsEveryMatchOnce` |
+| No results | **Unit:** [`catalogue.test.ts`][catalogue.test.ts] `says that nothing matches instead of that the catalogue is empty`<br>**Slice:** [`RecordSearchTest`][RecordSearchTest] `noMatchIsAnEmptyPageWithZeroTotals` |
+| Search in the browser | **Unit:** [`filters.dom.test.ts`][filters.dom.test.ts] `opens the address that holds what was typed and chosen`<br>**UI:** [`search.spec.ts`][search.spec.ts] `searching without accents finds the accented artist` |
+
+## Cart ([#12](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/12))
+
+| Scenario | Tests |
+|---|---|
+| First add creates the cart | **Unit:** [`CartTest`][CartTest] `addingARecordCreatesALineWithThatQuantity`; [`cart-store.test.ts`][cart-store.test.ts] `creates the cart on the first add and remembers its id`; [`catalogue.dom.test.ts`][catalogue.dom.test.ts] `adds the record of the card that was clicked`<br>**Slice:** [`CartControllerTest`][CartControllerTest] `createCartAnswers201WithItsLocationAndTheEmptyCart`<br>**Contract:** [`cart.pact.test.ts`][cart.pact.test.ts] `creates an empty cart`, `adds a record and gets the whole cart`<br>**API:** [`CartApiTest`][CartApiTest] `addingARecordToANewCartGivesItsTotal`<br>**UI:** [`cart.spec.ts`][cart.spec.ts] `the cart survives a reload and moving between pages` |
+| Adding a record already in the cart increments its quantity | **Unit:** [`CartTest`][CartTest] `addingARecordAlreadyInTheCartIncrementsItsQuantityInsteadOfAddingALine`<br>**Slice:** [`CartRepositoryTest`][CartRepositoryTest] `addingARecordAgainAfterReloadingUpdatesTheExistingRow`<br>**Service:** [`CartServiceIntegrationTest`][CartServiceIntegrationTest] `addingTheSameRecordInASecondRequestRaisesItsQuantity`<br>**API:** [`CartApiTest`][CartApiTest] `addingTheSameRecordTwiceThenRemovingItEmptiesTheCart`<br>**UI:** [`cart.spec.ts`][cart.spec.ts] `adding a record that is already in the cart increases its quantity` |
+| Total is the sum of price times quantity | **Unit:** [`CartTest`][CartTest] `totalIsTheSumOfPriceTimesQuantity`, `totalKeepsTwoDecimalsForWholePrices`; [`cart.test.ts`][cart.test.ts] `shows every line and the total the API sent`<br>**Slice:** [`CartControllerTest`][CartControllerTest] `getCartReturnsItsItemsAndTotal`<br>**Service:** [`CartServiceIntegrationTest`][CartServiceIntegrationTest] `addChangeQuantityAndRemoveKeepTheCartAndItsTotal`<br>**Contract:** [`cart.pact.test.ts`][cart.pact.test.ts] `gets a cart with its items and total`<br>**API:** [`CartApiTest`][CartApiTest] `searchAddAndChangeQuantityUpdatesTheTotal`<br>**UI:** [`golden-path.spec.ts`][golden-path.spec.ts] `a shopper searches, filters, adds two records and gets the right total` |
+| Change the quantity | **Unit:** [`CartTest`][CartTest] `changingTheQuantitySetsItOnThatLineOnly`, `totalFollowsQuantityChangesAndRemovals`; [`cart.dom.test.ts`][cart.dom.test.ts] `sends the new quantity and shows the amounts of the answer`<br>**Slice:** [`CartControllerTest`][CartControllerTest] `changeQuantityReturnsTheWholeCart`<br>**Service:** [`CartServiceIntegrationTest`][CartServiceIntegrationTest] `addChangeQuantityAndRemoveKeepTheCartAndItsTotal`<br>**Contract:** [`cart.pact.test.ts`][cart.pact.test.ts] `sets the quantity of a record and gets the whole cart`<br>**API:** [`CartApiTest`][CartApiTest] `searchAddAndChangeQuantityUpdatesTheTotal`<br>**UI:** [`golden-path.spec.ts`][golden-path.spec.ts] `a shopper searches, filters, adds two records and gets the right total` |
+| Quantity must be at least 1 | **Unit:** [`CartTest`][CartTest] `changingTheQuantityBelowOneIsRejectedAndLeavesTheLineUnchanged`; [`cart.dom.test.ts`][cart.dom.test.ts] `explains a quantity that is not valid and does not send it`<br>**Slice:** [`CartControllerTest`][CartControllerTest] `quantityBelowOneIsA400NamingIt`; [`CartRepositoryTest`][CartRepositoryTest] `databaseRejectsQuantityBelowOne`<br>**API:** [`CartApiTest`][CartApiTest] `rejectsAnInvalidItemAndLeavesTheCartEmpty` |
+| Remove a line | **Unit:** [`CartTest`][CartTest] `removingARecordRemovesItsLineOnly`, `totalFollowsQuantityChangesAndRemovals`; [`cart.dom.test.ts`][cart.dom.test.ts] `takes the line out, says so and moves the focus to the heading`<br>**Slice:** [`CartControllerTest`][CartControllerTest] `removeItemReturnsTheWholeCart`; [`CartRepositoryTest`][CartRepositoryTest] `removedLineIsDeletedFromTheDatabase`<br>**Service:** [`CartServiceIntegrationTest`][CartServiceIntegrationTest] `addChangeQuantityAndRemoveKeepTheCartAndItsTotal`<br>**Contract:** [`cart.pact.test.ts`][cart.pact.test.ts] `takes the last record out and gets the empty cart`<br>**API:** [`CartApiTest`][CartApiTest] `addingTheSameRecordTwiceThenRemovingItEmptiesTheCart` |
+| Empty cart | **Unit:** [`CartTest`][CartTest] `newCartIsEmptyWithZeroTotal`; [`cart.test.ts`][cart.test.ts] `shows the same empty message for no cart and for a cart without items`<br>**Slice:** [`CartControllerTest`][CartControllerTest] `createCartAnswers201WithItsLocationAndTheEmptyCart`<br>**Service:** [`CartServiceIntegrationTest`][CartServiceIntegrationTest] `addChangeQuantityAndRemoveKeepTheCartAndItsTotal`<br>**Contract:** [`cart.pact.test.ts`][cart.pact.test.ts] `creates an empty cart`<br>**API:** [`CartApiTest`][CartApiTest] `addingTheSameRecordTwiceThenRemovingItEmptiesTheCart` |
+| Unknown or malformed identifiers | **Unit:** [`CartServiceTest`][CartServiceTest] `getUnknownCartIsNotFound`, `addUnknownRecordIsNotFoundAndLeavesTheCartUnchanged`<br>**Slice:** [`CartControllerTest`][CartControllerTest] `unknownCartIsA404OnEveryEndpoint`, `unknownRecordOrItemIsA404`, `cartIdThatIsNotAUuidIsA400`<br>**Contract:** [`cart.pact.test.ts`][cart.pact.test.ts] `gets a 404 with an explanation when the cart does not exist`<br>**API:** [`CartApiTest`][CartApiTest] `answersNotFoundForAnUnknownCart`, `answersNotFoundWhenAddingAnUnknownRecord`, `rejectsACartIdThatIsNotAUuid` |
+| Cart survives a reload and navigation | **Unit:** [`cart-store.test.ts`][cart-store.test.ts] `finds the same cart after a reload or on another page`; [`header.dom.test.ts`][header.dom.test.ts] `comes before the content, with the current page marked and the cart counted`<br>**UI:** [`cart.spec.ts`][cart.spec.ts] `the cart survives a reload and moving between pages` |
+| A stored cart that no longer exists starts a new cart | **Unit:** [`cart-store.test.ts`][cart-store.test.ts] `adds the record to a new cart, used from then on` |
+
+## Known gaps
+
+These scenarios have tests, but no test does what the last column says.
+
+| Scenario | What the tests do | What no test does |
+|---|---|---|
+| Size above the maximum is capped (#8) | Check that the query asks for 100 records at most, and that the answer states size 100 | Get a page cut off at 100 records: the seed catalogue has only 66 |
+| Catalogue page shows an error state when the API fails (#8) | Check the message for an error answer without the page (`errorView`), and the page with a lost connection | Open the catalogue page while the API answers with an error status, such as 500 |
+| Filter options come from the catalogue (#10) | Check the three lists in the API, and the label and style options on the page | Compare the options of the format control on the page with the API's formats |
+| Filters in the address survive a reload (#10) | Check that a new filter opens an address without a page number. In the browser, go back to a filtered page, which loads it again, and reload a page that has only a search | Change a filter while on page 2 of a filtered list, or reload a page that has filters |
+| Invalid year range in the browser (#10) | Check the wrong order in the rule (`yearRangeError`) and in a typed address. In the form, enter a year that is not a number, which goes through the same rule | Enter a "from" year later than the "to" year in the form and apply it |
+| Cart survives a reload and navigation (#12) | In the browser, reload and change page with one record in the cart. In the cart store, with a fake API and storage, use two records and a changed quantity | Reload in the browser after adding two records and changing a quantity |
+
+## Keeping it up to date
+
+Update this document in the pull request that adds or changes an acceptance criterion, or that renames, moves or deletes a test listed here. The pull request template asks for it. Nothing checks it automatically.
+
+[CartApiTest]: ../api-tests/src/test/java/io/github/carlosolles/vinylshop/apitests/CartApiTest.java
+[CartControllerTest]: ../app/src/test/java/io/github/carlosolles/vinylshop/controller/CartControllerTest.java
+[CartRepositoryTest]: ../app/src/test/java/io/github/carlosolles/vinylshop/repository/CartRepositoryTest.java
+[CartServiceIntegrationTest]: ../app/src/test/java/io/github/carlosolles/vinylshop/service/CartServiceIntegrationTest.java
+[CartServiceTest]: ../app/src/test/java/io/github/carlosolles/vinylshop/service/CartServiceTest.java
+[CartTest]: ../app/src/test/java/io/github/carlosolles/vinylshop/domain/CartTest.java
+[CatalogueApiTest]: ../api-tests/src/test/java/io/github/carlosolles/vinylshop/apitests/CatalogueApiTest.java
+[CatalogueServiceIntegrationTest]: ../app/src/test/java/io/github/carlosolles/vinylshop/service/CatalogueServiceIntegrationTest.java
+[CatalogueServiceTest]: ../app/src/test/java/io/github/carlosolles/vinylshop/service/CatalogueServiceTest.java
+[RecordControllerTest]: ../app/src/test/java/io/github/carlosolles/vinylshop/controller/RecordControllerTest.java
+[RecordFilterRulesTest]: ../app/src/test/java/io/github/carlosolles/vinylshop/domain/RecordFilterRulesTest.java
+[RecordFilterTest]: ../app/src/test/java/io/github/carlosolles/vinylshop/repository/RecordFilterTest.java
+[RecordSearchTest]: ../app/src/test/java/io/github/carlosolles/vinylshop/repository/RecordSearchTest.java
+[SearchTermNormaliserTest]: ../app/src/test/java/io/github/carlosolles/vinylshop/domain/SearchTermNormaliserTest.java
+[cart-store.test.ts]: ../frontend/src/state/cart-store.test.ts
+[cart.dom.test.ts]: ../frontend/src/pages/cart.dom.test.ts
+[cart.pact.test.ts]: ../frontend/src/api/cart.pact.test.ts
+[cart.spec.ts]: ../e2e/tests/cart.spec.ts
+[cart.test.ts]: ../frontend/src/pages/cart.test.ts
+[catalogue.dom.test.ts]: ../frontend/src/pages/catalogue.dom.test.ts
+[catalogue.test.ts]: ../frontend/src/pages/catalogue.test.ts
+[filters-view.test.ts]: ../frontend/src/components/filters-view.test.ts
+[filters.dom.test.ts]: ../frontend/src/components/filters.dom.test.ts
+[filters.spec.ts]: ../e2e/tests/filters.spec.ts
+[golden-path.spec.ts]: ../e2e/tests/golden-path.spec.ts
+[header.dom.test.ts]: ../frontend/src/layout/header.dom.test.ts
+[navigation.spec.ts]: ../e2e/tests/navigation.spec.ts
+[query.test.ts]: ../frontend/src/state/query.test.ts
+[record-detail.dom.test.ts]: ../frontend/src/pages/record-detail.dom.test.ts
+[record-detail.test.ts]: ../frontend/src/pages/record-detail.test.ts
+[records.pact.test.ts]: ../frontend/src/api/records.pact.test.ts
+[search.spec.ts]: ../e2e/tests/search.spec.ts
+[try-again.spec.ts]: ../e2e/tests/try-again.spec.ts
