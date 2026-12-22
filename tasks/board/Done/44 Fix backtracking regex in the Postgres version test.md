@@ -72,3 +72,33 @@ Possible fixes (pick one and check it against the `java.util.regex.Pattern` docs
 - `pr-gate` on the PR: for the reviewer to confirm.
 - **Post-merge:** SonarCloud must show `AaKDYldcyJMM7eUum3nW` closed once `main` is analysed. The first acceptance criterion and the last verification step stay unticked until then; the code half of that criterion (no overlapping quantifiers) is done.
 
+
+
+---
+
+## Review (round 1): APPROVED
+
+Reviewed ref: `891d894` on `fix/44-regex-backtracking`, up to date with `main` (`b059625`).
+
+**Findings:** none blocking, none optional.
+
+**Acceptance criteria**
+- Regex replaced: `replaceAll` is gone. `substring` plus `split("-")` has no quantifier, so nothing is left to backtrack. The SonarCloud half can only be checked once `main` is analysed after the merge, so the criterion stays unticked.
+- Same risk guarded: the `startsWith(expectedVersion)` assertion on the running server's `server_version` is unchanged. Mutation repeated by the reviewer: with the expected tag set to `postgres:17.9-alpine`, `runsOnThePinnedPostgresVersion` failed on its assertion (4 tests, 1 failed); file restored.
+- Behaviour preserved: `postgres:18.7-alpine` and `postgres:18.7` both give `18.7` (by reading). The no-suffix case relies on `split` returning the whole string when nothing matches, confirmed in the Java 25 `String` API docs. No helper was added, so no helper test is required.
+- No `NOSONAR`, exclusion or Sonar configuration change in the diff.
+- The new comment explains why the suffix is dropped.
+
+**Tests run by the reviewer**
+- `./gradlew build`: successful; `app` tests 269/269, 0 skipped; `ApplicationIntegrationTest` 4/4.
+- CI on `891d894`: `actionlint`, `frontend-lint`, `build-and-smoke` and `pr-gate` green.
+
+**Scope, security, performance:** only the test file and this card changed; no secrets, no production code, no new dependency.
+
+**Documentation:** leaving the docs unchanged is right; no command, configuration or behaviour changed.
+
+**Worker's skill record:** present, with evidence that matches the change (`test-driven-development`, `source-driven-development`, `incremental-implementation`).
+
+**Skills invoked by the reviewer:** `test-driven-development`, `source-driven-development`; `code-review-and-quality` preloaded.
+
+**Pending after the merge:** confirm that SonarCloud closes `AaKDYldcyJMM7eUum3nW`, then tick the two open boxes.
