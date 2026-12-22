@@ -134,3 +134,5 @@ Considered and not invoked: browser-testing-with-devtools (the Playwright suite 
 **Files changed:** this card only. It stays in `In Progress` until the owner answers. **Documentation:** none needed, nothing changed in the product.
 
 **Local state:** the `c5-check` containers, network and volume were removed; other volumes were not touched. The local image tag `vinyl-shop-app:local` now points to this build.
+
+**PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/64 (do not merge before the owner answers).
