@@ -1,3 +1,39 @@
+## Review (round 1): CHANGES_REQUESTED
+
+Reviewed at `763e407`. One blocking defect; the rest of the change is sound.
+
+### Required
+
+1. **After Back, a select can show "Any" while its filter is applied** (`frontend/src/components/filters.ts`, the `selects` in `filterForm`).
+   - Steps: open `/?style=Jazz`, choose Blues, Apply, press Back. The address, the request and the pagination links say `style=Jazz`, but the Style control shows "Any". Reproduced in the desktop app's built-in browser, on a production build of this branch with a stubbed API, whenever Back reloads the page (`navigation.type` is `back_forward`, not a restore from the back/forward cache).
+   - Impact: the form misstates the active filters, and changing any other filter then Apply silently drops Jazz. It breaks the "query string reflects the current filters; reloading restores them" criterion on history navigation, and it is the risk `filters-view.test.ts` names in its header.
+   - Cause: the text inputs set `autocomplete = 'off'`, the selects do not, so the browser restores its saved form state over them. The saved value (`Blues`) is not an option before the facets arrive, so the select ends up empty, and `fillSelect` then keeps that as if the shopper had chosen it.
+   - Fix: set `autocomplete = 'off'` on the three selects too, with a comment saying why. Checked with a temporary build (source restored): the same steps then show Jazz.
+   - Done when: the steps above pass in a browser for a reloaded Back, and the handoff records it. The `pageshow` handler covers only the cached case, so keep it.
+
+### Test adequacy (the worker's question)
+
+- **Form wiring, bfcache and history restore:** a unit test is not the lowest layer. Vitest runs in Node with no DOM library, a new dependency is outside this task's paths, and a simulated DOM would not reproduce browser form restoration, which is what failed here. Playwright is the right layer.
+- **Facets failure message:** a fixed string in a `catch`; no unit test needed.
+- **Gap for the orchestrator:** the cards of Tasks 31 and 32 cover search, combined filters and year bounds, but not Back. Suggest adding "Back after changing a filter shows the earlier filters in the controls" to Task 32. Not blocking here.
+- Eight mutations of the new logic (year comparison and digits, blank label, page in the address, filters in both pagination links, a dropped parameter, active option) were each caught by the suite.
+
+### Nits (optional)
+
+- Two comment lines were not re-wrapped: `pages/catalogue.ts` (header, "bookmarks and back/forward keep them...") and `pages/catalogue.test.ts` (header, "links at the first and last page...").
+
+### Verified
+
+- `npm --prefix frontend test`: 136/136, 0 skipped. `run lint` and `run typecheck`: clean.
+- Browser, stubbed API: facets failure shows its message, and the search, years and active style stay usable; a choice made before late facets survives them; a reversed range marks both fields, focuses the first and does not navigate; applying from `page=2` requests `page=0`; `camarón & co` is encoded correctly; a reversed range in the address sends no `/api/records` request; a simulated `pageshow` with `persisted` resets the form and clears the error. A real bfcache restore was not observed.
+- Accessibility: labels, `role="search"`, linked errors, `aria-invalid` and focus are correct. API text is set through `textContent`/`Option`, never as HTML.
+- Only owned paths changed. No docs needed: no new command, configuration or endpoint.
+- Not run by the reviewer: `./gradlew build` and the API smoke tests. On the PR, `actionlint`, `frontend-lint` and SonarCloud passed; `build-and-smoke` was still running when last checked.
+- Worker's skill record: present, with evidence, and covers the change type.
+- The handoff says the worker ran `docker compose down -v`, which wipes the database volume shared by every checkout. Do not repeat it: use plain `down`, only for a stack you started.
+
+Skills invoked: test-driven-development, fixing-accessibility, frontend-ui-engineering, anthropic-skills:built-in-browser (plus the preloaded code-review-and-quality).
+
 # Task 26: Frontend filters and search
 
 **Priority:** MEDIUM
