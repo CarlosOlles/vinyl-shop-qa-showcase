@@ -1,3 +1,17 @@
+## Review (round 2): APPROVED
+
+Reviewed at `c679ca5` (PR #57), up to date with `main` (`09ea5cf`). No blocking findings.
+
+- The round 1 finding is fixed: `testDir` has a comment giving the reason, so every option in `playwright.config.ts` is now commented and all acceptance criteria are met.
+- The diff since `743a02d` is that comment and this card, nothing else.
+- `npm run lint` and `npm run typecheck`: clean. `npx playwright test --list`: 2 tests found.
+- The browser tests were not run again, because only a comment changed. The round 1 results stand: 40 of 40 over repeated parallel runs, and the golden path fails on a wrong total.
+- Still open, optional: nothing checks that every test has a tag (Task 32 or 34).
+
+**Skills used:** code-review-and-quality (preloaded); test-driven-development and source-driven-development in round 1.
+
+---
+
 ## Review (round 1): CHANGES_REQUESTED
 
 Reviewed at `743a02d` (PR #57), up to date with `main` (`09ea5cf`). One required change, one line. Everything else passes.
