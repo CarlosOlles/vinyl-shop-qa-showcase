@@ -10,7 +10,7 @@
 - [x] Backend and frontend tests pass.
 - [x] In the browser: search, filter, detail, cart (add, change quantity, remove, total, reload, moving between pages) all work.
 - [x] OpenAPI baseline committed and the breaking-change check passes.
-- [ ] Owner sign-off recorded in this card (name, date and any follow-up tasks).
+- [x] Owner sign-off recorded in this card (name, date and any follow-up tasks).
 
 **Verification:**
 - [x] Evidence for every check above is in the card and was produced in this run, not copied from earlier handoffs.
@@ -135,7 +135,7 @@ Task 45 fixed it and is merged as `572dd28` (PR #55).
 
 ## Handoff (worker, round 2, 2026-12-22)
 
-**Status:** the defect no longer occurs and every check on the card passes. Waiting for the owner's sign-off (`NEEDS-OWNER` below). Not signed off by the worker.
+**Status:** the defect no longer occurs and every check on the card passes. Signed off by the owner on 2026-12-22 (see the end of the card).
 
 Everything below was run again on this branch at `6ac9d0b`, which is `main` at `572dd28` plus this card, on the same machine and tool versions as round 1.
 
@@ -178,7 +178,7 @@ The console was empty at each of the three points where it was read (cart, catal
 
 **Not checked, as in round 1:** narrow widths, a screen reader, other browsers, and a page restored from the back/forward cache. No automated test covers Back in a browser yet: Task 32 lists that case.
 
-### Owner question (NEEDS-OWNER)
+### Owner question (round 2, answered below)
 
 Do you sign off C4 (v1 feature complete)? Please give your name and the date for the card, and any follow-up tasks you want.
 
@@ -188,6 +188,17 @@ Do you sign off C4 (v1 feature complete)? Please give your name and the date for
 
 No skill was invoked again. The workflows invoked in round 1, in the same session, were followed: git-workflow-and-versioning (merge of `main`, no force-push), anthropic-skills:built-in-browser and browser-testing-with-devtools (sections 2 and 3), debugging-and-error-recovery (the same steps repeated after the fix).
 
-**Files changed by this task:** this card only. It stays in `In Progress` until the owner answers. **Documentation:** none needed.
+**Files changed by this task:** this card only. **Documentation:** none needed.
 
 **Local state:** the stack was stopped with `docker compose down`; the database volume is kept.
+
+## Owner sign-off (2026-12-22)
+
+Question: the round 2 question above (sign-off, name, date and follow-up tasks).
+
+Answer, from the owner Carlos Ollés in chat on 2026-12-22: "I sign off C4. add those cases to T30 and continue the implementation".
+
+1. **Sign-off:** C4 signed off by the owner, Carlos Ollés, on 2026-12-22.
+2. **Follow-up tasks:** no new task. "Those cases" are three API cases for the existing Task 30: a walk through search, filters and pagination together; the rest of the cart lifecycle; and two independent carts. The orchestrator adds them to card 30 in Task 30's own branch, so this branch does not change that card.
+
+The card moves to `To Review`. The round 2 evidence was not run again.
