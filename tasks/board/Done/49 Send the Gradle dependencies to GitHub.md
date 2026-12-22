@@ -59,3 +59,34 @@
 - Skipped `test-driven-development`: no code with behaviour; the comparison above is the check.
 
 **PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/68
+
+
+---
+
+## Review (round 1): APPROVED
+
+Reviewed ref: `502fb20`. No blocking findings.
+
+**Write permission and trigger**
+- `permissions: {}` at the top, `contents: write` on `submit-gradle` only. The only trigger is `push` to `main`, so no pull request event starts it. The repository's default token permission is `read`.
+- The three pinned commits are the ones the tags `actions/checkout` v7.0.1, `actions/setup-java` v6.3.0 and `gradle/actions` v6.5.0 point to (checked with the GitHub API).
+
+**What is submitted** (reproduced locally, nothing sent to GitHub: the init scripts of the pinned `gradle/actions` commit, plugin 1.5.1, the action's task, and the workflow's three filter values)
+- 391 entries against 396 in `resolvedDependencies`. Only in the graph: `org.gradle:gradle-core:9.9.4`. Only in the list: the 6 Gradle plugin markers. Same as the handoff.
+- 106 `runtime` entries, exactly `productionRuntimeClasspath`. Bouncy Castle appears only as 1.87.
+- The plugin matches its filters against the whole name, so `:app` does not match `:api-tests`. The action does not overwrite the two scope variables.
+- I did not reproduce the numbers without the filter (584 entries, 194 extra).
+
+**Acceptance criteria:** all four met. The post-merge verification stays unticked; the orchestrator does it.
+
+**Documentation:** the test strategy table and the `CLAUDE.md` line match the workflow. Only owned paths changed; no secrets in the diff.
+
+**Checks run:** `actionlint` 1.7.12 on all workflows, no findings; both Gradle dependency tasks, successful. No tests run locally, as no code they cover changed; the pipeline runs them on the pull request.
+
+**Worker's skill record:** present, with evidence for each skill. Skipping `test-driven-development` is justified: there is no code with behaviour.
+
+**Optional, not required**
+- **Optional:** the action receives the write token as an input, and Gradle runs as its child process, so a malicious Gradle plugin merged to `main` could read it. The action's `generate-and-upload` and `download-and-submit` modes would split this into a read-only job and a small write job. One job is the setup the action documents, so this is a possible later hardening.
+- **Optional:** `validate-wrappers` is off by default in this action, unlike in `setup-gradle`. `pr.yml` already validates the wrapper before a merge; `validate-wrappers: true` would repeat it next to the write token.
+
+**Skills used:** `ci-cd-and-automation`, `security-and-hardening`, `source-driven-development`, `code-review-and-quality`.
