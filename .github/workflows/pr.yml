@@ -283,8 +283,9 @@ jobs:
 
   # Compile and test the backend, then run the API and UI smoke tests against one
   # Compose stack built from that same jar. One job on purpose: the image needs the
-  # jar this job built, both smoke suites need the same stack, and handing it to another job would cost an artifact
-  # round trip and a second Gradle setup for no extra signal.
+  # jar this job built, both smoke suites need the same stack, and handing the jar to
+  # another job would cost an artifact round trip and a second Gradle setup for no
+  # extra signal.
   build-and-smoke:
     name: build-and-smoke
     needs: [frontend, e2e-lint]
@@ -426,7 +427,8 @@ jobs:
 
   # One table with the results of every layer, on the summary page of the run. It fails
   # on a skipped test (CONSTRAINTS.md, F1), which no test tool does by itself, and on a
-  # layer without results. It also runs after a failed job, to show how far it got.
+  # suite without results, even when the others of its layer have some. It also runs
+  # after a failed job, to show how far it got.
   test-summary:
     name: test-summary
     needs: [frontend, contract, build-and-smoke]

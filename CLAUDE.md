@@ -73,7 +73,7 @@ CI (`.github/workflows/pr.yml`, runs on every pull request to `main` and again o
 - `frontend`: lint, then the unit tests with `-- --coverage`. `e2e-lint`: lint and type check of `e2e/`.
 - `contract`: `./gradlew contractTest :app:openApiCheck`, then fails if that changed `frontend/pacts/`. After changing the frontend's API client, run `./gradlew contractTest` and commit the pact.
 - `build-and-smoke`: `./gradlew build` without the contract and frontend tests, the Compose stack built from that jar (`JAR_SOURCE=prebuilt`), `apiSmokeTest` plus `OpenApiValidationTest`, and Playwright `@smoke`.
-- `test-summary`: the table of results per layer on the run's summary page; fails on a skipped test or a layer without results. `node .github/scripts/test-summary.mjs` prints it locally from the reports on disk.
+- `test-summary`: the table of results per layer on the run's summary page; fails on a skipped test, or when any suite of a layer has no results. `node .github/scripts/test-summary.mjs` prints it locally from the reports on disk, old ones included: delete the `test-results` folders first if in doubt.
 - `pr-gate`: fails unless every other job succeeded. It is the only check branch protection requires, so jobs can be added or renamed without touching the repository settings, but each new job must be in its `needs`.
 
 When a job fails, its reports are uploaded as artifacts: `frontend-coverage`, `contract-reports`, or `test-reports` (Gradle and Playwright reports, traces, Compose logs).

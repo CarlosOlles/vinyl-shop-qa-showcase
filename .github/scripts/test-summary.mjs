@@ -5,8 +5,10 @@
  *
  * Reads the reports the test commands left in the repository, so it also works locally
  * after a build. Exits with 1 when a test failed, when a test was skipped (rule F1 in
- * CONSTRAINTS.md: none of the test tools fails on that by itself) or when a layer has no
- * results, because a layer that silently ran nothing looks as green as one that passed.
+ * CONSTRAINTS.md: none of the test tools fails on that by itself) or when one of the
+ * suites below left no results. A suite that silently ran nothing looks as green as one
+ * that passed, and the other suites of its layer would hide it: after a renamed @Tag,
+ * for example, Gradle runs 0 tests, writes no report and still succeeds.
  *
  * The functions are exported so the nightly pipeline (Task 35), Slack (Task 37) and the
  * pyramid page (Task 43) read the reports in the same way. No dependencies on purpose:
@@ -25,7 +27,7 @@ const SPRING_TEST = /^@(SpringBootTest|WebMvcTest|DataJpaTest)\b/m;
 /**
  * The layers of docs/test-strategy.md, cheapest first, and where their reports are.
  * Gradle runs the unit and integration tests in one task, hence `spring`: which of the
- * two kinds in the reports belongs to the layer.
+ * two kinds in the reports belongs to the layer. Every report is mandatory.
  */
 const LAYERS = [
   { name: 'Unit (frontend)', reports: ['app/build/test-results/frontendTest'] },
@@ -44,7 +46,8 @@ const LAYERS = [
     ],
   },
   {
-    // The pull request runs a part of apiRegressionTest, the nightly all of it.
+    // The pull request runs both tasks, the second one only in part. A pipeline that
+    // runs apiRegressionTest alone (it includes the smoke tests) needs its own list.
     name: 'API E2E',
     reports: ['api-tests/build/test-results/apiSmokeTest', 'api-tests/build/test-results/apiRegressionTest'],
   },
@@ -115,31 +118,35 @@ function startsSpring(root, className) {
   return SPRING_TEST.test(readFileSync(source, 'utf8'));
 }
 
-/** Every layer with its tests; a layer without reports has none. */
+/** Every layer with its tests, and those of its reports that are missing or have none. */
 export function readLayers(root) {
   return LAYERS.map(({ name, reports, spring }) => {
-    const tests = reports.flatMap((report) => readReports(join(root, report)));
+    const suites = reports.map((path) => ({
+      path,
+      tests: readReports(join(root, path)).filter(
+        (test) => spring === undefined || startsSpring(root, test.suite) === spring,
+      ),
+    }));
     return {
       name,
-      tests:
-        spring === undefined
-          ? tests
-          : tests.filter((test) => startsSpring(root, test.suite) === spring),
+      tests: suites.flatMap((suite) => suite.tests),
+      emptyReports: suites.filter((suite) => suite.tests.length === 0).map((suite) => suite.path),
     };
   });
 }
 
 const describeTest = (layer, test) => `${layer.name}: ${test.status}: ${test.suite}: ${test.name}`;
+const describeEmptyReports = (layer) =>
+  layer.emptyReports.map((path) => `${layer.name}: no test results in ${path}`);
 
 /** What must fail the pipeline. A flaky test passed on retry: it is listed, not rejected. */
 export function findProblems(layers) {
-  return layers.flatMap((layer) =>
-    layer.tests.length === 0
-      ? [`${layer.name}: no test results`]
-      : layer.tests
-          .filter((test) => test.status === 'failed' || test.status === 'skipped')
-          .map((test) => describeTest(layer, test)),
-  );
+  return layers.flatMap((layer) => [
+    ...describeEmptyReports(layer),
+    ...layer.tests
+      .filter((test) => test.status === 'failed' || test.status === 'skipped')
+      .map((test) => describeTest(layer, test)),
+  ]);
 }
 
 export function toMarkdown(layers) {
@@ -148,13 +155,15 @@ export function toMarkdown(layers) {
     const run = tests.length - count('skipped');
     return `| ${name} | ${run} | ${count('passed')} | ${count('failed')} | ${count('flaky')} | ${count('skipped')} |`;
   });
-  const attention = layers.flatMap((layer) =>
-    layer.tests
-      .filter((test) => test.status !== 'passed')
-      // Test names are free text: keep each on its line and out of the page's markup.
-      .map((test) => describeTest(layer, test).replace(/\s+/g, ' ').replaceAll('`', "'").replaceAll('<', '&lt;'))
-      .map((line) => `- ${line}`),
-  );
+  const attention = layers
+    .flatMap((layer) => [
+      ...describeEmptyReports(layer),
+      ...layer.tests
+        .filter((test) => test.status !== 'passed')
+        .map((test) => describeTest(layer, test)),
+    ])
+    // Test names are free text: keep each on its line and out of the page's markup.
+    .map((line) => `- ${line.replace(/\s+/g, ' ').replaceAll('`', "'").replaceAll('<', '&lt;')}`);
   return [
     '## Tests per layer',
     '',

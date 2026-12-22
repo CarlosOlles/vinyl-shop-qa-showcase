@@ -160,3 +160,25 @@ The last three are constraints ("Security floors" in `gradle/libs.versions.toml`
 - `CONSTRAINTS.md` still describes some of these checks as planned for Task 34. It is the owner's file, so it was not edited.
 
 **PR.** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/66
+
+## Handoff, round 2 (ready for review)
+
+This replaces what round 1 says about `test-summary` and the number of script tests.
+
+**1 (blocking), fixed.** Every report of a layer is now mandatory: the summary fails when one is missing or has no tests, and names its path, in the log and on the summary page. The header of the script, the comment in `pr.yml`, `docs/test-strategy.md` and `CLAUDE.md` say so.
+
+- Written first and seen failing: a report missing, and one without tests, while the others of the layer have results; the report shared by unit and integration tests when one of the two kinds is absent; and the exit code of the real command.
+- The reviewer's case, run locally with `@Tag("contracts")`: Gradle still ends with BUILD SUCCESSFUL and the table shows 15 contract tests, but the summary exits with 1 and `Contract: no test results in app/build/test-results/contractTest`. With the tag restored: 29 tests, no problem reported.
+
+**2 (optional), done.** Tests for a score of exactly 7.0, for `CRITICAL` without a score, and for the exit code of both scripts.
+
+**3 and 4 (nits), done.** `CLAUDE.md` says that old reports are counted locally; the long comment line is wrapped.
+
+**Tests.** `node --test .github/scripts/*.test.mjs`: 29 of 29. `./gradlew contractTest :app:openApiCheck`: green. `actionlint`: clean. The other layers were not run again locally, because only the scripts, comments and docs changed; the pull request runs them all.
+
+**For Task 35.** The list for API E2E names `apiSmokeTest` and `apiRegressionTest`, because the pull request runs both. A nightly that runs only `apiRegressionTest` needs its own list for that layer, or the summary will fail on the missing report.
+
+**Skills used**
+
+- `test-driven-development`: 7 tests seen failing before the change to `test-summary.mjs`. The added cases for the vulnerability gate passed at once, as expected: they protect code that was already correct.
+- `ci-cd-and-automation`: the gate now fails when a suite stops running.

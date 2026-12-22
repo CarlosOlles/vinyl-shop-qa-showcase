@@ -2,7 +2,7 @@
  * Unit tests for the per-layer test summary of the pipelines.
  *
  * - Pyramid layer: unit, of the pipeline's own code (`node --test .github/scripts/*.test.mjs`).
- * - Risk covered: a summary that miscounts. A skipped test it does not see, or a layer
+ * - Risk covered: a summary that miscounts. A skipped test it does not see, or a suite
  *   that ran nothing, would let the pipeline pass without the tests everybody relies on
  *   (CONSTRAINTS.md, F1).
  * - Why this layer: reading reports is pure logic. A pipeline run could only show it by
@@ -11,9 +11,11 @@
  *   of what Gradle, Vitest and Playwright write.
  */
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import { findProblems, parseJunit, parsePlaywright, readLayers, toMarkdown } from './test-summary.mjs';
 
@@ -129,13 +131,44 @@ describe('readLayers', () => {
     assert.equal(layer('UI E2E').tests.length, 1);
   });
 
-  it('keeps a layer without reports, with no tests', () => {
-    assert.deepEqual(layer('API E2E').tests, []);
+  it('names every report of a layer that is missing', () => {
+    assert.deepEqual(layer('API E2E'), {
+      name: 'API E2E',
+      tests: [],
+      emptyReports: [
+        'api-tests/build/test-results/apiSmokeTest',
+        'api-tests/build/test-results/apiRegressionTest',
+      ],
+    });
+  });
+
+  // A renamed @Tag makes Gradle run 0 tests, write no report and still succeed.
+  it('names a missing report even when the others of the layer have results', () => {
+    write('app/build/test-results/pactConsumerTest/vitest-junit.xml', report('src/a.pact.test.ts'));
+    write('app/build/test-results/openApiExport/TEST-1.xml', report('shop.Export'));
+
+    assert.deepEqual(layer('Contract').emptyReports, ['app/build/test-results/contractTest']);
+  });
+
+  it('names a report without tests even when the others of the layer have results', () => {
+    write('app/build/test-results/pactConsumerTest/vitest-junit.xml', '<testsuites tests="0"></testsuites>');
+    write('app/build/test-results/contractTest/TEST-1.xml', report('shop.Pact'));
+    write('app/build/test-results/openApiExport/TEST-1.xml', report('shop.Export'));
+
+    assert.deepEqual(layer('Contract').emptyReports, ['app/build/test-results/pactConsumerTest']);
+  });
+
+  // The report is there, but every test in it belongs to the other layer.
+  it('names the shared Gradle report for the layer that has no tests in it', () => {
+    write('app/src/test/java/shop/CartTest.java', 'class CartTest {}');
+    write('app/build/test-results/test/TEST-1.xml', report('shop.CartTest'));
+
+    assert.deepEqual(layer('Integration').emptyReports, ['app/build/test-results/test']);
   });
 });
 
 describe('findProblems', () => {
-  const layers = (...tests) => [{ name: 'Contract', tests }];
+  const layers = (...tests) => [{ name: 'Contract', tests, emptyReports: [] }];
   const test = (status) => ({ suite: 'A', name: 'a', status });
 
   it('accepts passed tests', () => {
@@ -150,8 +183,12 @@ describe('findProblems', () => {
     assert.deepEqual(findProblems(layers(test('failed'))), ['Contract: failed: A: a']);
   });
 
-  it('rejects a layer that ran no tests', () => {
-    assert.deepEqual(findProblems(layers()), ['Contract: no test results']);
+  it('rejects a report without tests, although the layer has others', () => {
+    const [contract] = layers(test('passed'));
+
+    assert.deepEqual(findProblems([{ ...contract, emptyReports: ['contractTest'] }]), [
+      'Contract: no test results in contractTest',
+    ]);
   });
 
   // It passed on retry: reported and fixed under its own issue (CONSTRAINTS.md, "Flaky tests").
@@ -167,7 +204,7 @@ describe('toMarkdown', () => {
       name: `t${i}`,
       status,
     }));
-    const markdown = toMarkdown([{ name: 'UI E2E', tests }]);
+    const markdown = toMarkdown([{ name: 'UI E2E', tests, emptyReports: [] }]);
 
     assert.match(markdown, /\| Layer \| Run \| Passed \| Failed \| Flaky \| Skipped \|/);
     // Skipped tests did not run.
@@ -176,9 +213,64 @@ describe('toMarkdown', () => {
 
   it('lists the tests that need attention, on one line each', () => {
     const markdown = toMarkdown([
-      { name: 'UI E2E', tests: [{ suite: 'a.ts', name: 'has `ticks`\nand <b>', status: 'flaky' }] },
+      {
+        name: 'UI E2E',
+        tests: [{ suite: 'a.ts', name: 'has `ticks`\nand <b>', status: 'flaky' }],
+        emptyReports: ['results.json'],
+      },
     ]);
 
     assert.match(markdown, /^- UI E2E: flaky: a\.ts: has 'ticks' and &lt;b>$/m);
+    assert.match(markdown, /^- UI E2E: no test results in results\.json$/m);
+  });
+});
+
+// The exit code is what fails the pipeline, so it is checked on the real command.
+describe('the command', () => {
+  const script = fileURLToPath(new URL('./test-summary.mjs', import.meta.url));
+  let root;
+  const write = (path, content) => {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), content);
+  };
+  const run = () => spawnSync(process.execPath, [script], {
+    cwd: root,
+    encoding: 'utf8',
+    env: { ...process.env, GITHUB_STEP_SUMMARY: '' },
+  });
+
+  beforeEach(() => {
+    root = mkdtempSync(join(tmpdir(), 'test-summary-'));
+    const testcase = (name) => `<testcase name="t" classname="${name}"/>`;
+    write('app/src/test/java/PlainTest.java', 'class PlainTest {}');
+    write('app/src/test/java/SpringTest.java', '@SpringBootTest\nclass SpringTest {}');
+    write('app/build/test-results/test/a.xml', testcase('PlainTest') + testcase('SpringTest'));
+    for (const suite of ['frontendTest', 'openApiDiff', 'pactConsumerTest', 'contractTest', 'openApiExport']) {
+      write(`app/build/test-results/${suite}/a.xml`, testcase('PlainTest'));
+    }
+    for (const suite of ['apiSmokeTest', 'apiRegressionTest']) {
+      write(`api-tests/build/test-results/${suite}/a.xml`, testcase('Api'));
+    }
+    write(
+      'e2e/test-results/results.json',
+      JSON.stringify({ suites: [{ specs: [{ title: 'buys', file: 'a.ts', tests: [{ status: 'expected' }] }] }] }),
+    );
+  });
+  afterEach(() => rmSync(root, { recursive: true }));
+
+  it('succeeds when every suite ran and passed', () => {
+    const { status, stderr } = run();
+
+    assert.equal(stderr, '');
+    assert.equal(status, 0);
+  });
+
+  it('fails when a single suite left no report', () => {
+    rmSync(join(root, 'app/build/test-results/contractTest'), { recursive: true });
+
+    const { status, stderr } = run();
+
+    assert.equal(status, 1);
+    assert.match(stderr, /Contract: no test results in app\/build\/test-results\/contractTest/);
   });
 });
