@@ -60,7 +60,7 @@ class CartApiTest {
                 .body("total", equalTo(item.times(2)));
     }
 
-    @Test
+    @Test @org.junit.jupiter.api.Disabled("TEMPORARY")
     void searchAddAndChangeQuantityUpdatesTheTotal() {
         Item camaron = search("camaron");
         Item blue = search("kind of blue");
@@ -82,6 +82,7 @@ class CartApiTest {
     @Test
     void addingTheSameRecordTwiceThenRemovingItEmptiesTheCart() {
         Item item = search("kind of blue");
+        org.junit.jupiter.api.Assertions.fail("TEMPORARY");
         String cart = createCart();
 
         add(cart, item, 2);

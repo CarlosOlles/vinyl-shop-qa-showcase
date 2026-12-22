@@ -164,7 +164,7 @@ pitest {
     // In these packages the tests that need Spring and Docker are named *IntegrationTest.
     excludedTestClasses = listOf("*IntegrationTest")
     // Percentage of mutants killed; below it the task fails.
-    mutationThreshold = 80
+    mutationThreshold = 99
     threads = 4
     // HTML for people (build/reports/pitest/index.html), XML for tools. No folder per
     // run, so the path is always the same.
