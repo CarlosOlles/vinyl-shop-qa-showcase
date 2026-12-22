@@ -1,3 +1,34 @@
+## Review report (round 2): APPROVED
+
+Reviewed: `e63eda8`, which includes `main` up to Task 48 (#67). No open findings.
+
+**Round 1 findings**
+
+- **1 (blocking): fixed.** I repeated the case with `@Tag("contracts")`. Gradle still succeeds with 0 provider tests, but the summary now exits with 1 and says `Contract: no test results in app/build/test-results/contractTest`. With the tag restored, the layer shows 29 tests again.
+- **2 (optional): done.** All four script changes that survived in round 1 now fail a test. So do two new ones that switch off the check of round 1's finding.
+- **3 and 4 (nits): done.**
+
+**Changes since round 1.** Only the two scripts' tests, `test-summary.mjs`, comments, docs and the card. No test or threshold was weakened, and the docs match the new behaviour.
+
+**CI on the reviewed commit** ([run](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51198023652)): every job green, 0 high or critical vulnerabilities, nothing failed, flaky or skipped.
+
+| Layer | Tests | Against round 1 |
+|---|---:|---|
+| Unit (frontend) | 177 | 5 more, the 5 tests added by #67 |
+| Unit (backend) | 116 | same |
+| Integration | 227 | same |
+| Contract | 29 | same |
+| API E2E | 20 | same |
+| UI E2E | 1 | same: only `@smoke` runs here |
+
+**Run by the reviewer this round:** the script tests (29 of 29) and `./gradlew contractTest :app:openApiCheck` (green). The other layers were run locally in round 1 and by CI on this commit.
+
+**For Task 35.** As the handoff says, a nightly that runs only `apiRegressionTest` needs its own report list for API E2E.
+
+**Skills.** Reviewer: `test-driven-development`, `ci-cd-and-automation`, `code-review-and-quality`. The worker's record is present, with evidence.
+
+---
+
 ## Review report (round 1): CHANGES_REQUESTED
 
 Reviewed: `cd45911` merged with `main` at `2931611`. One blocking finding; everything else holds.
