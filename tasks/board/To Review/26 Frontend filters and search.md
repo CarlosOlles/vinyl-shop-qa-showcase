@@ -67,3 +67,5 @@
 **Documentation:** none needed. No new command, configuration or endpoint, and `docs/**` is outside this task's paths.
 
 **Remaining issues:** none known. The local stack was removed with `docker compose down -v`. The Compose project name is shared by every checkout, so any earlier local shop database (carts added by hand) is gone too; the next start recreates the seed data.
+
+**PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/51 (branch `feat/26-filters-and-search`)
