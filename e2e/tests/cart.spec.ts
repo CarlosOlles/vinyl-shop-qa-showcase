@@ -1,0 +1,159 @@
+/**
+ * The cart across pages, reloads and Back.
+ *
+ * - Layer: UI E2E, `@regression` (nightly).
+ * - Risk covered: the shopper sees a cart that is not the real one: lost on a reload,
+ *   out of date after Back, a record on two lines, or a change lost without a word.
+ * - Why this layer: it needs a real localStorage, page loads, browser cache and DOM.
+ *   The cart's rules are tested lower down (cart-store.test.ts and the app's tests).
+ * - Real: everything (packaged frontend, API, PostgreSQL). Mocked: nothing, except in
+ *   the last test, where one request is made to fail.
+ * - Data: the catalogue seed (V3__seed_catalogue.sql), which no test modifies; each
+ *   test has its own cart. Totals are written out, not computed, so a test cannot
+ *   repeat the shop's mistake.
+ */
+import { expect, test } from '../fixtures/index.ts';
+
+// Issue #12, scenario "Adding a record already in the cart increments its quantity".
+// Edge case: the cart comes from an earlier visit, so the page must add to it and not
+// start a new one.
+test(
+  'adding a record that is already in the cart increases its quantity',
+  { tag: '@regression' },
+  async ({ seedCart, cataloguePage, cartPage }) => {
+    await seedCart([{ title: 'Kind of Blue', quantity: 1 }]);
+    await cataloguePage.goto();
+
+    const kindOfBlue = cataloguePage.record('Kind of Blue');
+    await kindOfBlue.addToCart.click();
+    await expect(kindOfBlue.status).toHaveText('Added. Copies in your cart: 2.');
+
+    await cataloguePage.header.cartLink.click();
+    // One title: a second line for the same record would add another.
+    await expect(cartPage.recordTitles).toHaveText(['Kind of Blue']);
+    await expect(cartPage.line('Kind of Blue').quantity).toHaveValue('2');
+    // 2 x 24.90
+    await expect(cartPage.total).toHaveText('€49.80');
+  },
+);
+
+// Issue #12, scenario "Cart survives a reload and navigation". Edge case: the cart is
+// created by the page itself, not by `seedCart`, so its id is remembered only if the
+// shop stored it.
+test(
+  'the cart survives a reload and moving between pages',
+  { tag: '@regression' },
+  async ({ page, cataloguePage, recordPage, cartPage }) => {
+    await cataloguePage.goto();
+    const blueTrain = cataloguePage.record('Blue Train');
+    await blueTrain.addToCart.click();
+    await expect(blueTrain.status).toHaveText('Added. Copies in your cart: 1.');
+
+    await page.reload();
+    await expect(cataloguePage.header.cartLink).toHaveText('Cart (1)');
+
+    await blueTrain.link.click();
+    await expect(recordPage.title).toHaveText('Blue Train');
+    await expect(recordPage.header.cartLink).toHaveText('Cart (1)');
+
+    await recordPage.header.cartLink.click();
+    await expect(cartPage.recordTitles).toHaveText(['Blue Train']);
+    await page.reload();
+    await expect(cartPage.recordTitles).toHaveText(['Blue Train']);
+    await expect(cartPage.line('Blue Train').quantity).toHaveValue('1');
+    await expect(cartPage.total).toHaveText('€29.90');
+    await expect(cartPage.header.cartLink).toHaveText('Cart (1)');
+  },
+);
+
+// Issue #12, scenario "Cart survives a reload and navigation", for the reload that Back
+// does. Edge case (bug found at checkpoint C4, Task 45): the browser may answer the
+// reloaded page from its cache, with the cart from before the last change. The API
+// prevents it with `Cache-Control: no-store`, tested in CartControllerTest.
+// No `page.route` in these two tests: it switches the browser's cache off
+// (https://playwright.dev/docs/api/class-page#page-route), and the bug with it.
+test(
+  'going back to the cart after a change shows the current cart',
+  { tag: '@regression' },
+  async ({ seedCart, cartPage, recordPage, goBackWithReload }) => {
+    await seedCart([
+      { title: 'Kind of Blue', quantity: 1 },
+      { title: 'Bitches Brew', quantity: 3 },
+    ]);
+    await cartPage.goto();
+    await expect(cartPage.total).toHaveText('€120.90');
+
+    await cartPage.line('Kind of Blue').link.click();
+    await expect(recordPage.title).toHaveText('Kind of Blue');
+    await recordPage.addToCart.click();
+    await expect(recordPage.status).toHaveText('Added. Copies in your cart: 2.');
+    await goBackWithReload();
+
+    await expect(cartPage.line('Kind of Blue').quantity).toHaveValue('2');
+    // 2 x 24.90 + 3 x 32.00
+    await expect(cartPage.total).toHaveText('€145.80');
+    await expect(cartPage.header.cartLink).toHaveText('Cart (5)');
+  },
+);
+
+// Same edge case on the catalogue, where only the header shows the cart.
+test(
+  'going back to the catalogue after a cart change shows the current count',
+  { tag: '@regression' },
+  async ({ seedCart, cataloguePage, recordPage, goBackWithReload }) => {
+    await seedCart([{ title: 'Kind of Blue', quantity: 1 }]);
+    await cataloguePage.goto();
+    await expect(cataloguePage.header.cartLink).toHaveText('Cart (1)');
+
+    await cataloguePage.record('Kind of Blue').link.click();
+    await expect(recordPage.title).toHaveText('Kind of Blue');
+    await recordPage.addToCart.click();
+    await expect(recordPage.status).toHaveText('Added. Copies in your cart: 2.');
+    await goBackWithReload();
+
+    await expect(cataloguePage.header.cartLink).toHaveText('Cart (2)');
+  },
+);
+
+// Issue #12, scenario "Change the quantity". Edge case (found in the review of Task 27):
+// two changes overlap, the first fails and the second succeeds. The success message of
+// the second replaced the error, so the shopper never learnt that the first was lost.
+// The connection failure is simulated: the running shop cannot be made to fail for one
+// request only.
+test(
+  'the error of a failed change stays when a later change succeeds',
+  { tag: '@regression' },
+  async ({ page, seedCart, cartPage }) => {
+    await seedCart([
+      { title: 'Blue Train', quantity: 1 },
+      { title: 'Kid A', quantity: 1 },
+    ]);
+    let failFirstChange = (): void => undefined;
+    const secondChangeMade = new Promise<void>((resolve) => {
+      failFirstChange = resolve;
+    });
+    // Only the first change, held until the second is made, so the two always overlap.
+    await page.route(
+      '**/api/carts/*/items/*',
+      async (route) => {
+        await secondChangeMade;
+        await route.abort();
+      },
+      { times: 1 },
+    );
+    await cartPage.goto();
+
+    await cartPage.line('Blue Train').setQuantity(5);
+    await cartPage.line('Kid A').setQuantity(2);
+    failFirstChange();
+
+    // The amounts of the second change first: its message would come with them.
+    await expect(cartPage.line('Kid A').total).toHaveText('€59.00');
+    await expect(cartPage.status).toHaveText(
+      'The cart could not be changed. Check your connection and try again.',
+    );
+    await expect(cartPage.line('Blue Train').quantity).toHaveValue('1');
+    // 29.90 + 2 x 29.50
+    await expect(cartPage.total).toHaveText('€88.90');
+  },
+);

@@ -1,0 +1,86 @@
+# Task 32: Playwright regression cases
+
+**Priority:** MEDIUM
+
+[tag:phase-1] [tag:e2e] [tag:M]
+
+**Description:** The `@regression` UI cases that genuinely need a browser. Variants of a rule that is already tested lower down are not repeated here: the UI keeps one representative case to prove the wiring, and the variants stay in the integration and unit tests (lowest layer first).
+
+**Acceptance criteria:**
+- [x] Cases:
+  - Search without accents finds the accented record (`camaron` → `Camarón`). This is the only search case: case, extra spaces, special characters, empty search and no results are covered by Task 20.
+  - Combined filters that return nothing show the empty state.
+  - Year range bounds: the form sends both bounds and the records on each bound are shown (inclusive).
+  - Adding a record that is already in the cart shows one line with the quantity increased.
+  - The cart persists after a reload and when moving between pages.
+  - Back keeps the filters: filter the catalogue, leave the page and go back **with a page reload** (not a back/forward cache restore); the selects still show the applied values and the next Apply keeps them. It is the only automated guard for the bug found in the review of Task 26, because Vitest has no DOM there.
+  - Back after a cart change shows the current cart: open the cart, follow a line to its record, add it again and go back **with a page reload** (not a back/forward cache restore); the quantity, the total and the header count are the new ones. Same check for the header count on the catalogue. It is the browser side of Task 45; the header that fixes it (`Cache-Control: no-store`) is tested in `CartControllerTest`.
+  - "Try again": when the API request fails, the catalogue shows its error state, and the button loads the records once the API answers (found in the reviews of Tasks 25 and 31).
+- [x] Each test has a comment naming the edge case and the acceptance criterion (issue from Task 39) it comes from, and, for the search case, where the other variants are tested.
+- [x] Tests are independent and run in parallel.
+
+**Verification:**
+- [x] With the Compose stack up: `npx playwright test --grep @regression` passes three times in a row with no flaky results.
+
+**Dependencies:** 31
+
+**Parent:** None
+
+**Children:** None
+
+**Files likely touched:**
+- `e2e/tests/search.spec.ts`
+- `e2e/tests/filters.spec.ts`
+- `e2e/tests/cart.spec.ts`
+
+**Estimated scope:** Medium
+
+## Handoff (round 1, backlog-worker)
+
+**Summary:** ten new `@regression` tests in four files: the eight cases of this card (the Back-to-cart case is two tests, cart page and catalogue header) and one leftover from Task 27. With `seeded-cart.spec.ts`, the suite has 11 `@regression` tests and one `@smoke`.
+
+**Files changed:** new `e2e/tests/search.spec.ts`, `filters.spec.ts`, `cart.spec.ts`, `try-again.spec.ts`; `e2e/fixtures/index.ts` (`goBackWithReload`); `e2e/pages/catalogue-page.ts` (`label`, `style`, `format`, `tryAgain`); `e2e/pages/cart-page.ts` (`status`); `e2e/README.md`; this card.
+
+**Tests** (own Compose stack `vinyl-shop-32`, port 8132, removed afterwards):
+- `npx playwright test --grep @regression`: 11 of 11, three times in a row, no retries (none locally).
+- `npx playwright test --repeat-each=15 --workers=8`: 180 of 180.
+- `npm run typecheck` and `npm run lint`: clean.
+- `./gradlew build` was not run: nothing in the Gradle modules or the frontend changed. The PR pipeline runs it.
+
+**Proof that the tests fail** (throwaway copies outside the repository, built under their own image tags; nothing committed):
+
+| Removed or broken | Test that fails |
+|---|---|
+| `autocomplete="off"` on the selects (`filters.ts`) | Back keeps the filters: Label is "" instead of "Columbia". 10 of 10 runs |
+| `Cache-Control: no-store` (`CartNoStoreFilter`) | Both Back-to-cart tests: quantity 1 instead of 2, "Cart (1)" instead of "Cart (2)". 20 of 20 runs |
+| The reload in the "Try again" handler | Try again |
+| The check that keeps an earlier error (`cart.ts`) | Error of a failed change |
+| Storing the cart id | Cart survives a reload (and the golden path) |
+| Upper year bound exclusive | Year range |
+
+The search, empty state and "already in the cart" tests were not tried against a broken build.
+
+**Back really reloads:** `goBackWithReload` fails unless the navigation type is `back_forward`. Playwright starts Chromium with `--disable-back-forward-cache` (seen in its 1.66.1 source, not documented), so Back always reloads here.
+
+**Leftovers from Tasks 26 and 27:**
+- Overlapping cart errors: **added**. It was a real defect found in review, and no other layer can load that code.
+- Message when the facets fail: **not added**. It is a fixed string in a `catch`, and the reviewer of Task 26 found no test necessary. If it broke, the search and the years would still work.
+
+**Skills used:**
+- test-driven-development: the specs were written first and failed (missing page object members and fixture); then the broken builds above.
+- incremental-implementation: specs, then page objects and fixture, then the broken builds, then docs.
+- source-driven-development: `page.route` (`times`, "Enabling routing disables http cache"), `unroute` and `goBack` checked in Playwright's docs and its 1.66.1 types; navigation types on MDN.
+
+Considered and not invoked: debugging-and-error-recovery (no unexpected failure).
+
+**Decisions:**
+- The Back tests do not use `page.route`: it switches the browser's cache off and would hide the bug of Task 45.
+- "Back keeps the filters" changes all three selects before leaving. Without a change the browser restores the same value and the bug does not show.
+- The failures in "Try again" and in the overlap test are simulated with `route.abort()`: the running shop cannot fail on demand.
+
+**Documentation:** `e2e/README.md` (new fixture, when to mock). `CLAUDE.md` needs no change: no new command.
+
+**Remaining issues:**
+- Two scenarios that Task 39 assigned to this task are not on this card and have no browser test: "Catalogue page in the browser keeps the page on reload" (#8) and opening and reloading a record's address (#9). For the orchestrator to decide.
+- "Try again" is tested on the catalogue only, as the card asks. The record and cart pages have their own button code, still without a test.
+- Nothing checks that every test has a tag (optional note from the review of Task 31), left for Task 34.

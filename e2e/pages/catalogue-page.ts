@@ -22,6 +22,12 @@ export class CataloguePage {
   readonly recordTitles: Locator;
   /** The section with the results or the message shown instead of them. */
   readonly results: Locator;
+  /** Shown with the error when the records could not be loaded. */
+  readonly tryAgain: Locator;
+  /** The three selects. Until the facets arrive they offer only the active filter. */
+  readonly label: Locator;
+  readonly style: Locator;
+  readonly format: Locator;
   private readonly page: Page;
   private readonly form: Locator;
 
@@ -31,6 +37,10 @@ export class CataloguePage {
     this.form = page.getByRole('search', { name: 'Catalogue' });
     this.results = page.getByRole('region', { name: 'Catalogue' });
     this.recordTitles = this.results.getByRole('heading', { level: 2 });
+    this.tryAgain = this.results.getByRole('button', { name: 'Try again' });
+    this.label = this.form.getByRole('combobox', { name: 'Label' });
+    this.style = this.form.getByRole('combobox', { name: 'Style' });
+    this.format = this.form.getByRole('combobox', { name: 'Format' });
   }
 
   async goto(): Promise<void> {
@@ -49,10 +59,9 @@ export class CataloguePage {
     for (const [name, value] of Object.entries(years)) {
       if (value !== undefined) await this.form.getByRole('textbox', { name }).fill(value);
     }
-    const selects = { Label: label, Style: style, Format: format };
-    for (const [name, value] of Object.entries(selects)) {
-      if (value !== undefined) await this.form.getByRole('combobox', { name }).selectOption(value);
-    }
+    if (label !== undefined) await this.label.selectOption(label);
+    if (style !== undefined) await this.style.selectOption(style);
+    if (format !== undefined) await this.format.selectOption(format);
     await this.apply();
   }
 
