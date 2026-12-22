@@ -4,8 +4,10 @@
  * - Layer: UI E2E, `@regression` (nightly).
  * - Risk covered: after a short outage the shopper is stuck on an error, because the
  *   "Try again" button does nothing.
- * - Why this layer: the button is DOM wiring, which the unit tests (Vitest without a
- *   DOM) cannot load. What the error says is unit tested (catalogue.test.ts).
+ * - Why this layer: the button is unit tested with an emulated DOM and hand-written
+ *   answers (catalogue.dom.test.ts). Only here does a real browser request fail, the
+ *   button have to be visible and clickable, and the packaged shop recover with the real
+ *   API. What the error says is unit tested (catalogue.test.ts).
  * - Real: the packaged frontend, and the API and PostgreSQL behind the second attempt.
  *   Mocked: the first answer of `GET /api/records`, which is cut off, because the
  *   running shop cannot be made to fail on demand.

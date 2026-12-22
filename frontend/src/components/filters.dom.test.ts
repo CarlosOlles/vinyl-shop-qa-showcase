@@ -1,0 +1,194 @@
+/**
+ * Tests of the filter form's wiring: what it shows for an address, and the address it
+ * opens when the shopper applies it.
+ *
+ * - Pyramid layer: unit, with an emulated DOM (Vitest and jsdom, `npm test`).
+ * - Risk covered: a control says "Any" while its filter applies, so the next Apply
+ *   drops it; the options arriving late undo a choice; a year mistake is sent, or is
+ *   not explained; the search stops working because its options did not load.
+ * - Why this layer: these cases depend on when the options arrive, which a test
+ *   controls here. The mapping between filters and address is tested without a DOM
+ *   (query.test.ts); that the browser really opens the address, and what it puts back
+ *   into the form on Back, in e2e/tests/filters.spec.ts.
+ * - Real / mocked: the form and the API client are real. `fetch` is a fake
+ *   (test-support/fake-api.ts), jsdom stands in for the browser, and `location` is
+ *   replaced to record the address, because jsdom does not navigate.
+ */
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { FakeApi, held, offline, ok } from '../../test-support/fake-api';
+import {
+  announced,
+  click,
+  closePage,
+  control,
+  field,
+  mainText,
+  openPage,
+  showAgain,
+} from '../../test-support/page';
+import type { RecordFilters } from '../api/records';
+
+const GET_FACETS = 'GET /api/records/facets';
+const YEARS_HINT = 'Release years in the catalogue: 1955 to 2016.';
+const facets = {
+  labels: ['Blue Note', 'Columbia'],
+  styles: ['Jazz', 'Rock'],
+  formats: ['LP', 'EP', 'SINGLE'],
+  minYear: 1955,
+  maxYear: 2016,
+};
+
+let api: FakeApi;
+let openedAddresses: string[];
+/** Submits the form left to the browser, which would load the page again by itself. */
+let browserSubmits: number;
+
+beforeEach(() => {
+  api = new FakeApi();
+  api.on(GET_FACETS, ok(facets));
+  openedAddresses = [];
+  browserSubmits = 0;
+});
+
+afterEach(() => {
+  closePage(api);
+});
+
+/** Shows the form for `filters`, without waiting for the options. */
+async function openForm(filters: RecordFilters): Promise<void> {
+  await openPage('/', api, async () => {
+    const { filterForm } = await import('./filters');
+    const form = filterForm(filters);
+    document.querySelector('main')?.append(form);
+    // Runs after the form's own listener, so it sees what that one decided.
+    form.addEventListener('submit', (event) => {
+      if (!event.defaultPrevented) browserSubmits += 1;
+    });
+  });
+  vi.stubGlobal('location', {
+    assign: (address: string) => {
+      openedAddresses.push(address);
+    },
+  });
+}
+
+async function optionsArrive(): Promise<void> {
+  await vi.waitFor(() => {
+    expect(mainText()).toContain(YEARS_HINT);
+  });
+}
+
+function options(label: string): string[] {
+  return [...field(label).querySelectorAll('option')].map((option) => option.textContent);
+}
+
+it('shows the filters that apply, before and after the options arrive', async () => {
+  const answer = held(ok(facets));
+  api.on(GET_FACETS, answer.answer);
+  await openForm({ q: 'blue', yearFrom: 1959, label: 'Columbia', format: 'LP' });
+
+  const values = (): string[] =>
+    ['Search artist or title', 'Year from', 'Year to', 'Label', 'Style', 'Format'].map(
+      (label) => field(label).value,
+    );
+  expect(values()).toEqual(['blue', '1959', '', 'Columbia', '', 'LP']);
+  expect(options('Label')).toEqual(['Any', 'Columbia']);
+
+  answer.release();
+  await optionsArrive();
+  expect(values()).toEqual(['blue', '1959', '', 'Columbia', '', 'LP']);
+  expect(options('Label')).toEqual(['Any', 'Blue Note', 'Columbia']);
+  expect(options('Style')).toEqual(['Any', 'Jazz', 'Rock']);
+});
+
+// Edge case: on a slow connection the shopper sets a filter back to "Any" before the
+// options arrive. Filling the list must not bring the old filter back.
+it('keeps a choice made before the options arrive', async () => {
+  const answer = held(ok(facets));
+  api.on(GET_FACETS, answer.answer);
+  await openForm({ label: 'Columbia' });
+
+  field('Label').value = '';
+  answer.release();
+  await optionsArrive();
+
+  expect(field('Label').value).toBe('');
+});
+
+it('opens the address that holds what was typed and chosen', async () => {
+  await openForm({});
+  await optionsArrive();
+  field('Search artist or title').value = '  miles davis ';
+  field('Year to').value = '1960';
+  field('Style').value = 'Jazz';
+
+  click('Apply');
+
+  expect(openedAddresses).toEqual(['/?q=miles+davis&yearTo=1960&style=Jazz']);
+});
+
+it('explains a year that is not valid, goes to its field and applies nothing', async () => {
+  await openForm({});
+  await optionsArrive();
+  field('Year to').value = 'sixty';
+
+  click('Apply');
+
+  expect(announced('alert')).toEqual([
+    'Enter years as numbers of up to four digits, for example 1975.',
+  ]);
+  expect(document.activeElement).toBe(field('Year to'));
+  expect(field('Year to').getAttribute('aria-invalid')).toBe('true');
+  expect(field('Year from').getAttribute('aria-invalid')).toBe('false');
+  expect(openedAddresses).toEqual([]);
+  expect(browserSubmits).toBe(0);
+
+  field('Year to').value = '1960';
+  click('Apply');
+
+  expect(announced('alert')).toEqual([]);
+  expect(openedAddresses).toEqual(['/?yearTo=1960']);
+});
+
+it('still searches when the options cannot be loaded', async () => {
+  api.on(GET_FACETS, offline);
+  await openForm({});
+  await vi.waitFor(() => {
+    expect(announced('status')).toEqual([
+      'The label, style and format options could not be loaded. Reload the page to try again.',
+    ]);
+  });
+  field('Search artist or title').value = 'coltrane';
+
+  click('Apply');
+
+  expect(openedAddresses).toEqual(['/?q=coltrane']);
+});
+
+it('offers to clear the filters only when there are any', async () => {
+  await openForm({});
+  await optionsArrive();
+  expect(mainText()).not.toContain('Clear search and filters');
+  closePage(api);
+
+  await openForm({ style: 'Jazz' });
+  await optionsArrive();
+  expect(control('Clear search and filters').getAttribute('href')).toBe('/');
+});
+
+// Edge case: Back restores the page from memory with what was typed just before leaving
+// it, next to results made with the filters of the address.
+it('puts back the filters of the address when the page is restored from memory', async () => {
+  await openForm({ yearFrom: 1959, style: 'Jazz' });
+  await optionsArrive();
+  field('Year from').value = 'abc';
+  field('Style').value = 'Rock';
+  click('Apply');
+  expect(announced('alert')).toHaveLength(1);
+
+  showAgain(true);
+
+  expect(field('Year from').value).toBe('1959');
+  expect(field('Style').value).toBe('Jazz');
+  expect(announced('alert')).toEqual([]);
+});

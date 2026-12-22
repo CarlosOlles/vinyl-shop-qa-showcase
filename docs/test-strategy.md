@@ -13,7 +13,7 @@ This document explains what is tested in the Vinyl Shop, at which layer, when it
 
 | Layer | Tools | What it covers | Where it lives | When it runs |
 |---|---|---|---|---|
-| **Unit** | JUnit 6 (Jupiter), Mockito, AssertJ; Vitest on the frontend | Business rules: cart total, discounts, rounding, search normalisation (accents), validations; pure frontend logic | `app/src/test`, `frontend/src/**/*.test.ts` | Every PR |
+| **Unit** | JUnit 6 (Jupiter), Mockito, AssertJ; Vitest on the frontend, with jsdom for the code that needs a DOM | Business rules: cart total, discounts, rounding, search normalisation (accents), validations; pure frontend logic; how the pages react to the shopper and to the API's answers | `app/src/test`, `frontend/src/**/*.test.ts` | Every PR |
 | **Integration (slices)** | `@WebMvcTest` + MockMvc with the service mocked; `@DataJpaTest` + Testcontainers (real PostgreSQL) | Controllers (status codes, validation, serialisation, error format) and queries and filters against real PostgreSQL | `app/src/test` | Every PR |
 | **Service integration** | `@SpringBootTest` + Testcontainers; WireMock for any external HTTP dependency | Service and database flow without a browser | `app/src/test` | Every PR |
 | **Contract (frontend ↔ API)** | Pact JS + Vitest (consumer), `pact-jvm` on JUnit 6 (provider; its artifact is still named `junit5`), `openapi-diff` against the committed OpenAPI baseline | The API keeps returning exactly what the frontend uses (fields, types, formats, status codes, errors), and the frontend relies on nothing the API does not promise | `frontend/src/**/*.pact.test.ts`, `frontend/pacts/`, `app/src/test`, `app/src/openApiDiff`, `docs/openapi.yaml` | Every PR |
@@ -56,6 +56,29 @@ The suite in `api-tests/` runs against an already running application and only t
 - **Checking the checker.** `OpenApiValidationTest` feeds the validation canned answers that break the contract and expects each to be rejected, because a healthy application never sends one.
 - **Data.** Each test creates its own carts. The catalogue is read-only, and ids and expected results come from the API, so the same suite runs against any environment.
 - **Tags.** `smoke` marks one happy path per area (catalogue list, record detail, cart total) and runs on every pull request; the full suite runs every night.
+
+## Frontend tests with an emulated DOM
+
+`npm --prefix frontend test` runs two groups of Vitest tests:
+
+- **Logic** (`*.test.ts`) runs in plain Node. The modules that decide what to show (`*-view.ts`, `state/`, `api/`) do not touch the DOM, and running their tests without one keeps it that way.
+- **Page wiring** (`*.dom.test.ts`) runs with [jsdom](https://github.com/jsdom/jsdom), a DOM written in JavaScript. A test opens a page's real entry module, clicks and types, and checks what a shopper notices: what is shown or announced, what is sent to the API and where the focus goes. Only `fetch` is replaced (`frontend/test-support/`), so the API client and the cart store are the real ones.
+
+**Why here and not only in Playwright.** The rules of the wiring depend on the order of events: a second click that arrives after the line has moved, or an answer that arrives when a newer change is already waiting. A test with an emulated DOM decides that order, runs in milliseconds and blocks the pull request.
+
+**Why jsdom and not happy-dom.** Happy-dom is faster, but [Vitest's guide](https://vitest.dev/guide/environment) warns that it lacks some APIs. The whole suite takes a few seconds, so speed does not justify the risk of a gap that looks like a bug in the shop, or hides one.
+
+**What it cannot prove.** These stay in Playwright:
+
+| Not proven by jsdom | Because | In Playwright |
+|---|---|---|
+| Layout and visibility | It calculates no layout, and these tests do not load the styles | Actions and `toBeVisible` need elements that are really on screen |
+| Navigation, reload, Back and the browser's cache | It does not navigate; the tests set the address or record the one that would be opened, and send the `pageshow` event themselves | `navigation.spec.ts`, `cart.spec.ts`, `filters.spec.ts` |
+| Real focus and keyboard use | It only tracks which element has the focus. It does not move it with Tab or show it | Not covered by an automated test today |
+| Restoring a page from the browser's memory | The event is simulated | Not covered: Playwright's Back always reloads the page |
+| That the frontend and the API agree | The answers are written by hand | The Pact tests, and every Playwright test |
+
+**Overlap.** "Try again" on the catalogue is tested in both. The Playwright case proves that the packaged shop recovers with the real API, but runs only at night; the one here also checks the focus and blocks the pull request. Adding to the cart and applying filters also appear in both, here for the exact request or address and there for the result with real data. So does the rule that the error of a failed cart change stays when a later change succeeds: here it blocks the pull request, and `cart.spec.ts` checks it at night with two different records and the real API.
 
 ## Contract testing
 
@@ -123,7 +146,13 @@ Coverage finds code that no test runs. It does not say that the code is tested w
 - **When.** Nightly. It is not part of `./gradlew build`.
 - **First result (Task 33).** 97.9% of lines, 87.5% of branches.
 
-**Frontend.** Not enforced yet. The gate, 80% of lines in `frontend/src` measured by Vitest, comes with Task 47, together with tests of the page code in an emulated DOM. Without them the unit tests cover 33.7% of lines, because the modules that build the pages need a DOM.
+**Frontend.** Vitest measures `frontend/src` with V8. Every source file counts, including those no test imports, and nothing is excluded.
+
+- **Command.** `npm --prefix frontend test -- --coverage` fails below 80% of lines. A plain `npm test`, which `./gradlew build` runs, does not measure coverage.
+- **Report.** A table in the console and `frontend/coverage/index.html`.
+- **What counts.** The logic tests and the page tests together. The contract tests are not counted, so their support code in `src/api` shows as not covered.
+- **When.** Locally for now; Task 34 adds it to the pull request.
+- **First result (Task 47).** 97.3% of lines (534 of 549), up from 33.7% before the page tests. 14 of the 15 lines left are the contract tests' support code; the other is the error for a page without its `#app` element.
 
 ## Related documents
 

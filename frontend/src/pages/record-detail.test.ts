@@ -9,7 +9,7 @@
  *   server failure being mistaken for a record that does not exist.
  * - Why this layer: all of it is logic over the query string and the API's
  *   answer, so it needs no browser. The DOM wiring (`record-detail.ts`) is
- *   checked in the browser and by Playwright (Tasks 31-32).
+ *   tested in record-detail.dom.test.ts and by Playwright.
  * - Real / mocked: the page logic is real; the API function is a stub that
  *   returns a hand-written record or rejects with an `ApiError`.
  */
