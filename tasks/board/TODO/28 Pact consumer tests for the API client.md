@@ -16,7 +16,7 @@ Reviewed commit `05cfcb4` (PR #56). One blocking finding; everything else holds.
 
 ### Answer on `injected()` (equality matcher plus ProviderState generator)
 
-The combination is sound. `equality` and the `ProviderState` generator are both read from the V4 file by pact-jvm, and matching rules on a request are not applied when the provider is verified. All five interactions with an injected path pass against the real app with server-generated ids. Only the missing number type in the body is wrong.
+The combination is sound. `equality` and the `ProviderState` generator are both read from the V4 file by pact-jvm, and matching rules on a request are not applied when the provider is verified. All six injected paths resolve to server-generated ids on the real app; five of those interactions pass as committed, and the add request passes once its body is fixed. Only the missing number type in the body is wrong.
 
 ### Checked, no finding
 
