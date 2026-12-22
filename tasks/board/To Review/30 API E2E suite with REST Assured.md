@@ -72,3 +72,5 @@
 - api-and-interface-design: the error contract compared with the spec, which is how the blocker was classified.
 
 **Remaining issues:** none known. Test carts stay in the database, because v1 has no endpoint to delete one.
+
+**PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/61
