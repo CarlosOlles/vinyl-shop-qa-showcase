@@ -61,7 +61,8 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
  * record id; a record detail missing a field or with a numeric price, an unknown id
  * answered with anything but a 404 Problem Details, and a malformed id
  * ({@code abc}, {@code 1.5}, past {@code Long.MAX_VALUE}) that reaches the service
- * or is not a 400.
+ * or is not a 400; the cart's {@code Cache-Control: no-store} (Task 45) reaching the
+ * catalogue, which the browser may keep.
  *
  * <p><b>Why this layer:</b> parameter binding, validation and JSON serialisation
  * happen inside Spring MVC; a unit test of the controller method would skip all
@@ -490,6 +491,18 @@ class RecordControllerTest {
                 .isStrictlyEqualTo("""
                         {"labels": [], "styles": [], "formats": [], "minYear": null, "maxYear": null}
                         """);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"/api/records", "/api/records/7", "/api/records/facets"})
+    void catalogueResponsesHaveNoCacheControl(String path) {
+        when(catalogue.listRecords(RecordFilter.NONE, 0, null))
+                .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
+        when(catalogue.getRecord(7)).thenReturn(persisted(7, aRecord().build()));
+        when(catalogue.facets()).thenReturn(new CatalogueFacets(List.of(), List.of(), List.of(), null, null));
+
+        // Only the cart rule may add the header: see CartControllerTest.
+        assertThat(mvc.get().uri(path)).hasStatusOk().doesNotContainHeader(HttpHeaders.CACHE_CONTROL);
     }
 
     /** Gives a built record the id the database would have assigned. */

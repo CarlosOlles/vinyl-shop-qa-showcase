@@ -14,6 +14,7 @@
   - Adding a record that is already in the cart shows one line with the quantity increased.
   - The cart persists after a reload and when moving between pages.
   - Back keeps the filters: filter the catalogue, leave the page and go back **with a page reload** (not a back/forward cache restore); the selects still show the applied values and the next Apply keeps them. It is the only automated guard for the bug found in the review of Task 26, because Vitest has no DOM there.
+  - Back after a cart change shows the current cart: open the cart, follow a line to its record, add it again and go back **with a page reload** (not a back/forward cache restore); the quantity, the total and the header count are the new ones. Same check for the header count on the catalogue. It is the browser side of Task 45; the header that fixes it (`Cache-Control: no-store`) is tested in `CartControllerTest`.
 - [ ] Each test has a comment naming the edge case and the acceptance criterion (issue from Task 39) it comes from, and, for the search case, where the other variants are tested.
 - [ ] Tests are independent and run in parallel.
 
