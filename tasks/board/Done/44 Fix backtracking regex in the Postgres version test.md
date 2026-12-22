@@ -19,7 +19,7 @@ The test derives the expected server version from `PostgresTestcontainer.IMAGE` 
 Possible fixes (pick one and check it against the `java.util.regex.Pattern` docs): match only the version prefix with `Matcher.find()` on `^postgres:(\d+(?:\.\d+)*)`, use a possessive quantifier (`[0-9.]++`), or drop the regex and take the text between `:` and the first `-`.
 
 **Acceptance criteria:**
-- [ ] The regex at line 95 is replaced by an expression or string operation without overlapping quantifiers; SonarCloud no longer reports `AaKDYldcyJMM7eUum3nW` after the merge to `main` is analysed.
+- [x] The regex at line 95 is replaced by an expression or string operation without overlapping quantifiers; SonarCloud no longer reports `AaKDYldcyJMM7eUum3nW` after the merge to `main` is analysed.
 - [x] The test still guards the same risk: it fails if the running server's version does not start with the version in the pinned image tag. Its assertion is not weakened (CONSTRAINTS.md).
 - [x] The change is behaviour-preserving for the current tag `postgres:18.7-alpine` and for a tag without a suffix (e.g. `postgres:18.7`); if the parsing moves to a helper, that helper has a unit test covering both.
 - [x] No `// NOSONAR`, rule exclusion or `.sonarcloud.properties` change is used to hide the issue.
@@ -28,7 +28,7 @@ Possible fixes (pick one and check it against the `java.util.regex.Pattern` docs
 **Verification:**
 - [x] `./gradlew :app:test --tests '*ApplicationIntegrationTest'` passes (needs Docker).
 - [x] `./gradlew build` passes.
-- [ ] `pr-gate` is green on the task PR, and the SonarCloud analysis of `main` after the merge shows the issue closed.
+- [x] `pr-gate` is green on the task PR, and the SonarCloud analysis of `main` after the merge shows the issue closed.
 
 **Dependencies:** None (does not block or wait for any checkpoint).
 
@@ -102,3 +102,5 @@ Reviewed ref: `891d894` on `fix/44-regex-backtracking`, up to date with `main` (
 **Skills invoked by the reviewer:** `test-driven-development`, `source-driven-development`; `code-review-and-quality` preloaded.
 
 **Pending after the merge:** confirm that SonarCloud closes `AaKDYldcyJMM7eUum3nW`, then tick the two open boxes.
+
+**Confirmed 2026-12-22:** the SonarCloud API reports `AaKDYldcyJMM7eUum3nW` as `CLOSED` / `FIXED` (updated 2026-12-22T07:24:31Z, after the merge of e9e37fb). Both open boxes ticked.
