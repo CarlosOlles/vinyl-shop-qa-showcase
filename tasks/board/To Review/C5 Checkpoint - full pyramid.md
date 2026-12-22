@@ -10,7 +10,7 @@
 - [x] Contract, API E2E and UI E2E suites pass locally against the Compose stack.
 - [x] PIT and coverage meet the `CONSTRAINTS.md` thresholds.
 - [x] No skipped tests, no `waitForTimeout`, every test file has its documentation header.
-- [ ] Owner sign-off recorded in this card (name, date and any follow-up tasks).
+- [x] Owner sign-off recorded in this card (name, date and any follow-up tasks).
 
 **Verification:**
 - [x] Evidence for every check above is in the card and was produced in this run, not copied from earlier handoffs.
@@ -30,7 +30,7 @@
 
 ## Handoff (worker, round 1, 2026-12-22)
 
-**Status:** every check on the card passes. Waiting for the owner's sign-off. Four gaps were found, none in the tests' results; they are listed in section 5.
+**Status:** every check on the card passes. Signed off by the owner on 2026-12-22 (see the end of the card). Four gaps were found, none in the tests' results; they are listed in section 5.
 
 Everything below was run on branch `chore/C5-full-pyramid` at `b503124` (the tip of `main`), on Windows 11, Temurin 25.0.5.1, Docker engine 29.10.2. No command failed.
 
@@ -114,7 +114,7 @@ Executed cases, from the JUnit XML reports and Playwright's output. The `:app` t
 3. **Dependabot alerts are off in the GitHub repository.** `CONSTRAINTS.md` relies on them for vulnerabilities below high. Turning them on is a repository setting, so it needs your approval: `gh api -X PUT repos/CarlosOlles/vinyl-shop-qa-showcase/vulnerability-alerts`.
 4. **One header is out of date.** `frontend/src/state/query.test.ts` says the form's wiring belongs to Playwright. Since Task 47, `filters.dom.test.ts` tests it too.
 
-### Owner question (round 1, open)
+### Owner question (round 1, answered)
 
 Do you sign off C5 (full pyramid)? Please give your name and the date for the card.
 
@@ -136,3 +136,11 @@ Considered and not invoked: browser-testing-with-devtools (the Playwright suite 
 **Local state:** the `c5-check` containers, network and volume were removed; other volumes were not touched. The local image tag `vinyl-shop-app:local` now points to this build.
 
 **PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/64 (do not merge before the owner answers).
+
+## Owner sign-off (2026-12-22)
+
+Answer, from the owner Carlos Ollés in chat on 2026-12-22, to the question above with its options A and B: "continue with A".
+
+1. **Sign-off:** C5 signed off by the owner, Carlos Ollés, on 2026-12-22 (option A).
+2. **Follow-ups:** gaps 1 and 4 are now acceptance criteria of Task 34, and gap 2 of Task 35. Both cards are updated in this pull request.
+3. **Still open:** the owner has not answered whether to turn on Dependabot alerts (gap 3), so the setting has not been changed.
