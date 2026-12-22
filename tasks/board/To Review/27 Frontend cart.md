@@ -38,7 +38,7 @@
 
 ## Handoff (round 1, backlog-worker)
 
-**PR:** PR_URL (branch `feat/27-frontend-cart`)
+**PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/49 (branch `feat/27-frontend-cart`)
 
 **Summary:** "Add to cart" on every catalogue card and on the record page, a working `cart.html` (lines, quantity field, remove, total from the API), and the number of items in the header on every page. `state/cart-store.ts` keeps the cart id in localStorage and decides what a 404 means.
 
