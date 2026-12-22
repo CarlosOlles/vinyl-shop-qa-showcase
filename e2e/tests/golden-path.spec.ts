@@ -38,7 +38,7 @@ test(
 
     await test.step('add one record from the catalogue and one from its own page', async () => {
       const kindOfBlue = cataloguePage.record('Kind of Blue');
-      await expect(kindOfBlue.price).toHaveText('€0.01');
+      await expect(kindOfBlue.price).toHaveText('€24.90');
       await kindOfBlue.addToCart.click();
       // Also makes sure the cart exists before leaving the page.
       await expect(kindOfBlue.status).toHaveText('Added. Copies in your cart: 1.');
