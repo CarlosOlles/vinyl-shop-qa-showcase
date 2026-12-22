@@ -105,3 +105,33 @@ Skills invoked: test-driven-development, fixing-accessibility, frontend-ui-engin
 **Remaining issues:** none known. The local stack was removed with `docker compose down -v`. The Compose project name is shared by every checkout, so any earlier local shop database (carts added by hand) is gone too; the next start recreates the seed data.
 
 **PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/51 (branch `feat/26-filters-and-search`)
+
+## Handoff (round 2)
+
+**Summary:** after Back reloads the page, the label, style and format controls show the filters of the address again, and the next "Apply" keeps them.
+
+**Root cause:** on a history navigation the browser restores the form's saved values. The text inputs opted out with `autocomplete="off"`; the selects did not. The restored value (the choice made just before leaving) is not among the options until the facets arrive, so the select lost its selection, and refilling it settled on "Any".
+
+**Changes**
+- `frontend/src/components/filters.ts`: `autocomplete="off"` on the three selects, set in one helper with the reason in a comment. The `pageshow` handler stays for the back/forward cache.
+- `frontend/src/pages/catalogue.ts`, `catalogue.test.ts`: header comments re-wrapped (both nits).
+
+**Tests and results**
+- Browser, production build with a stub API (facets delayed by 300 ms, pages sent with `no-store` so that Back reloads): from `/?label=Columbia&style=Jazz&format=LP`, choose Blue Note, Blues and EP, Apply, go back. Navigation type `back_forward`.
+  - Before the fix: address and request had the three filters, all three selects showed "Any".
+  - After: Columbia, Jazz and LP. Then setting only "Year from" and applying kept all three filters.
+  - The page was driven by script (`history.back()`, not the browser's Back button).
+- `npm --prefix frontend test`: 136/136 passed, 0 skipped. `run lint` and `run build` (type check included): clean.
+- Not run again in this round: `./gradlew build` and the API smoke tests; CI runs them on the PR.
+- No automated regression test: the unit suite has no DOM and cannot reproduce the browser's form restoration (the review agrees). See the follow-up.
+
+**Follow-up for Task 32 (for the orchestrator; card 32 not edited):** include a "Back keeps the filters" case: open a filtered catalogue, change a filter, apply, go back, and check that the controls show the earlier filters and that applying again keeps them. Make Back reload the page, because the back/forward cache hides this defect.
+
+**Skills used**
+- debugging-and-error-recovery: reproduced the defect before the fix, then repeated the same steps after it.
+- test-driven-development: red and green in the browser instead of a unit test, for the reason above; full suite after the change.
+- fixing-accessibility: labels, names and focus are unchanged; the controls now state their real value.
+
+**Documentation:** none needed, no command, configuration or endpoint changed.
+
+**Remaining issues:** a real back/forward cache restore is still unobserved.

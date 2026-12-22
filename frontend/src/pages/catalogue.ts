@@ -4,9 +4,10 @@
  *
  * The page number, the search and the filters are in the query string
  * (`/?style=Jazz&page=2`) and the pagination controls are plain links, so reload,
- * bookmarks and back/forward keep them with no client-side routing (D10). All decisions live in `catalogue-view.ts`;
- * this module only builds elements. Text from the API is always set with
- * `textContent`, never `innerHTML` (docs/api-conventions.md, section 7).
+ * bookmarks and back/forward keep them with no client-side routing (D10). All
+ * decisions live in `catalogue-view.ts`; this module only builds elements. Text
+ * from the API is always set with `textContent`, never `innerHTML`
+ * (docs/api-conventions.md, section 7).
  */
 import { listRecords } from '../api/records';
 import { addToCart } from '../components/add-to-cart';

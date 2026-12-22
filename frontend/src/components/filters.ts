@@ -26,6 +26,22 @@ function field(labelText: string, control: HTMLInputElement | HTMLSelectElement)
 }
 
 /**
+ * A select for one filter; `fillSelect` gives it its options.
+ *
+ * `autocomplete="off"` here and in `textInput` is about history, not suggestions:
+ * when Back reloads the page, the browser would put back the value chosen just
+ * before leaving. That choice is not an option until the facets arrive, so the
+ * select would end up on "Any" while its filter still applies, and the next Apply
+ * would drop the filter.
+ */
+function filterSelect(name: 'label' | 'style' | 'format'): HTMLSelectElement {
+  const select = element('select');
+  select.name = name;
+  select.autocomplete = 'off';
+  return select;
+}
+
+/**
  * The initial value goes in `defaultValue`, so `form.reset()` returns to the
  * filters of the address (see `pageshow` below).
  */
@@ -70,15 +86,16 @@ export function filterForm(filters: RecordFilters): HTMLFormElement {
   search.type = 'search';
   const yearFrom = yearInput('yearFrom', filters.yearFrom);
   const yearTo = yearInput('yearTo', filters.yearTo);
-  const selects = { label: element('select'), style: element('select'), format: element('select') };
+  const selects = {
+    label: filterSelect('label'),
+    style: filterSelect('style'),
+    format: filterSelect('format'),
+  };
   const fillSelects = (facets: Pick<Facets, 'labels' | 'styles' | 'formats'>): void => {
     fillSelect(selects.label, facets.labels, filters.label);
     fillSelect(selects.style, facets.styles, filters.style);
     fillSelect(selects.format, facets.formats, filters.format);
   };
-  selects.label.name = 'label';
-  selects.style.name = 'style';
-  selects.format.name = 'format';
   fillSelects({ labels: [], styles: [], formats: [] });
 
   const yearHint = element('p', undefined, 'hint');

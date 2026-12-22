@@ -6,8 +6,9 @@
  * - Risk covered: an off-by-one between the one-based page people see
  *   (`/?page=2`) and the API's zero-based `page` (docs/api-conventions.md,
  *   section 5); a hand-edited query string breaking the page; wrong pagination
- *   links at the first and last page, or links that drop the active filters; empty and error states that say nothing
- *   useful or render an API message as HTML.
+ *   links at the first and last page, or links that drop the active filters;
+ *   empty and error states that say nothing useful or render an API message as
+ *   HTML.
  * - Why this layer: all of it is pure logic over the query string and the API's
  *   page envelope, so it is tested here without a browser. The DOM wiring
  *   (`catalogue.ts`) is checked in the browser and by Playwright (Tasks 31-32).
