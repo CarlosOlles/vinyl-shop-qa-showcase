@@ -39,7 +39,8 @@ test(
 
 // Issue #12, scenario "Cart survives a reload and navigation". Edge case: the cart is
 // created by the page itself, not by `seedCart`, so its id is remembered only if the
-// shop stored it.
+// shop stored it. Two records and a changed quantity, because with one copy of one record
+// a cart that lost a line or a change would look right.
 test(
   'the cart survives a reload and moving between pages',
   { tag: '@regression' },
@@ -52,17 +53,27 @@ test(
     await page.reload();
     await expect(cataloguePage.header.cartLink).toHaveText('Cart (1)');
 
+    const kindOfBlue = cataloguePage.record('Kind of Blue');
+    await kindOfBlue.addToCart.click();
+    await expect(kindOfBlue.status).toHaveText('Added. Copies in your cart: 1.');
+
     await blueTrain.link.click();
     await expect(recordPage.title).toHaveText('Blue Train');
-    await expect(recordPage.header.cartLink).toHaveText('Cart (1)');
+    await expect(recordPage.header.cartLink).toHaveText('Cart (2)');
 
     await recordPage.header.cartLink.click();
-    await expect(cartPage.recordTitles).toHaveText(['Blue Train']);
+    await expect(cartPage.recordTitles).toHaveText(['Blue Train', 'Kind of Blue']);
+    await cartPage.line('Kind of Blue').setQuantity(3);
+    // 29.90 + 3 x 24.90. The new total comes with the API's answer, so the change is
+    // saved before the reload.
+    await expect(cartPage.total).toHaveText('€104.60');
+
     await page.reload();
-    await expect(cartPage.recordTitles).toHaveText(['Blue Train']);
+    await expect(cartPage.recordTitles).toHaveText(['Blue Train', 'Kind of Blue']);
     await expect(cartPage.line('Blue Train').quantity).toHaveValue('1');
-    await expect(cartPage.total).toHaveText('€29.90');
-    await expect(cartPage.header.cartLink).toHaveText('Cart (1)');
+    await expect(cartPage.line('Kind of Blue').quantity).toHaveValue('3');
+    await expect(cartPage.total).toHaveText('€104.60');
+    await expect(cartPage.header.cartLink).toHaveText('Cart (4)');
   },
 );
 

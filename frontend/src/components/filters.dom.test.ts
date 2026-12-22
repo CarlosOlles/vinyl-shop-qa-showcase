@@ -5,17 +5,20 @@
  * - Pyramid layer: unit, with an emulated DOM (Vitest and jsdom, `npm test`).
  * - Risk covered: a control says "Any" while its filter applies, so the next Apply
  *   drops it; the options arriving late undo a choice; a year mistake is sent, or is
- *   not explained; the search stops working because its options did not load.
+ *   not explained; the search stops working because its options did not load; the page
+ *   and the API know different formats, so choosing one of them filters nothing.
  * - Why this layer: these cases depend on when the options arrive, which a test
  *   controls here. The mapping between filters and address is tested without a DOM
  *   (query.test.ts); that the browser really opens the address, and what it puts back
  *   into the form on Back, in e2e/tests/filters.spec.ts.
  * - Real / mocked: the form and the API client are real. `fetch` is a fake
  *   (test-support/fake-api.ts), jsdom stands in for the browser, and `location` is
- *   replaced to record the address, because jsdom does not navigate.
+ *   replaced to record the address, because jsdom does not navigate. The formats of the
+ *   API contract are read from docs/openapi.yaml.
  */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { FakeApi, held, offline, ok } from '../../test-support/fake-api';
+import { contractFormats, pageFormats } from '../../test-support/formats';
 import {
   announced,
   click,
@@ -55,8 +58,8 @@ afterEach(() => {
 });
 
 /** Shows the form for `filters`, without waiting for the options. */
-async function openForm(filters: RecordFilters): Promise<void> {
-  await openPage('/', api, async () => {
+async function openForm(filters: RecordFilters, address = '/'): Promise<void> {
+  await openPage(address, api, async () => {
     const { filterForm } = await import('./filters');
     const form = filterForm(filters);
     document.querySelector('main')?.append(form);
@@ -66,6 +69,7 @@ async function openForm(filters: RecordFilters): Promise<void> {
     });
   });
   vi.stubGlobal('location', {
+    search: location.search,
     assign: (address: string) => {
       openedAddresses.push(address);
     },
@@ -125,6 +129,55 @@ it('opens the address that holds what was typed and chosen', async () => {
   click('Apply');
 
   expect(openedAddresses).toEqual(['/?q=miles+davis&yearTo=1960&style=Jazz']);
+});
+
+// Edge case: the new results may have fewer pages than the one the shopper is on.
+it('goes back to the first page when a filter changes', async () => {
+  await openForm({ style: 'Jazz' }, '/?style=Jazz&page=2');
+  await optionsArrive();
+  field('Label').value = 'Columbia';
+
+  click('Apply');
+
+  expect(openedAddresses).toEqual(['/?label=Columbia&style=Jazz']);
+});
+
+// The page drops a format it does not know, so one added only to the API could be chosen
+// but would filter nothing, and one added only to the page would be sent and refused.
+it('knows exactly the formats of the API contract', () => {
+  expect(pageFormats().toSorted()).toEqual(contractFormats().toSorted());
+});
+
+it('offers every format of the API contract and applies the chosen one', async () => {
+  const formats = contractFormats();
+  api.on(GET_FACETS, ok({ ...facets, formats }));
+  await openForm({});
+  await optionsArrive();
+  expect(options('Format')).toEqual(['Any', ...formats]);
+
+  for (const format of formats) {
+    field('Format').value = format;
+    click('Apply');
+  }
+
+  expect(openedAddresses).toEqual(formats.map((format) => `/?format=${format}`));
+});
+
+it('explains years in the wrong order, marks both fields and applies nothing', async () => {
+  await openForm({});
+  await optionsArrive();
+  field('Year from').value = '1980';
+  field('Year to').value = '1970';
+
+  click('Apply');
+
+  expect(announced('alert')).toEqual(['Year from (1980) must not be greater than year to (1970).']);
+  expect(document.activeElement).toBe(field('Year from'));
+  expect(field('Year from').getAttribute('aria-invalid')).toBe('true');
+  expect(field('Year to').getAttribute('aria-invalid')).toBe('true');
+  // Neither the form nor the browser opens an address, so the list stays as it was.
+  expect(openedAddresses).toEqual([]);
+  expect(browserSubmits).toBe(0);
 });
 
 it('explains a year that is not valid, goes to its field and applies nothing', async () => {

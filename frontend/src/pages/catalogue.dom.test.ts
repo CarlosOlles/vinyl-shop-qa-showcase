@@ -25,6 +25,7 @@ import {
   laLeyenda,
   offline,
   ok,
+  problem,
 } from '../../test-support/fake-api';
 import {
   announced,
@@ -170,6 +171,21 @@ it('asks to correct an impossible year range instead of asking the API', async (
   expect(announced('alert')).toEqual(['Year from (1980) must not be greater than year to (1970).']);
   expect(mainText()).toContain('No records shown. Correct the years and apply again.');
   expect(api.requests).toEqual(['GET /api/records/facets']);
+});
+
+// Edge case: the request arrives, so `fetch` does not fail; only the status says that
+// there are no records in the answer.
+it('shows an error instead of records when the API answers with an error status', async () => {
+  api.on('GET /api/records?page=0', problem(500, 'The records could not be read.'));
+
+  await openCatalogue('/');
+
+  await vi.waitFor(() => {
+    expect(announced('alert')).toEqual(['The records could not be read.']);
+  });
+  expect(control('Try again')).toBeDefined();
+  expect(cards()).toEqual([]);
+  expect(isBusy()).toBe(false);
 });
 
 it('offers to try again when the records cannot be loaded, and then shows them', async () => {
