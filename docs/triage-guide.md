@@ -39,6 +39,7 @@ The artifacts are at the bottom of the run's page on GitHub. Which ones there ar
 
 | Evidence | Where |
 |---|---|
+| Which layers failed in the nightly | The table on the run's summary page |
 | Failed test and message | The log of the failed job and the test reports among the run's artifacts. Locally, the reports are in `app/build/reports/` and `api-tests/build/reports/` |
 | Logs of the shop and the database | The container logs among the run's artifacts, or `docker compose logs` locally |
 | UI failures | The Playwright report, which has the trace and the video of every failure. Locally, open it with `npx playwright show-report` in `e2e/` |
@@ -83,6 +84,8 @@ On a pull request, the cause is normally in that pull request. A nightly failure
 
 **In both cases,** if the bug was injected on purpose, add a row to the [bug log](bug-log.md).
 
+**Only `mutation` or a coverage gate is red in the nightly.** Every test passed, so there is no failure to classify: new code came in without enough tests, or a test was removed or weakened. Find it in the report (`reports-mutation`, `reports-backend` or `reports-frontend`) and add the missing tests ([how to read the mutation report](test-strategy.md#mutation-testing)). Never lower the threshold.
+
 ## What goes into the bug issue
 
 Someone who has not seen the failure must be able to reproduce it from the issue alone. These are the fields of the [bug report form](../.github/ISSUE_TEMPLATE/bug-report.yml):
@@ -101,4 +104,4 @@ Someone who has not seen the failure must be able to reproduce it from the issue
 | Suspected root cause | Your best explanation and the pull request you suspect. Say that it is a guess if it is one | If known |
 | Test and layer that caught it | The bug log needs it | If a test caught it |
 
-Artifacts are deleted after some days, so copy the message and the important log lines into the issue instead of only linking to the run.
+Artifacts are deleted after some days (30 in the nightly), so copy the message and the important log lines into the issue instead of only linking to the run.
