@@ -34,7 +34,7 @@
 
 ## Handoff (round 1, backlog-worker)
 
-**PR:** @@PR@@ (branch `test/29-pact-provider`)
+**PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/60 (branch `test/29-pact-provider`)
 
 **Summary:** `FrontendContractVerificationTest` replays the 14 interactions of the committed pact against the running application (real port, PostgreSQL in Testcontainers), one test per interaction, with a method for each of the 10 provider states. The API keeps the contract as it is: no product bug and no wrong pact found.
 
