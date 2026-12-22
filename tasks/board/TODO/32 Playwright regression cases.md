@@ -13,6 +13,7 @@
   - Year range bounds: the form sends both bounds and the records on each bound are shown (inclusive).
   - Adding a record that is already in the cart shows one line with the quantity increased.
   - The cart persists after a reload and when moving between pages.
+  - Back keeps the filters: filter the catalogue, leave the page and go back **with a page reload** (not a back/forward cache restore); the selects still show the applied values and the next Apply keeps them. It is the only automated guard for the bug found in the review of Task 26, because Vitest has no DOM there.
 - [ ] Each test has a comment naming the edge case and the acceptance criterion (issue from Task 39) it comes from, and, for the search case, where the other variants are tested.
 - [ ] Tests are independent and run in parallel.
 
