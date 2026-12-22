@@ -35,6 +35,10 @@ export default mergeConfig(
             name: 'pact',
             environment: 'node',
             include: [pactTests],
+            // Deletes the old contracts first, or renamed interactions would stay in them.
+            globalSetup: ['src/api/pact-global-setup.ts'],
+            // All files write the same contract, so they run one after the other.
+            fileParallelism: false,
           },
         },
       ],
