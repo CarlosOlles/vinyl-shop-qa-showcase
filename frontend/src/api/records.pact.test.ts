@@ -87,7 +87,7 @@ describe('listRecords', () => {
     await pact
       .addInteraction()
       .given('the catalogue has more than one page of records')
-      .uponReceiving('a request for the second page of the catalogue')
+      .uponReceiving('a request for another page of the catalogue')
       .withRequest('GET', '/api/records', (request) => {
         request.query({ page: '1' }).headers(acceptJson);
       })
