@@ -20,7 +20,7 @@ java = "25"
 # Spring Boot 4.2 supports Java 17 to 27 and Gradle 8.14+ / 9.x.
 # It manages Spring Framework 7.1, Flyway 12.11, Testcontainers 2.0.5,
 # JUnit 6.1.3, AssertJ 3.27.7 and the PostgreSQL driver 42.7.
-spring-boot = "4.2.1"
+spring-boot = "4.2.0"
 # Same version the Spring Boot 4.2 plugin itself depends on.
 spring-dependency-management = "1.1.7"
 
