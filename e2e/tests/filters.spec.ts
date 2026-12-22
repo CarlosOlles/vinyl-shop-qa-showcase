@@ -56,6 +56,36 @@ test(
   },
 );
 
+// Issue #10, scenario "Filters in the address survive a reload". Edge case: page 2 of the
+// results, so the reload has to keep the filters and the page together. The seed has 22
+// jazz LPs, 20 to a page.
+test(
+  'reloading page 2 of filtered results keeps the filters and the page',
+  { tag: '@regression' },
+  async ({ page, cataloguePage }) => {
+    await cataloguePage.goto();
+    await cataloguePage.filterBy({ style: 'Jazz', format: 'LP' });
+    await expect(cataloguePage.pagination).toContainText('Page 1 of 2');
+    await cataloguePage.nextPage.click();
+    await expect(cataloguePage.recordTitles).toHaveText([
+      'Saxophone Colossus',
+      'Song for My Father',
+    ]);
+
+    await page.reload();
+
+    await expect(page).toHaveURL('/?style=Jazz&format=LP&page=2');
+    await expect(cataloguePage.recordTitles).toHaveText([
+      'Saxophone Colossus',
+      'Song for My Father',
+    ]);
+    // The facets have arrived: before that the selects offer only the active filter.
+    await expect(cataloguePage.style).toContainText('Rock');
+    await expect(cataloguePage.style).toHaveValue('Jazz');
+    await expect(cataloguePage.format).toHaveValue('LP');
+  },
+);
+
 // Issue #10, scenario "Filters in the address survive a reload", for the reload that
 // Back does. Edge case (bug found in the review of Task 26): the browser puts back the
 // value each select had when the page was left, here the filters of the next search.
