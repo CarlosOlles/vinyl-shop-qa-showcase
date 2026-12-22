@@ -11,7 +11,7 @@
  *   stub returning real `Response` objects (Node's built-in Fetch API).
  */
 import { describe, expect, it } from 'vitest';
-import { ApiError, getJson } from './client';
+import { ApiError, errorMessage, getJson } from './client';
 
 function stubFetch(response: Response, seen: string[] = []): typeof fetch {
   return (input) => {
@@ -93,5 +93,18 @@ describe('getJson', () => {
       title: 'Not Found',
       detail: 'The shop could not answer (HTTP 404). Please try again.',
     });
+  });
+});
+
+describe('errorMessage', () => {
+  it("shows the API's own explanation", () => {
+    const error = new ApiError(404, 'Not Found', 'Record 42 was not found.');
+
+    expect(errorMessage(error, 'Try again.')).toBe('Record 42 was not found.');
+  });
+
+  // Edge case: "Failed to fetch" and other browser errors are not for shoppers.
+  it('shows the fallback for any other failure', () => {
+    expect(errorMessage(new TypeError('Failed to fetch'), 'Try again.')).toBe('Try again.');
   });
 });

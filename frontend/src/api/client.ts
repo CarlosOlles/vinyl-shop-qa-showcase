@@ -1,7 +1,7 @@
 /**
- * The one place that calls `fetch`. Every API function goes through `getJson`,
- * so the request URL, the response parsing and the error mapping are the same
- * for every endpoint, and the Pact consumer tests (Task 28) exercise exactly the
+ * The one place that calls `fetch`. Every API function goes through `getJson` or
+ * `sendJson`, so the request URL, the response parsing and the error mapping are
+ * the same for every endpoint, and the Pact consumer tests (Task 28) exercise exactly the
  * code the pages run.
  */
 import { apiUrl } from './http';
@@ -29,14 +29,52 @@ export class ApiError extends Error {
 }
 
 /**
+ * What to tell the shopper about a failure: the API's explanation, or `fallback`
+ * for any other error.
+ */
+export function errorMessage(error: unknown, fallback: string): string {
+  return error instanceof ApiError ? error.detail : fallback;
+}
+
+/**
  * Sends `GET /api<path>` and returns the parsed JSON body.
  *
  * @param path the endpoint path with its query string, starting with `/`
  * @param fetchFn the Fetch implementation; tests pass a stub
  * @throws ApiError when the API answers with a status outside 2xx
  */
-export async function getJson<T>(path: string, fetchFn: typeof fetch = fetch): Promise<T> {
-  const response = await fetchFn(apiUrl(path), { headers: { Accept: 'application/json' } });
+export function getJson<T>(path: string, fetchFn: typeof fetch = fetch): Promise<T> {
+  return requestJson<T>(path, { headers: { Accept: 'application/json' } }, fetchFn);
+}
+
+/**
+ * Sends a change to `/api<path>` and returns the parsed JSON body.
+ *
+ * @param method the HTTP method
+ * @param path the endpoint path, starting with `/`
+ * @param body sent as JSON; `undefined` sends no body
+ * @param fetchFn the Fetch implementation; tests pass a stub
+ * @throws ApiError when the API answers with a status outside 2xx
+ */
+export function sendJson<T>(
+  method: 'POST' | 'PUT' | 'DELETE',
+  path: string,
+  body: object | undefined,
+  fetchFn: typeof fetch = fetch,
+): Promise<T> {
+  const init: RequestInit =
+    body === undefined
+      ? { method, headers: { Accept: 'application/json' } }
+      : {
+          method,
+          headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        };
+  return requestJson<T>(path, init, fetchFn);
+}
+
+async function requestJson<T>(path: string, init: RequestInit, fetchFn: typeof fetch): Promise<T> {
+  const response = await fetchFn(apiUrl(path), init);
   if (!response.ok) {
     throw await toApiError(response);
   }

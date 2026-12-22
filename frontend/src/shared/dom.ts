@@ -18,3 +18,12 @@ export function link(href: string, text: string): HTMLAnchorElement {
   anchor.href = href;
   return anchor;
 }
+
+/**
+ * Moves keyboard focus to a heading. Used when the focused control is about to
+ * leave the page: focus would otherwise fall back to the start of the document.
+ */
+export function focusHeading(heading: HTMLHeadingElement): void {
+  heading.tabIndex = -1;
+  heading.focus();
+}

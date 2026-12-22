@@ -5,24 +5,11 @@
  * builds elements. Text from the API is always set with `textContent`, never
  * `innerHTML` (docs/api-conventions.md, section 7).
  */
+import { addToCart } from '../components/add-to-cart';
 import { renderHeader } from '../layout/header';
-import { element, link } from '../shared/dom';
+import { element, focusHeading, link } from '../shared/dom';
 import { appRoot } from '../shared/page';
 import { loadRecordView, type RecordView } from './record-detail-view';
-
-/**
- * The "Add to cart" button. Disabled, with the reason next to it, until Task 27
- * wires it: an enabled button that does nothing would look broken.
- */
-function addToCart(): HTMLElement[] {
-  const note = element('p', 'Online ordering is not available yet.', 'details');
-  note.id = 'add-to-cart-note';
-  const button = element('button', 'Add to cart');
-  button.type = 'button';
-  button.disabled = true;
-  button.setAttribute('aria-describedby', note.id);
-  return [button, note];
-}
 
 function viewContent(view: RecordView): HTMLElement[] {
   switch (view.kind) {
@@ -39,7 +26,7 @@ function viewContent(view: RecordView): HTMLElement[] {
         element('p', view.artist, 'artist'),
         price,
         fields,
-        ...addToCart(),
+        ...addToCart(view.id, view.title),
       ];
     }
     case 'not-found':
@@ -54,7 +41,11 @@ function viewContent(view: RecordView): HTMLElement[] {
       const retry = element('button', 'Try again');
       retry.type = 'button';
       retry.addEventListener('click', () => {
-        void load();
+        void load().then(() => {
+          // This page's heading is part of what is loaded.
+          const heading = region.querySelector('h1');
+          if (heading !== null) focusHeading(heading);
+        });
       });
       return [element('h1', 'Record'), message, retry];
     }

@@ -10,6 +10,7 @@ import { formatPrice } from '../shared/price';
 export type RecordView =
   | {
       kind: 'record';
+      id: number;
       documentTitle: string;
       title: string;
       artist: string;
@@ -49,6 +50,7 @@ export async function loadRecordView(
 function recordView(record: RecordDetail): RecordView {
   return {
     kind: 'record',
+    id: record.id,
     documentTitle: `${record.title} by ${record.artist} | Vinyl Shop`,
     title: record.title,
     artist: record.artist,
