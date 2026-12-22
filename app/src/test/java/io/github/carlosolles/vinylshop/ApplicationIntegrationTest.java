@@ -92,7 +92,10 @@ class ApplicationIntegrationTest {
         // Guards against the container silently using a different server than
         // Compose and production (e.g. a moving tag): the version comes from the
         // running server, not from the image string.
-        String expectedVersion = PostgresTestcontainer.IMAGE.replaceAll("^postgres:([0-9.]+).*$", "$1");
+        // The variant suffix (-alpine) is optional in a tag and the server never
+        // reports it, so only the part before it can be compared.
+        String tag = PostgresTestcontainer.IMAGE.substring("postgres:".length());
+        String expectedVersion = tag.split("-")[0];
 
         assertThat(jdbc.queryForObject("SHOW server_version", String.class))
                 .startsWith(expectedVersion);
