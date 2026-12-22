@@ -1,3 +1,38 @@
+## Review (round 1): APPROVED
+
+Reviewed at `d6eb14f`, based on the current `main` (`11e7344`). No blocking findings.
+
+**Acceptance criteria**
+
+- PIT mutates only `domain` and `service` and runs 17 unit tests; the `*IntegrationTest` classes are excluded, and those are the only two in these packages that use Spring or Docker. The comments explain mutants, scope, why only unit tests, and where the report is; the strategy explains how to read it.
+- JaCoCo writes HTML and XML, excludes nothing and uses the limits of `CONSTRAINTS.md` (80% lines, 70% branches). PIT uses 80%.
+- The strategy sections "Mutation testing" and "Coverage" are complete. The frontend gate is in Task 47 by the owner's decision, so its absence is not a finding.
+
+**Run by the reviewer**
+
+| Check | Result |
+|---|---|
+| `./gradlew :app:pitest --rerun` | Passes: 70 of 78 killed (90%), 0 survived, 8 `NO_COVERAGE` (`Cart.getId` and seven `Record` getters, as documented); 16 s |
+| `./gradlew :app:test --rerun :app:jacocoTestCoverageVerification build` | Passes: 279 of 285 lines (97.9%), 70 of 80 branches (87.5%) |
+| Test counts | 335 app tests, re-run. 14 contract, 8 openapi-diff, 1 export and 136 frontend were up to date from earlier runs. 0 failed, 0 skipped |
+| PIT threshold raised to 95 | Fails: "Mutation score of 90 is below threshold of 95" |
+| Line limit alone raised to 0.99 | Fails: ratio 0.97 |
+| Branch limit alone raised to 0.90 | Fails: ratio 0.87 |
+| `addJUnitPlatformLauncher = true` | Fails with "did not pass without mutation", so the workaround is needed |
+
+The build file was restored after each experiment. The 33.7% frontend figure was not measured again.
+
+**Documentation checked:** the gradle-pitest-plugin changelog (launcher detection fixed in 1.20.0, unreleased), the Gradle JaCoCo plugin guide (the report does not depend on `test`; the verification is not part of `check`) and the JaCoCo change history (Java 25 since 0.8.14).
+
+**Findings, none blocking**
+
+- **Optional, follow-up in Task 35:** its card lists PIT but not `:app:jacocoTestCoverageVerification`. Until the nightly runs both, neither gate is enforced automatically. The handoff says so; the card of Task 35 should too.
+- **FYI, owner only:** the "Frontend unit coverage" row of `CONSTRAINTS.md` still says Task 33 wires it in. It is now Task 47.
+
+**Scope and skills.** Only owned paths changed; no secrets, no lowered threshold, no skipped test. The worker's skill record is present and has evidence. Skills invoked by the reviewer: `source-driven-development`, `documentation-and-adrs`, `code-review-and-quality`.
+
+---
+
 ## Answered: how should the frontend reach 80% line coverage?
 
 **Context.** `CONSTRAINTS.md` asks for at least 80% of lines in `frontend/src`, measured by Vitest, on every PR, and assigns it to this task. Counting every file, the 136 unit tests cover **33.7% (185 of 549 lines)**. 440 lines are needed.
