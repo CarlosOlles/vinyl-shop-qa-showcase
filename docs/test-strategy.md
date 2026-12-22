@@ -46,6 +46,17 @@ Two pipelines split the work ([ADR 0002](adr/0002-fast-pr-suite-and-full-nightly
 
 Because every rule is tested at the lowest layer that can catch it, a defect that breaks a single rule is caught on the pull request. A defect reaches the nightly only when it lives between pieces that each pass their own tests. The bug log records both outcomes.
 
+## API end-to-end tests
+
+The suite in `api-tests/` runs against an already running application and only talks HTTP to it.
+
+- **What it covers.** Flows that chain several requests: search, add to cart, change the quantity and read the total; adding a record twice, removing it and removing it again; two carts that never affect each other; walking every page of a filtered search. Each area also keeps a few representative 400 and 404 cases. The variants of each rule stay in `app/src/test`.
+- **Schema validation on every request.** `OpenApiValidation` checks each `/api` answer against the committed baseline `docs/openapi.yaml`, not against the specification the running application serves: an application that changed its own specification would otherwise validate itself. An undocumented status, content type or member fails the test. What the specification says about the request is ignored only when the API rejected it with a 400, because the error tests send invalid requests on purpose.
+- **What the schema cannot check.** Values, and the members of an error: the `ProblemDetail` schema requires none. `ProblemDetails` asserts `title`, `status`, `detail` and `instance` explicitly.
+- **Checking the checker.** `OpenApiValidationTest` feeds the validation canned answers that break the contract and expects each to be rejected, because a healthy application never sends one.
+- **Data.** Each test creates its own carts. The catalogue is read-only, and ids and expected results come from the API, so the same suite runs against any environment.
+- **Tags.** `smoke` marks one happy path per area (catalogue list, record detail, cart total) and runs on every pull request; the full suite runs every night.
+
 ## Contract testing
 
 The frontend and the API live in the same repository but are treated as if separate teams owned them: the contract ties them together, not the fact that they are deployed together. Pact checks what the consumer actually uses; `openapi-diff` checks what the provider publishes. Neither replaces the other ([ADR 0004](adr/0004-pact-in-addition-to-openapi-checks.md)).
