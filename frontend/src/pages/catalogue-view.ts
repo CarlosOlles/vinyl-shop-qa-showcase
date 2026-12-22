@@ -4,8 +4,9 @@
  * for each API answer. `catalogue.ts` only turns these views into elements.
  */
 import { ApiError } from '../api/client';
-import type { Page, RecordSummary } from '../api/records';
+import type { Page, RecordFilters, RecordSummary } from '../api/records';
 import { formatPrice } from '../shared/price';
+import { catalogueHref, hasFilters } from '../state/query';
 
 /**
  * Largest one-based page the API can be asked for: its zero-based `page` is a
@@ -35,11 +36,6 @@ export function toApiPage(displayPage: number): number {
   return displayPage - 1;
 }
 
-/** Address of a catalogue page; the page number lives in the query string so reload and history keep it. */
-function pageHref(displayPage: number): string {
-  return `/?page=${String(displayPage)}`;
-}
-
 export interface RecordCard {
   id: number;
   href: string;
@@ -62,16 +58,29 @@ export type CatalogueView =
   | { kind: 'out-of-range'; message: string; lastPageHref: string }
   | { kind: 'error'; message: string };
 
-/** What to show for a page of the catalogue the API returned. */
-export function catalogueView(result: Page<RecordSummary>, displayPage: number): CatalogueView {
+/**
+ * What to show for a page of the catalogue the API returned. Every link to another
+ * page keeps the `filters` the page was asked for with.
+ */
+export function catalogueView(
+  result: Page<RecordSummary>,
+  displayPage: number,
+  filters: RecordFilters,
+): CatalogueView {
+  const filtered = hasFilters(filters);
   if (result.totalElements === 0) {
-    return { kind: 'empty', message: 'There are no records in the catalogue yet.' };
+    return {
+      kind: 'empty',
+      message: filtered
+        ? 'No records match your search and filters.'
+        : 'There are no records in the catalogue yet.',
+    };
   }
   if (result.content.length === 0) {
     return {
       kind: 'out-of-range',
-      message: `Page ${String(displayPage)} does not exist. The catalogue has ${plural(result.totalPages, 'page')}.`,
-      lastPageHref: pageHref(result.totalPages),
+      message: `Page ${String(displayPage)} does not exist. ${filtered ? 'The results have' : 'The catalogue has'} ${plural(result.totalPages, 'page')}.`,
+      lastPageHref: catalogueHref(filters, result.totalPages),
     };
   }
   return {
@@ -80,8 +89,8 @@ export function catalogueView(result: Page<RecordSummary>, displayPage: number):
     records: result.content.map(toCard),
     pagination: {
       label: `Page ${String(displayPage)} of ${String(result.totalPages)}`,
-      previousHref: displayPage > 1 ? pageHref(displayPage - 1) : null,
-      nextHref: displayPage < result.totalPages ? pageHref(displayPage + 1) : null,
+      previousHref: displayPage > 1 ? catalogueHref(filters, displayPage - 1) : null,
+      nextHref: displayPage < result.totalPages ? catalogueHref(filters, displayPage + 1) : null,
     },
   };
 }

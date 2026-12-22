@@ -38,14 +38,52 @@ export interface Page<T> {
   totalPages: number;
 }
 
-export interface ListRecordsParams {
+/**
+ * What narrows the catalogue (docs/api-conventions.md, section 6). Every member
+ * that is present applies, combined with AND; a missing one means "not filtered".
+ */
+export interface RecordFilters {
+  /** Free text, found in the artist or the title ignoring case and accents. */
+  q?: string;
+  /** Earliest release year, inclusive. */
+  yearFrom?: number;
+  /** Latest release year, inclusive. */
+  yearTo?: number;
+  label?: string;
+  style?: string;
+  format?: Format;
+}
+
+/** The filter values that exist in the whole catalogue (`FacetsDto` on the server). */
+export interface Facets {
+  labels: string[];
+  styles: string[];
+  formats: Format[];
+  /** `null` only when the catalogue is empty, like `maxYear`. */
+  minYear: number | null;
+  maxYear: number | null;
+}
+
+export interface ListRecordsParams extends RecordFilters {
   /** Zero-based page number, as the API expects (Task 15). */
   page: number;
   /** Records per page; the API's default (20) when left out. */
   size?: number;
 }
 
-/** `GET /api/records`: one page of the catalogue, in catalogue order. */
+/** The filters that are set, as query parameters with the API's names. */
+export function filterParams(filters: RecordFilters): URLSearchParams {
+  const query = new URLSearchParams();
+  for (const name of ['q', 'yearFrom', 'yearTo', 'label', 'style', 'format'] as const) {
+    const value = filters[name];
+    if (value !== undefined) {
+      query.set(name, String(value));
+    }
+  }
+  return query;
+}
+
+/** `GET /api/records`: one page of the catalogue, searched and filtered, in catalogue order. */
 export function listRecords(
   params: ListRecordsParams,
   fetchFn: typeof fetch = fetch,
@@ -54,7 +92,15 @@ export function listRecords(
   if (params.size !== undefined) {
     query.set('size', String(params.size));
   }
+  for (const [name, value] of filterParams(params)) {
+    query.set(name, value);
+  }
   return getJson<Page<RecordSummary>>(`/records?${query.toString()}`, fetchFn);
+}
+
+/** `GET /api/records/facets`: the values the filter controls offer. */
+export function getFacets(fetchFn: typeof fetch = fetch): Promise<Facets> {
+  return getJson<Facets>('/records/facets', fetchFn);
 }
 
 /** `GET /api/records/{id}`: one record. Rejects with a 404 `ApiError` when it does not exist. */
