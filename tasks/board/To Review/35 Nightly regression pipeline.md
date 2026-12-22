@@ -67,3 +67,5 @@ The red case and the trigger are TEMPORARY commits followed by their reverts; th
 - `documentation-and-adrs`: the docs above.
 
 **Remaining.** `CONSTRAINTS.md` and the strategy still mention the unified report and Slack as planned (Tasks 36 and 37).
+
+**PR.** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/69
