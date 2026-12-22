@@ -1,0 +1,31 @@
+{
+  // Type checking only: Playwright transpiles the tests itself without checking
+  // types (https://playwright.dev/docs/test-typescript), so `tsc --noEmit` has to.
+  // Same strictness as frontend/tsconfig.json.
+  "compilerOptions": {
+    "target": "ES2023",
+    // DOM types are not included: tests drive the page from Node, and code that
+    // needs `window` or `document` is usually reaching around the UI.
+    "lib": ["ES2023"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "moduleDetection": "force",
+    "types": ["node"],
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "erasableSyntaxOnly": true
+  },
+  "include": ["playwright.config.ts", "fixtures", "pages", "tests"]
+}
