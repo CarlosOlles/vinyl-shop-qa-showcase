@@ -32,8 +32,9 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
  * the enum, a facets year that is not marked nullable.
  *
  * <p><b>Why this layer:</b> the spec is generated at runtime by springdoc from the
- * annotations, so only a running context shows it. Until Task 23 commits a
- * baseline, this is the only check on it.
+ * annotations, so only a running context shows it. The baseline
+ * check ({@code openApiCheck}, Task 23) reports that something changed; these
+ * assertions say what must never be wrong, even in an updated baseline.
  *
  * <p><b>Real vs mocked:</b> nothing is mocked. Same configuration as
  * {@code ApplicationIntegrationTest}, so it reuses that cached context and its
@@ -144,14 +145,14 @@ class RecordApiDocsTest {
                     json.assertThat().extractingPath(facets + ".properties.styles.items.type").isEqualTo("string");
                     json.assertThat().extractingPath(facets + ".properties.formats.items.enum").asArray()
                             .containsExactly("LP", "EP", "SINGLE");
-                    // Always present, and null only for an empty catalogue (OpenAPI 3.1 type
-                    // list; docs/api-conventions.md, section 2).
-                    json.assertThat().extractingPath(facets + ".properties.minYear.type")
-                            .asArray()
-                            .containsExactly("integer", "null");
-                    json.assertThat().extractingPath(facets + ".properties.maxYear.type")
-                            .asArray()
-                            .containsExactly("integer", "null");
+                    // Always present, and null only for an empty catalogue
+                    // (docs/api-conventions.md, section 2). OpenAPI 3.0 notation: 3.1
+                    // would be a type list, which openapi-diff cannot read (Task 23).
+                    for (String year : new String[] {"minYear", "maxYear"}) {
+                        String property = facets + ".properties." + year;
+                        json.assertThat().extractingPath(property + ".type").isEqualTo("integer");
+                        json.assertThat().extractingPath(property + ".nullable").isEqualTo(true);
+                    }
                 });
     }
 
@@ -190,6 +191,26 @@ class RecordApiDocsTest {
                     json.assertThat().extractingPath(detail + ".required").asArray()
                             .containsExactlyInAnyOrder(
                                     "id", "artist", "title", "year", "label", "style", "format", "price", "stock");
+                });
+    }
+
+    /**
+     * Edge case: swagger-core reads an example that looks like a number as one and
+     * drops its trailing zero, so {@code "19.90"} was published as {@code "19.9"},
+     * which the schema's own pattern rejects.
+     */
+    @Test
+    void priceExamplesFollowTheDocumentedPattern() {
+        assertThat(mvc.get().uri("/v3/api-docs"))
+                .hasStatusOk()
+                .bodyJson()
+                .satisfies(json -> {
+                    for (String schema : new String[] {"Record", "RecordDetail"}) {
+                        json.assertThat()
+                                .extractingPath("$.components.schemas." + schema + ".properties.price.example")
+                                .asString()
+                                .matches("^\\d+\\.\\d{2}$");
+                    }
                 });
     }
 }

@@ -25,8 +25,8 @@ spring-boot = "4.2.0"
 spring-dependency-management = "1.1.7"
 
 # springdoc 3.x is the line for Spring Boot 4; 3.3.0 is built on Boot 4.2.0.
-# It emits OpenAPI 3.1 by default, but openapi-diff only understands 3.0, so the
-# app must set springdoc.api-docs.version=openapi_3_0 (Task 23).
+# It emits OpenAPI 3.1 by default, but openapi-diff only understands 3.0, so
+# application.yml sets springdoc.api-docs.version=openapi_3_0 (Task 23).
 springdoc = "3.3.0"
 
 # Used by :api-tests, which does not import the Spring Boot BOM.
@@ -97,6 +97,8 @@ springdoc-openapi-webmvc-ui = { module = "org.springdoc:springdoc-openapi-starte
 pact-provider-junit5 = { module = "au.com.dius.pact.provider:junit5", version.ref = "pact-jvm" }
 pact-provider-spring7 = { module = "au.com.dius.pact.provider:spring7", version.ref = "pact-jvm" }
 openapi-diff-core = { module = "org.openapitools.openapidiff:openapi-diff-core", version.ref = "openapi-diff" }
+# Silences SLF4J's "no providers" warning when openapi-diff runs on its own (Boot manages the version).
+slf4j-nop = { module = "org.slf4j:slf4j-nop" }
 
 # --- API tests ---
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
