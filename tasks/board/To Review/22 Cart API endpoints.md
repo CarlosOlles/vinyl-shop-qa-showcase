@@ -36,14 +36,14 @@
 
 ## Handoff (round 1, backlog-worker)
 
-**PR:** PR_URL
+**PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/48
 
 **Summary:** Five cart endpoints, each answering with the whole cart (`id`, `items` with `lineTotal`, `total`; amounts as two-decimal strings). `CartService` holds the transactions and the 404s; `CartRepository` gained a one-query read (cart, lines, records) and a locking read for changes.
 
 **Files changed:**
 - New: `service/CartService.java`, `controller/CartController.java`, `controller/dto/CartDto.java` (with nested `ItemDto`), `AddCartItemRequest.java`, `ChangeCartItemQuantityRequest.java`.
 - Changed: `repository/CartRepository.java` (`findWithLinesById`, `findForUpdate`, `lockById`), `domain/CartLine.java` (`amount()` is now public), `application.yml` (strict JSON integers).
-- Tests: `CartServiceTest` (15 unit), `CartServiceIntegrationTest` (4), `CartControllerTest` (`@WebMvcTest`, every endpoint), `CartApiDocsTest` (OpenAPI spec), 3 more in `CartRepositoryTest`.
+- Tests: `CartServiceTest` (14 unit), `CartServiceIntegrationTest` (4), `CartControllerTest` (`@WebMvcTest`, every endpoint), `CartApiDocsTest` (OpenAPI spec), 3 more in `CartRepositoryTest`.
 - Docs: `docs/api-conventions.md` (sections 2, 7, 8), `app/README.md` (endpoints, curl examples).
 
 **Tests:** `./gradlew build` (includes `:app:test`): app 319 tests, 0 failures, 0 errors, 0 skipped; frontend 35 passed. The packaged jar was also run against a throwaway PostgreSQL: create, add, change, remove, 404s and 400s with curl, and 8 parallel adds of one record gave quantity 8.
