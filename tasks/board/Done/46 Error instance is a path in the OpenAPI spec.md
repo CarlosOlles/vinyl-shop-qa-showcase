@@ -60,3 +60,29 @@
 **Remaining issues:** none known.
 
 **PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/59
+
+---
+
+## Review report (round 1, 2026-12-22)
+
+**Verdict: APPROVED.** No blocking findings. Reviewed at `7c3179a`.
+
+**Acceptance criteria**
+- `instance` is `format: uri-reference` in the generated spec, pinned by `errorInstanceIsDocumentedAsAUriReference`. Setting the customizer back to `uri` in a scratch copy fails that test and no other in the class.
+- `docs/openapi.yaml` differs from `main` in that one line.
+- No response changes: the customizer edits only the generated document. A running app still answers `"instance":"/api/records/999999"`.
+- The PR explains the deliberate contract change.
+
+**Evidence (run by the reviewer)**
+- `./gradlew build`: successful, but its tasks were up to date, so the tests were forced: `./gradlew :app:test --rerun :app:openApiExport --rerun :app:openApiCheck` ran 335 tests, 0 failed, 0 skipped, and `openApiCheck` passed. The frontend tests were not rerun (no frontend change).
+- Task 30's suite (commit `5e73bc2`, not committed here) against this branch's app in a separate Compose project: 39 tests, 16 failed with the spec from `main`, 0 failed with this spec.
+
+**Other checks**
+- Sources checked: RFC 9457 section 3.1.5 allows a relative reference and its JSON Schema uses `uri-reference`; the springdoc FAQ documents the `OpenApiCustomizer` bean. The project has no `GroupedOpenApi`, which such a bean would not cover.
+- If `ProblemDetail` ever leaves the spec, the customizer fails loudly instead of silently doing nothing.
+- Only owned paths changed, no secrets. `docs/api-conventions.md` section 7 already describes `instance` as the request path, so no other documentation is needed.
+- The worker's skill record is present and matches the change.
+
+**FYI:** `ProblemDetail.type` keeps `format: uri`, while the RFC's schema uses `uri-reference` there too. The API sends no relative `type`, so nothing fails today.
+
+**Skills used:** code-review-and-quality, test-driven-development, source-driven-development, api-and-interface-design.
