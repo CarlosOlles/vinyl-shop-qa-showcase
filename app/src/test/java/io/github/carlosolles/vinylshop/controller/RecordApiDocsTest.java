@@ -19,7 +19,8 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
  * {@code GET /api/records/{id}} with its 64-bit path id, the 200, 400 and 404
  * responses and the record detail schema; the catalogue filters with
  * their types and the allowed formats, and {@code GET /api/records/facets} with
- * its schema (Task 19); the search term {@code q} (Task 20).
+ * its schema (Task 19); the search term {@code q} (Task 20); and the
+ * {@code instance} of the error schema every endpoint shares (Task 46).
  *
  * <p><b>Layer:</b> integration (full Spring context with springdoc, MockMvc).
  *
@@ -29,7 +30,8 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
  * missing default, a price described as a number, members not marked required (a
  * response without them would then pass validation), a filter missing or typed
  * loosely (the search term {@code q} included), a format list that drifts from
- * the enum, a facets year that is not marked nullable.
+ * the enum, a facets year that is not marked nullable, an error {@code instance}
+ * whose format rejects the path the API answers.
  *
  * <p><b>Why this layer:</b> the spec is generated at runtime by springdoc from the
  * annotations, so only a running context shows it. The baseline
@@ -212,5 +214,20 @@ class RecordApiDocsTest {
                                 .matches("^\\d+\\.\\d{2}$");
                     }
                 });
+    }
+
+    /**
+     * Edge case: springdoc publishes a {@code java.net.URI} as {@code format: uri},
+     * an absolute URI, but {@code instance} is the request path, so every error
+     * response failed validation against the spec (found by Task 30). A path is a
+     * {@code uri-reference}, the format RFC 9457 gives this member.
+     */
+    @Test
+    void errorInstanceIsDocumentedAsAUriReference() {
+        assertThat(mvc.get().uri("/v3/api-docs"))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.components.schemas.ProblemDetail.properties.instance.format")
+                .isEqualTo("uri-reference");
     }
 }

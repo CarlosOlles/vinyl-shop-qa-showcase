@@ -66,6 +66,7 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - [ ] C4 Checkpoint: v1 feature complete *(owner sign-off)*
 - [ ] 28 Pact consumer tests for the API client
 - [ ] 29 Pact provider verification
+- [ ] 46 Error instance is a path in the OpenAPI spec *(bug found by 30, before it)*
 - [ ] 30 API E2E suite with REST Assured
 - [ ] 31 Playwright project setup
 - [ ] 32 Playwright regression cases
