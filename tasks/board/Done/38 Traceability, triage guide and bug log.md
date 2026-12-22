@@ -1,3 +1,32 @@
+## Review (round 1): APPROVED
+
+Reviewed at `3ffbc12`, on top of `main` at `ddf1f26`. No blocking findings.
+
+**Acceptance criteria**
+- **Traceability: met.** An independent script compared the document with the live issues #8 to #12: 45 scenarios, same names and order. All 172 test references exist at the layer stated, and the counts per layer are right.
+- **The named tests prove their scenarios.** I read the API and UI suites, the search and filter slices, the catalogue service integration tests and most of the frontend tests in full, plus selected controller, cart and service tests, covering all five stories. I found no test listed under a scenario it does not prove. I did not read the Pact tests, `CartRepositoryTest`, `CartServiceTest` or `CartServiceIntegrationTest`; for those I only checked that the names exist.
+- **Known gaps: all six are real.** The closest tests do what the second column says and no more. For example, the only 500 answers in the page tests are on the cart page, and the only reload of a filtered address is the one Back causes. I found no other gap in the tests I read.
+- **Triage guide: met.** The five categories match the bug form and the existing labels, and the field table matches `bug-report.yml`. It names no artifact, so Task 34 cannot make it wrong.
+- **Bug log: met.** It has the five columns and no rows.
+
+**Time to detection:** the definition is sound. Both cases start when the bug enters the place that is checked (push or merge) and end at the red result.
+
+**Links:** the relative links and anchors resolve. The GitHub links point to the five issues read above.
+
+**Optional, not blocking**
+1. Triage guide: a nightly can also fail with every test green, on the mutation or coverage threshold. The plan (section 6) expects this in v2, when a surviving mutant reveals a product bug. The questions assume a failed test, so one line for this case would help. It fits Task 35, which adds those gates to the nightly.
+2. Bug log: "to the failed run" does not say whether the run's start or end counts. Decide when the first nightly row is written.
+
+**Tests**
+- `npm --prefix frontend test -- <filters matching the page, form and store tests>`: 157 of 157 passed in 14 files.
+- The backend, contract and API smoke suites were not run locally, because only documents change. `pr-gate` was green on `3ffbc12`. The UI suite was read, not run.
+
+**Scope and skill record:** only the three documents and this card change. The worker's skill record is complete and has evidence.
+
+**Skills used:** documentation-and-adrs, code-review-and-quality.
+
+---
+
 # Task 38: Traceability, triage guide and bug log
 
 **Priority:** LOW
