@@ -70,3 +70,5 @@
 Considered and not invoked: ci-cd-and-automation (no pipeline change).
 
 **Files changed:** the three documents and this card. No other document needs a change: the test strategy, ADR 0002, `CONSTRAINTS.md` and the pull request template already refer to these files.
+
+**PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/65
