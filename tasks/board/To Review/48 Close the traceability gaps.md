@@ -39,7 +39,7 @@
 
 Pull request: https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/67
 
-Tests and documentation only; no production code changed. No new test found a bug.
+Tests, documentation and one Gradle input; no production code changed. No new test found a bug.
 
 | Gap | Test | Layer |
 |---|---|---|
@@ -50,7 +50,7 @@ Tests and documentation only; no production code changed. No new test found a bu
 | #10 formats | New in `filters.dom.test.ts`: `knows exactly the formats of the API contract`, `offers every format of the API contract and applies the chosen one` | Unit |
 | #12 cart reload | `cart.spec.ts`, `the cart survives a reload and moving between pages`, extended to two records and a changed quantity | UI: needs a real reload |
 
-**Files:** the four test files above, `frontend/test-support/formats.ts` (new), `docs/traceability.md` and this card.
+**Files:** the four test files above, `frontend/test-support/formats.ts` (new), `app/build.gradle.kts` (one input), `docs/traceability.md` and this card.
 
 **Results**
 
@@ -71,7 +71,12 @@ Tests and documentation only; no production code changed. No new test found a bu
 - **The page's formats are read from the source of `state/query.ts`.** The list is not exported and production code was out of scope. A format added only to the page cannot be found through the form, which offers what the API sends. If the list or the contract changes shape, the helper throws instead of comparing nothing. Exporting `FORMATS` would be cleaner.
 - **The table of scenarios per layer in `docs/traceability.md` did not change.** The new tests are in layers those scenarios already had. A script counted the rows again and checked that every test name in the document exists in its file.
 
-**Remaining issue:** the Gradle task `frontendTest` does not declare `docs/openapi.yaml` as an input. After a change to that file alone, a local `./gradlew build` can skip the format tests as up to date. A clean checkout, as in CI, runs them. The fix is one `inputs.file` line in `app/build.gradle.kts`, which this task does not own.
+**Gradle input** (added at the orchestrator's request): `frontendTest` in `app/build.gradle.kts` now declares `docs/openapi.yaml` as an input, because the format tests read it. Without it, a change to that file alone left the task up to date. `frontend/test-support/` and `vitest.config.ts` were already inputs.
+
+- Run twice: the second run is `UP-TO-DATE`. After a temporary edit of `docs/openapi.yaml`, `test-support/formats.ts` or `vitest.config.ts`, it runs again (177 of 177 each time). The files were restored.
+- `updateOpenApiBaseline` writes the same file. `./gradlew updateOpenApiBaseline :app:frontendTest` still passes.
+
+**Remaining limit:** in that combined command the frontend tests run first, against the old baseline; the next run uses the new one. The opposite order is not possible: exporting the baseline needs the frontend build, which runs after the frontend tests. `mustRunAfter` was tried and failed the build.
 
 **Skills used**
 

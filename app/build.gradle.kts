@@ -279,6 +279,8 @@ val frontendTest = tasks.register<NpmTask>("frontendTest") {
         listOf("--", "--reporter=default", "--reporter=junit", "--outputFile.junit=${it.asFile.absolutePath}")
     }
     inputs.files(frontendSources).withPathSensitivity(PathSensitivity.RELATIVE)
+    // Outside frontend/, but filters.dom.test.ts compares its formats with the page's.
+    inputs.file(openApiBaseline).withPathSensitivity(PathSensitivity.RELATIVE)
     outputs.file(report)
 }
 
