@@ -1,3 +1,47 @@
+## Review (round 1, reviewer): CHANGES_REQUESTED
+
+Reviewed commit `93f66a6` (PR #49). One blocking defect, one missing test; the rest is in good shape.
+
+### Required
+
+1. **The cart page shows a wrong cart and total when a change fails right after one that succeeded** (`frontend/src/pages/cart.ts`, `change()`). `shownCart`, the cart to go back to after a failure, is only set in `showCart()`. The answer to a change is not shown when a newer change is waiting, so it is not remembered either. If the newer change then fails, `showCart(shownCart)` brings back the cart from before **both** changes. Reproduced against the packaged app, with only the second request made to fail:
+   - Quantity 2 → 5 (applied), then → 6 (network error): the page shows quantity 2 and total €99.30; the API has 5 and €174.00; the header, updated by the store, says "Cart (7)".
+   - Remove "Miles Davis Volume 1" (applied), then change another line (network error): the removed record is back in the list and the total is still €99.30; the API has €147.00.
+
+   The page stays wrong until the next successful change or a reload. Pressing the arrow keys in the quantity field queues changes like this in normal use.
+   **Fix:** remember every successful answer, shown or not (in `change()`, set `shownCart = cart` before comparing `thisChange` with `latestChange`).
+   **Test:** pin it with a unit test that fails first. `cart.ts` cannot be loaded in the Node-only Vitest, so put the "last known cart" where it can be tested without the DOM (for example in the store, which already sees every answer).
+
+2. **Untested rule in `readCart()`** (`frontend/src/state/cart-store.ts`): "another tab may have started a new cart in the meantime: keep that one". Removing the `storedId() === id` condition leaves all 93 tests green, although losing a valid cart is the risk the test file names. Add a case where the stored id changes while the `GET` that answers 404 is in flight.
+
+### Optional
+
+- When the older of two overlapping changes fails and the newer one succeeds, the success message replaces the error at once, so the shopper may never learn that the first change was lost. The lines and total shown are right.
+- With localStorage blocked, the messages say "Check your connection", which is not the cause. The page keeps working and no cart is created on the server.
+
+### Checked, no findings
+
+- **404s:** an unknown id gives `add` 404 → `GET` 404 → one new cart, also with two quick adds. A repeated `DELETE` on the real API keeps the cart and its id. A record removed elsewhere is announced as "no longer in your cart".
+- **Double click on Add:** four quick first adds (two on one record) sent one `POST /api/carts` and four item requests; the header showed 4.
+- **Double click on Remove:** the case the worker could not reproduce. With an instant `DELETE` answer and a native double click, the second click (`detail=2`) landed on the next record's button and was ignored; only the first record was removed.
+- **localStorage:** a corrupt value is ignored and replaced on the next add; blocked storage fails the add with a message and sends no request.
+- **Focus and announcements:** focus stays in the field after a quantity change and moves to the heading after a removal, including the last one; the status text says what happened. An invalid quantity sets `aria-invalid` and `aria-describedby`, and a valid one clears them.
+- **Security:** API text only through `textContent`; the stored id is checked and encoded in the path; no secrets.
+- **Scope and docs:** only owned paths changed, no new dependency. Leaving the docs unchanged is right: `docs/api-conventions.md` covers the cart and there is no new command.
+- **Worker's skill record:** present, with evidence, and it covers the change type.
+
+### Evidence
+
+- `npm --prefix frontend test`: 93 passed of 93, 0 skipped. `run lint` and `run build`: clean.
+- PR checks (`pr-gate`, `build-and-smoke`, `frontend-lint`, `actionlint`, SonarCloud): all pass. `./gradlew build` and the API smoke tests were not run locally.
+- Six mutations of `cart-store.ts`: five caught, one survived (finding 2). File restored.
+- Browser checks used the Compose stack on port 8080 (stopped afterwards; the local volume keeps the test carts). Except for the native double click, clicks and edits were scripted.
+- Not checked: a real back/forward cache restore, "Try again" on the three pages, a screen reader, narrow widths.
+
+**Skills invoked:** test-driven-development, frontend-ui-engineering, fixing-accessibility, security-and-hardening, anthropic-skills:built-in-browser; code-review-and-quality preloaded.
+
+---
+
 # Task 27: Frontend cart
 
 **Priority:** HIGH
