@@ -1,3 +1,16 @@
+## Review round 2: APPROVED
+
+Reviewed at `e275dd6` (PR 63). All five findings of round 1 are fixed, and there are no new ones.
+
+- **Breaking rules on purpose:** I repeated the seven changes that no test caught in round 1, and all are caught now, including findings 1 and 2. Five more are caught too: `aria-busy` left on the catalogue and on the record page, the "Add to cart" error style never set, an older success being shown, and the double-click guard removed. That completes acceptance criterion 4, now ticked.
+- **Tests** (scratch copy of `e275dd6`, after `npm ci`): `npm test -- --coverage` 172 of 172, 97.26% of lines (534 of 549). `run lint` and `run typecheck` pass. `./gradlew build` was not run locally; it passed in CI, and `pr-gate` is green on `e275dd6`. The Playwright tests were not run.
+- **Diff since `7a92be9`:** only tests, test support, one paragraph of the strategy and this card. No production code, threshold or exclusion changed, and no assertion was weakened.
+- **Documentation:** the "Overlap" paragraph and the header of `cart.dom.test.ts` now say that the lasting error is tested in both layers, which matches `e2e/tests/cart.spec.ts`.
+
+**Skills used in the review:** `test-driven-development`, `code-review-and-quality`.
+
+---
+
 ## Review round 1: CHANGES_REQUESTED
 
 Reviewed at `63ed8f1` (PR 63). No production code changes, and the production code is correct. Two rules of the cart page can still be broken with every test green, and the first is one that acceptance criterion 4 names. Both need only a short test in `frontend/src/pages/cart.dom.test.ts`.
@@ -44,7 +57,7 @@ Reviewed at `63ed8f1` (PR 63). No production code changes, and the production co
 - [x] Vitest runs the page tests with an emulated DOM (jsdom or happy-dom; the choice and its reason are recorded). Tests that need no DOM keep running in plain Node.
 - [x] `npm --prefix frontend test -- --coverage` enforces at least 80% of lines, counting every file in `frontend/src`. The threshold is not lowered and no page file is excluded to reach it; any exclusion of test-only support code is justified in a comment.
 - [x] The tests check behaviour a user can notice (what is shown, what is sent to the API, where the focus goes), not lines for their own sake. They include the rules of the wiring: a double click on Remove, only the latest cart change being shown, and errors with "Try again".
-- [ ] Breaking each of those rules on purpose makes a test fail.
+- [x] Breaking each of those rules on purpose makes a test fail.
 - [x] `docs/test-strategy.md` says what the emulated DOM covers, what it cannot prove (layout, real focus and browser navigation) and what stays in Playwright. Cases already covered by Playwright are not copied without a reason.
 - [x] Every new test file has its documentation header.
 
