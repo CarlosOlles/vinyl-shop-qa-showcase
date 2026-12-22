@@ -74,7 +74,7 @@
 
 ## Review report (round 1, 2026-12-22): APPROVED
 
-Reviewed ref: `165b8d2` (up to date with `main`, `pr-gate` green), on a clean checkout.
+Reviewed ref: `165b8d2` (`pr-gate` green), on a clean checkout. Task 26 (#51) merged during the review; `main` was then merged into this branch before landing.
 
 **Validation run by the reviewer**
 - `./gradlew clean build`: passed. `:app:test` 320, `openApiExport` 1, `openApiDiff` 8; 0 failed, 0 skipped. The export is byte-identical to `docs/openapi.yaml` on Windows, and the check also passes on the Linux CI runner.
