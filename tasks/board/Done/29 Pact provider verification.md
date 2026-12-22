@@ -67,3 +67,27 @@
 **Documentation:** `docs/test-strategy.md` (Contract testing) and `CLAUDE.md` (the new commands; the stale words about `test:pact` are gone). `app/README.md` does not describe tests, so it is unchanged.
 
 **Remaining:** none.
+
+
+## Review (round 1, reviewer): APPROVED
+
+Reviewed at `776d690` (branch up to date with `main`). No blocking findings.
+
+**Evidence (own runs):**
+- `./gradlew :app:pactConsumerTest --rerun :app:contractTest --rerun`: consumer 14 of 14, provider 14 of 14, 0 skipped; `frontend/pacts` unchanged afterwards. The 14 test cases match the 14 interactions of the pact by name.
+- Every interaction is really verified: with all 14 expected statuses in the pact changed to 299, all 14 tests failed. Gradle ran the task again for the changed pact alone, so the declared input works. Reverted.
+- A renamed response field fails: `price` in `RecordDto` and `total` in `CartDto`, renamed together in the JSON, failed 8 of 14 (3 catalogue, 5 cart) with `Actual map is missing the following keys: price` / `total`. Reverted.
+- `:app:test --dry-run` does not list `contractTest`; `check --dry-run` does. The results of `:app:test` contain no contract test.
+- `./gradlew build`: successful. `:app:test` 334 of 334 (up to date, not run again), `:app:contractTest` 14 of 14, `openApiCheck` passed. API smoke was not run locally; `build-and-smoke` passed in the PR pipeline.
+
+**Acceptance criteria:** all four met. The states use `TestDataBuilders`; the cart and record ids are returned to Pact and reach the path and the request body.
+
+**API use checked:** the pact-jvm 4.7.7 READMEs confirm the test template, `HttpTestTarget`, `pact_do_not_track` as a system property, JDK 17+ (tested up to 27), and that a run with no pacts fails by default. The junit5 README does not describe `@State` methods that return a map (it refers to the JUnit 4 runner docs); the interactions that use the ids pass, which confirms it here.
+
+**Notes, no action needed:**
+- FYI: the `Not all of the 14 interactions were verified` message appears 13 times and is progress noise, as the handoff says.
+- FYI: `check` verifies only the committed pact, by design; until Task 34 adds the drift check, a stale pact is not detected by the pipeline.
+
+**Scope and documentation:** only owned paths changed. `docs/test-strategy.md` and `CLAUDE.md` match the behaviour. The worker's skill record is complete and its evidence holds.
+
+**Skills used:** code-review-and-quality, test-driven-development, source-driven-development, api-and-interface-design.
