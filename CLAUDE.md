@@ -57,4 +57,10 @@ Frontend (`frontend/`, Node 24 pinned to an exact version in `frontend/.nvmrc` (
 - `npm --prefix frontend run lint`: ESLint (fails on any warning, `--max-warnings 0`) plus Prettier check; `npm --prefix frontend run format` rewrites formatting.
 - `npm --prefix frontend run typecheck`: `tsc --noEmit` only.
 
+UI E2E tests (`e2e/`, Playwright against an already running app; start it first with `docker compose up --build -d --wait`; run `npm --prefix e2e ci` once, and `npx playwright install chromium` in `e2e/` once and after each Playwright update). Conventions, page objects and fixtures are in [`e2e/README.md`](e2e/README.md):
+- `npm --prefix e2e run test:smoke`: only the `@smoke` golden path (same as `npx playwright test --grep "@smoke"` in `e2e/`).
+- `npm --prefix e2e run test:regression`: only the `@regression` tests; `npm --prefix e2e test` runs everything.
+- Base URL: the `E2E_BASE_URL` environment variable; default `http://localhost:8080`.
+- `npm --prefix e2e run lint` / `run typecheck` / `run format`: as in the frontend; the lint also rejects `waitForTimeout`, CSS/XPath selectors and skipped or focused tests.
+
 CI (`.github/workflows/pr.yml`, runs on every pull request to `main` and again on every push to `main`, which saves the Gradle and npm caches that PR runs restore, Task 42): `actionlint` on the workflow files, frontend lint, then `./gradlew build`, the Compose stack built from that jar (`JAR_SOURCE=prebuilt`) and `apiSmokeTest`. The `pr-gate` job fails if any other job failed or was cancelled; it is the only check branch protection requires, so jobs can be added or renamed without touching the repository settings. Test reports and Compose logs are uploaded as the `test-reports` artifact when a job fails. `gh pr checks <PR>` / `gh run watch` follow a run.
