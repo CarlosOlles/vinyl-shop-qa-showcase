@@ -41,7 +41,7 @@
 
 ## Handoff (round 1, 2026-12-22)
 
-**PR:** PR_URL
+**PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/52
 
 **Implementation summary:** `OpenApiSpecExportTest` (tag `openapi`) writes `/v3/api-docs.yaml` to `app/build/openapi/openapi.yaml`. `openApiCheck` compares it with the committed `docs/openapi.yaml` and fails on any difference, as `BREAKING CHANGE` or `NON-BREAKING CHANGE`, with the first differing line and openapi-diff's report. `updateOpenApiBaseline` copies the export over the baseline. `check` depends on `openApiCheck`, so `./gradlew build` and the PR pipeline run it (no workflow change). The baseline covers list (with filters and search), detail, facets and the five cart operations.
 
