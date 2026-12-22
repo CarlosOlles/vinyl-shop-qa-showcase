@@ -5,6 +5,7 @@
  */
 import { ApiError } from '../api/client';
 import type { Page, RecordSummary } from '../api/records';
+import { formatPrice } from '../shared/price';
 
 /**
  * Largest one-based page the API can be asked for: its zero-based `page` is a
@@ -103,9 +104,7 @@ function toCard(record: RecordSummary): RecordCard {
     title: record.title,
     artist: record.artist,
     details: [String(record.year), record.label, record.style, record.format].join(' · '),
-    // The API sends an exact two-decimal string (section 4); it is shown as is,
-    // never parsed into a float. The shop has one currency, the euro.
-    price: `€${record.price}`,
+    price: formatPrice(record.price),
     availability: record.stock > 0 ? 'In stock' : 'Sold out',
   };
 }
