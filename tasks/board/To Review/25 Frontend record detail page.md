@@ -62,3 +62,5 @@
 **Documentation:** none needed. No new command, configuration or endpoint, and `app/README.md` already lists `/record.html`.
 
 **Remaining issues:** after "Try again", keyboard focus returns to the page body because the button is replaced. The catalogue page behaves the same, so it is best fixed on both together.
+
+**PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/47 (branch `feat/25-record-detail-page`)
