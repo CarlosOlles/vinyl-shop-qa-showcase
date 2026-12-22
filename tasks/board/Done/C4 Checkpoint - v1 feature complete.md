@@ -202,3 +202,25 @@ Answer, from the owner Carlos Ollés in chat on 2026-12-22: "I sign off C4. add 
 2. **Follow-up tasks:** no new task. "Those cases" are three API cases for the existing Task 30: a walk through search, filters and pagination together; the rest of the cart lifecycle; and two independent carts. The orchestrator adds them to card 30 in Task 30's own branch, so this branch does not change that card.
 
 The card moves to `To Review`. The round 2 evidence was not run again.
+
+
+## Review report (reviewer, round 2, 2026-12-22)
+
+**Verdict: APPROVED.** No blocking findings. Reviewed at `a3ded0d` (clean checkout, equal to the PR head, up to date with `main` at `572dd28`).
+
+**Checked by the reviewer**
+- Sign-off: the card quotes the owner's chat messages word for word, both "fix the bug first" and "I sign off C4. add those cases to T30 and continue the implementation", with name and date.
+- Scope: the branch differs from `main` only in this card. Card 30 is untouched.
+- Dependencies: C3, 21 to 27 and 45 are all in `Done`.
+- `./gradlew build --rerun-tasks`: BUILD SUCCESSFUL, 16 tasks executed. `:app:test` 334, `:app:openApiDiff` 8, `:app:openApiExport` 1, `:app:frontendTest` 136; 0 failed, errors or skipped. The counts equal those in the card. `:app:openApiCheck` ran in this build.
+- The round 1 defect: `CartNoStoreFilter` and its `CartControllerTest` assertion are on this branch, and card 32 lists the Back case, as the card says.
+- Every acceptance and verification box has evidence in the card, produced on this product code.
+
+**Not repeated by the reviewer:** the browser flows and `apiRegressionTest` against the Compose stack. For those this review relies on the worker's recorded evidence.
+
+**Findings**
+- FYI: the owner's words say "those cases" without listing them. The three cases named in the card are the worker's record of that conversation; the review of Task 30 should check that they reached card 30.
+
+**Skill record:** present, with evidence for each skill; round 2 states openly that none was invoked again. No behaviour changed, so test-driven-development is not required. Documentation: none needed.
+
+**Skills invoked by the reviewer:** code-review-and-quality, git-workflow-and-versioning.
