@@ -1,4 +1,4 @@
-## NEEDS-OWNER: how should the frontend reach 80% line coverage?
+## Answered: how should the frontend reach 80% line coverage?
 
 **Context.** `CONSTRAINTS.md` asks for at least 80% of lines in `frontend/src`, measured by Vitest, on every PR, and assigns it to this task. Counting every file, the 136 unit tests cover **33.7% (185 of 549 lines)**. 440 lines are needed.
 
@@ -19,6 +19,8 @@ The wiring creates elements and listens to events, so it needs a DOM. The unit t
 **Also to decide:** the backend part is finished and does not depend on this. It can merge first if the frontend coverage moves to its own card, which must be done before Task 34 adds the check to the PR pipeline.
 
 **State of the branch.** The frontend check is configured with the 80% threshold and nothing excluded, so `npm --prefix frontend test -- --coverage` fails today. `npm test`, `./gradlew build` and the PR pipeline do not run it and are green.
+
+**Answer (owner, 2026-12-22, in chat):** "go with A". The backend part of this task merges now; the emulated DOM tests and the frontend coverage gate move to Task 47, which C5 waits for.
 
 ---
 

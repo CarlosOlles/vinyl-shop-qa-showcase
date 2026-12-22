@@ -1,4 +1,4 @@
-# Checkpoint C5: Full pyramid (after Tasks 28–33)
+# Checkpoint C5: Full pyramid (after Tasks 28–33 and 47)
 
 **Priority:** HIGH
 
@@ -15,7 +15,7 @@
 **Verification:**
 - [ ] Evidence for every check above is in the card and was produced in this run, not copied from earlier handoffs.
 
-**Dependencies:** C4, 28, 29, 30, 31, 32, 33
+**Dependencies:** C4, 28, 29, 30, 31, 32, 33, 47
 
 **Parent:** None
 
