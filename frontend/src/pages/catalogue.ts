@@ -1,17 +1,20 @@
 /**
- * Entry point of index.html: the catalogue, one page at a time.
+ * Entry point of index.html: the catalogue, searched and filtered, one page at a
+ * time.
  *
- * The page number is in the query string (`/?page=2`) and the pagination
- * controls are plain links, so reload, bookmarks and back/forward keep the page
- * with no client-side routing (D10). All decisions live in `catalogue-view.ts`;
+ * The page number, the search and the filters are in the query string
+ * (`/?style=Jazz&page=2`) and the pagination controls are plain links, so reload,
+ * bookmarks and back/forward keep them with no client-side routing (D10). All decisions live in `catalogue-view.ts`;
  * this module only builds elements. Text from the API is always set with
  * `textContent`, never `innerHTML` (docs/api-conventions.md, section 7).
  */
 import { listRecords } from '../api/records';
 import { addToCart } from '../components/add-to-cart';
+import { filterForm } from '../components/filters';
 import { renderHeader } from '../layout/header';
 import { element, focusHeading, link } from '../shared/dom';
 import { appRoot } from '../shared/page';
+import { filtersFromSearch, yearRangeError } from '../state/query';
 import {
   catalogueView,
   errorView,
@@ -90,6 +93,7 @@ const heading = element('h1', 'Catalogue');
 heading.id = 'catalogue-heading';
 const region = element('section');
 region.setAttribute('aria-labelledby', heading.id);
+const filters = filtersFromSearch(location.search);
 
 async function load(): Promise<void> {
   const displayPage = pageFromSearch(location.search);
@@ -99,7 +103,11 @@ async function load(): Promise<void> {
   region.replaceChildren(loading);
   let view: CatalogueView;
   try {
-    view = catalogueView(await listRecords({ page: toApiPage(displayPage) }), displayPage);
+    view = catalogueView(
+      await listRecords({ ...filters, page: toApiPage(displayPage) }),
+      displayPage,
+      filters,
+    );
   } catch (error: unknown) {
     view = errorView(error);
   }
@@ -108,5 +116,11 @@ async function load(): Promise<void> {
 }
 
 renderHeader();
-appRoot().replaceChildren(heading, region);
-void load();
+appRoot().replaceChildren(heading, filterForm(filters), region);
+if (yearRangeError(String(filters.yearFrom ?? ''), String(filters.yearTo ?? '')) === null) {
+  void load();
+} else {
+  // A hand-edited address: the form says what is wrong, and the API would only
+  // answer 400.
+  region.append(element('p', 'No records shown. Correct the years and apply again.'));
+}

@@ -6,7 +6,7 @@
  * - Risk covered: an off-by-one between the one-based page people see
  *   (`/?page=2`) and the API's zero-based `page` (docs/api-conventions.md,
  *   section 5); a hand-edited query string breaking the page; wrong pagination
- *   links at the first and last page; empty and error states that say nothing
+ *   links at the first and last page, or links that drop the active filters; empty and error states that say nothing
  *   useful or render an API message as HTML.
  * - Why this layer: all of it is pure logic over the query string and the API's
  *   page envelope, so it is tested here without a browser. The DOM wiring
@@ -74,7 +74,7 @@ describe('toApiPage', () => {
 
 describe('catalogueView', () => {
   it('lists each record with a link to its detail page, its details and its price', () => {
-    const view = catalogueView(page(), 1);
+    const view = catalogueView(page(), 1, {});
 
     expect(view.kind).toBe('list');
     expect(view.kind === 'list' && view.records).toEqual([
@@ -91,19 +91,19 @@ describe('catalogueView', () => {
   });
 
   it('marks a record with no stock as sold out', () => {
-    const view = catalogueView(page({ content: [record({ stock: 0 })] }), 1);
+    const view = catalogueView(page({ content: [record({ stock: 0 })] }), 1, {});
 
     expect(view.kind === 'list' && view.records[0]?.availability).toBe('Sold out');
   });
 
   it('shows the price string as the API sent it, without float rounding', () => {
-    const view = catalogueView(page({ content: [record({ price: '0.10' })] }), 1);
+    const view = catalogueView(page({ content: [record({ price: '0.10' })] }), 1, {});
 
     expect(view.kind === 'list' && view.records[0]?.price).toBe('€0.10');
   });
 
   it('links to the previous and next page from a middle page', () => {
-    const view = catalogueView(page({ page: 1 }), 2);
+    const view = catalogueView(page({ page: 1 }), 2, {});
 
     expect(view.kind === 'list' && view.pagination).toEqual({
       label: 'Page 2 of 3',
@@ -113,26 +113,26 @@ describe('catalogueView', () => {
   });
 
   it('has no previous link on the first page', () => {
-    const view = catalogueView(page(), 1);
+    const view = catalogueView(page(), 1, {});
 
     expect(view.kind === 'list' && view.pagination.previousHref).toBeNull();
   });
 
   it('has no next link on the last page', () => {
-    const view = catalogueView(page({ page: 2 }), 3);
+    const view = catalogueView(page({ page: 2 }), 3, {});
 
     expect(view.kind === 'list' && view.pagination.nextHref).toBeNull();
   });
 
   it('summarises how many records the catalogue has', () => {
-    expect(catalogueView(page(), 1)).toMatchObject({ summary: '57 records' });
-    expect(catalogueView(page({ totalElements: 1, totalPages: 1 }), 1)).toMatchObject({
+    expect(catalogueView(page(), 1, {})).toMatchObject({ summary: '57 records' });
+    expect(catalogueView(page({ totalElements: 1, totalPages: 1 }), 1, {})).toMatchObject({
       summary: '1 record',
     });
   });
 
   it('shows the empty state when the catalogue has no records', () => {
-    const view = catalogueView(page({ content: [], totalElements: 0, totalPages: 0 }), 1);
+    const view = catalogueView(page({ content: [], totalElements: 0, totalPages: 0 }), 1, {});
 
     expect(view).toEqual({ kind: 'empty', message: 'There are no records in the catalogue yet.' });
   });
@@ -141,12 +141,43 @@ describe('catalogueView', () => {
   // `content` (section 5); a bookmark like /?page=9 must lead back, not look
   // like an empty shop.
   it('offers the last page when the requested page is past the end', () => {
-    const view = catalogueView(page({ content: [], page: 8 }), 9);
+    const view = catalogueView(page({ content: [], page: 8 }), 9, {});
 
     expect(view).toEqual({
       kind: 'out-of-range',
       message: 'Page 9 does not exist. The catalogue has 3 pages.',
       lastPageHref: '/?page=3',
+    });
+  });
+});
+
+describe('catalogueView with a search or filters', () => {
+  it('keeps the filters in the pagination links', () => {
+    const view = catalogueView(page({ page: 1 }), 2, { q: 'miles davis', style: 'Jazz' });
+
+    expect(view.kind === 'list' && view.pagination).toMatchObject({
+      previousHref: '/?q=miles+davis&style=Jazz&page=1',
+      nextHref: '/?q=miles+davis&style=Jazz&page=3',
+    });
+  });
+
+  // An empty result must not read like an empty shop.
+  it('says that nothing matches instead of that the catalogue is empty', () => {
+    const noMatch = page({ content: [], totalElements: 0, totalPages: 0 });
+
+    expect(catalogueView(noMatch, 1, { q: 'zzz' })).toEqual({
+      kind: 'empty',
+      message: 'No records match your search and filters.',
+    });
+  });
+
+  it('keeps the filters in the link to the last page', () => {
+    const view = catalogueView(page({ content: [], page: 8 }), 9, { style: 'Jazz' });
+
+    expect(view).toEqual({
+      kind: 'out-of-range',
+      message: 'Page 9 does not exist. The results have 3 pages.',
+      lastPageHref: '/?style=Jazz&page=3',
     });
   });
 });

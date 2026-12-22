@@ -3,17 +3,20 @@
  *
  * - Pyramid layer: unit (Vitest, `npm test`).
  * - Risk covered: the catalogue asks for the wrong page or a malformed query
- *   string (docs/api-conventions.md, section 5: `page` is zero-based), or the
- *   detail page asks for the wrong record.
+ *   string (docs/api-conventions.md, section 5: `page` is zero-based), a filter is lost
+ *   or badly encoded on its way to the API, or the detail page asks for the wrong
+ *   record.
  * - Why this layer: building the request is pure logic; the response shape the
  *   real API returns is pinned by the Pact consumer tests (Task 28).
- * - Real / mocked: `listRecords` and `getRecord` are real; `fetch` is a stub that
+ * - Real / mocked: the client functions are real; `fetch` is a stub that
  *   records the URL and returns a canned body.
  */
 import { describe, expect, it } from 'vitest';
 import {
+  getFacets,
   getRecord,
   listRecords,
+  type Facets,
   type Page,
   type RecordDetail,
   type RecordSummary,
@@ -63,6 +66,39 @@ describe('listRecords', () => {
 
     expect(seen).toEqual(['/api/records?page=0&size=5']);
   });
+
+  it('sends every filter that is set, with the parameter names of the API', async () => {
+    const seen: string[] = [];
+
+    await listRecords(
+      {
+        page: 0,
+        q: 'davis',
+        yearFrom: 1950,
+        yearTo: 1960,
+        label: 'Columbia',
+        style: 'Jazz',
+        format: 'LP',
+      },
+      recordingFetch(seen),
+    );
+
+    expect(seen).toEqual([
+      '/api/records?page=0&q=davis&yearFrom=1950&yearTo=1960&label=Columbia&style=Jazz&format=LP',
+    ]);
+  });
+
+  // Edge case: `&`, `%`, `+` and accents are ordinary characters in names; sent
+  // raw, they would cut the value short or change it.
+  it('encodes special characters in the search and the filters', async () => {
+    const seen: string[] = [];
+
+    await listRecords({ page: 0, q: '100% + Camarón', label: 'A&M' }, recordingFetch(seen));
+
+    const sent = new URL(seen[0] ?? '', 'http://shop.test').searchParams;
+    expect(sent.get('q')).toBe('100% + Camarón');
+    expect(sent.get('label')).toBe('A&M');
+  });
 });
 
 describe('getRecord', () => {
@@ -73,5 +109,23 @@ describe('getRecord', () => {
 
     expect(seen).toEqual(['/api/records/42']);
     expect(record).toEqual(kindOfBlue);
+  });
+});
+
+describe('getFacets', () => {
+  it('requests the filter values that exist in the catalogue and returns them', async () => {
+    const seen: string[] = [];
+    const facets: Facets = {
+      labels: ['Blue Note', 'Columbia'],
+      styles: ['Jazz'],
+      formats: ['EP', 'LP'],
+      minYear: 1954,
+      maxYear: 2018,
+    };
+
+    const result = await getFacets(recordingFetch(seen, facets));
+
+    expect(seen).toEqual(['/api/records/facets']);
+    expect(result).toEqual(facets);
   });
 });
