@@ -27,7 +27,7 @@ test(
     await page.route(recordList, (route) => route.abort());
     await cataloguePage.goto();
     await expect(cataloguePage.results).toContainText(
-      'TEMPORARY The catalogue could not be loaded. Check your connection and try again.',
+      'The catalogue could not be loaded. Check your connection and try again.',
     );
     await expect(cataloguePage.recordTitles).toHaveCount(0);
 
