@@ -37,6 +37,8 @@
 
 ## Handoff (ready for review)
 
+Pull request: https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/67
+
 Tests and documentation only; no production code changed. No new test found a bug.
 
 | Gap | Test | Layer |
