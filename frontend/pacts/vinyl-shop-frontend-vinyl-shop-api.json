@@ -1121,7 +1121,7 @@
         "generators": {
           "body": {
             "$.recordId": {
-              "expression": "${recordId}",
+              "expression": "recordId",
               "type": "ProviderState"
             }
           },

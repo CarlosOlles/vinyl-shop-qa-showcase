@@ -30,7 +30,8 @@ import {
 import {
   acceptJson,
   fetchFrom,
-  injected,
+  injectedPath,
+  injectedValue,
   money,
   pact,
   problemBody,
@@ -42,9 +43,9 @@ const { eachLike, integer, regex, string } = MatchersV3;
 const cartId = '3f0b6c1e-8a4d-4f7e-9d2a-5b1c7e9a0d44';
 const recordId = 42;
 
-const cartPath = injected('/api/carts/${cartId}', `/api/carts/${cartId}`);
-const itemsPath = injected('/api/carts/${cartId}/items', `/api/carts/${cartId}/items`);
-const itemPath = injected(
+const cartPath = injectedPath('/api/carts/${cartId}', `/api/carts/${cartId}`);
+const itemsPath = injectedPath('/api/carts/${cartId}/items', `/api/carts/${cartId}/items`);
+const itemPath = injectedPath(
   '/api/carts/${cartId}/items/${recordId}',
   `/api/carts/${cartId}/items/${String(recordId)}`,
 );
@@ -159,7 +160,7 @@ describe('addCartItem', () => {
       .withRequest('POST', itemsPath, (request) => {
         request
           .headers(acceptJson)
-          .jsonBody({ recordId: injected('${recordId}', recordId), quantity: 2 });
+          .jsonBody({ recordId: injectedValue('recordId', recordId), quantity: 2 });
       })
       .willRespondWith(200, (response) => {
         response.jsonBody(cartWithItemLike);

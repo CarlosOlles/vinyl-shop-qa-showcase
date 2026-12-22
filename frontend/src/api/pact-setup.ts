@@ -39,16 +39,36 @@ export function fetchFrom(origin: string): typeof fetch {
 /** What the client sends with every request. */
 export const acceptJson = { Accept: 'application/json' };
 
+/** The ids the provider states return, by the name they return them under. */
+type InjectedId = 'cartId' | 'recordId';
+
 /**
- * A request value that holds an id only the provider knows. The mock server
- * expects `example`; the provider test replaces `${name}` in `expression` with
- * the value of that name returned by the provider state.
- *
+ * A request path with ids only the provider knows. The mock server expects
+ * `example`; the provider test replaces each `${name}` in `expression` with the
+ * value of that name returned by the provider state.
+ */
+export function injectedPath(expression: string, example: string) {
+  return injected(expression, example);
+}
+
+/**
+ * An id only the provider knows, as a value in a JSON body. It takes the bare
+ * name, not `${name}`: pact-jvm turns an expression into text, so the API would
+ * get `"42"` and refuse it, while a name gives the value with the type the
+ * provider state returned. Only the provider verification can notice the
+ * difference, hence the type that allows nothing but a name.
+ * https://github.com/pact-foundation/pact-jvm/blob/4_7_7/consumer/README.md#having-values-injected-from-provider-state-callbacks
+ */
+export function injectedValue(name: InjectedId, example: string | number) {
+  return injected(name, example);
+}
+
+/**
  * `fromProviderState` alone matches by type, and for a path that means any path
  * at all: a client calling a wrong URL would still pass. Hence the equality
  * matcher in its place; the generator, which the provider uses, is kept.
  */
-export function injected<T extends string | number>(expression: string, example: T) {
+function injected<T extends string | number>(expression: string, example: T) {
   return { ...fromProviderState(expression, example), 'pact:matcher:type': 'equality' };
 }
 

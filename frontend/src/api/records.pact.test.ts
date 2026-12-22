@@ -16,7 +16,7 @@ import { describe, expect, it } from 'vitest';
 import {
   acceptJson,
   fetchFrom,
-  injected,
+  injectedPath,
   money,
   pact,
   problemBody,
@@ -211,9 +211,13 @@ describe('getRecord', () => {
       .addInteraction()
       .given('a record exists')
       .uponReceiving('a request for a record')
-      .withRequest('GET', injected('/api/records/${recordId}', '/api/records/42'), (request) => {
-        request.headers(acceptJson);
-      })
+      .withRequest(
+        'GET',
+        injectedPath('/api/records/${recordId}', '/api/records/42'),
+        (request) => {
+          request.headers(acceptJson);
+        },
+      )
       .willRespondWith(200, (response) => {
         response.jsonBody(recordLike);
       })
@@ -229,9 +233,13 @@ describe('getRecord', () => {
       .addInteraction()
       .given('a record with stock 0 exists')
       .uponReceiving('a request for a sold-out record')
-      .withRequest('GET', injected('/api/records/${recordId}', '/api/records/42'), (request) => {
-        request.headers(acceptJson);
-      })
+      .withRequest(
+        'GET',
+        injectedPath('/api/records/${recordId}', '/api/records/42'),
+        (request) => {
+          request.headers(acceptJson);
+        },
+      )
       .willRespondWith(200, (response) => {
         response.jsonBody({ ...recordLike, stock: 0 });
       })

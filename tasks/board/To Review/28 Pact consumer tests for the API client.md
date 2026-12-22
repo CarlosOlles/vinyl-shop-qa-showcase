@@ -92,7 +92,7 @@ The combination is sound. `equality` and the `ProviderState` generator are both 
 - Not run locally: `./gradlew build` and the API smoke tests; the PR pipeline runs them.
 
 **Decisions to check in review:**
-- `fromProviderState` on its own matches by type, and on a path that accepts any path: a probe calling `/totally/wrong` passed. `injected()` in `pact-setup.ts` keeps its generator and swaps the matcher for equality. The docs do not describe this combination; the generated JSON holds both parts and the mock server enforces it. Task 29 is the first check on the provider side.
+- `fromProviderState` on its own matches by type, and on a path that accepts any path: a probe calling `/totally/wrong` passed. `injectedPath()` and `injectedValue()` in `pact-setup.ts` keep its generator and swap the matcher for equality. The docs do not describe this combination; the generated JSON holds both parts and the mock server enforces it. It was replayed with pact-jvm in round 2.
 - Record ids are injected too: the database generates them, as it does cart ids.
 - The unknown cart and the unknown record use fixed ids, because the provider has nothing to create for them.
 - Error bodies cover only `title` and `detail`, the members the client reads. `GlobalExceptionHandlerTest` pins the others.
@@ -102,7 +102,7 @@ The combination is sound. `equality` and the `ProviderState` generator are both 
 
 **For Task 29 (provider):**
 - Provider name `vinyl-shop-api`, consumer `vinyl-shop-frontend`, Pact specification V4.
-- No state has parameters. The values below are what the state method must return in its map; `recordId` must be a number, because the API is sent it as a JSON number in the add request.
+- No state has parameters. The values below are what the state method must return in its map; `recordId` must be a number (a `Long`), not a string: the add request puts the value in its JSON body with the type the state returned.
 
 | State | Returns |
 |---|---|
@@ -134,3 +134,28 @@ The combination is sound. `equality` and the `ProviderState` generator are both 
 - `CLAUDE.md` (owned by Task 30) says `test:pact` "passes when there are none"; that is no longer true and the words should go.
 - The contract records the versions of Pact JS and its Rust core, so a Pact upgrade must regenerate and commit it.
 - A failed or filtered `test:pact` run leaves an incomplete contract in the working tree; run the whole suite again before committing.
+
+## Handoff (round 2, backlog-worker)
+
+**Finding 1, fixed:** the add-to-cart body now names the state value by its key, `recordId`, instead of the expression `${recordId}`. One line of the contract changed.
+
+- **Why the key and not `dataType: 'INTEGER'`** (the reviewer's suggestion; both work): the pact-jvm documentation describes the key form, with a numeric id as its example ([Having values injected from provider state callbacks](https://github.com/pact-foundation/pact-jvm/blob/4_7_7/consumer/README.md#having-values-injected-from-provider-state-callbacks)). I found no mention of `dataType` in that page, the Pact JS matcher docs or the V4 specification.
+- **Other injected values:** the remaining five are paths, which are text, so `${name}` is right for them.
+- **Guard:** `injected()` is now two functions. `injectedPath()` takes an expression; `injectedValue()` accepts only the names `cartId` and `recordId`, so writing `${recordId}` in a body no longer compiles. The consumer suite cannot notice this fault at run time; the provider verification (Task 29) does.
+- The comment in `pact-setup.ts` and the round 1 handoff are corrected.
+
+**Files changed:** `frontend/src/api/pact-setup.ts`, `cart.pact.test.ts`, `records.pact.test.ts`, the contract, this card.
+
+**Tests:**
+- pact-jvm 4.7.7 replay against the app jar the reviewer built from this branch, on a fresh PostgreSQL (the reviewer's temporary project, outside the repository). Before the fix: 13 of 14, the add request sent `"recordId":"1"` and got 400. After: 14 of 14, it sent `"recordId":1`.
+- `npm --prefix frontend run test:pact`: 14 of 14, and the contract is identical after a second run. `npm --prefix frontend test`: 136 of 136. `run lint`, `run typecheck` and `run build`: clean.
+- Not run locally: `./gradlew build` and the API smoke tests; the PR pipeline runs them.
+
+**For Task 29:** the replay ran with the environment variable `pact_do_not_track=true`; the log then shows no attempt to reach Google Analytics, which the reviewer's log does.
+
+**Skills used:**
+- debugging-and-error-recovery: the 400 was reproduced with the committed contract before anything changed, and traced to how pact-jvm's `ProviderStateGenerator` handles an expression.
+- source-driven-development: the fix was chosen from the pact-jvm 4.7.7 documentation and source.
+- test-driven-development: the replay failed on the old contract and passed on the new one.
+
+**Documentation:** no change needed outside this card and the code comments.
