@@ -1,3 +1,19 @@
+## Review (round 2, reviewer): APPROVED
+
+Reviewed commit `90e72d6` (PR #49): the changes since round 1, against that round's findings. No blocking issues.
+
+1. **Wrong cart after a failed change: fixed.** The store remembers every confirmed answer (`lastConfirmed()`), shown or not, and the page goes back to that one. In the packaged app, with chosen requests made to fail, page, header and API agreed in both scenarios: 2 → 5 applied and → 6 failed gives quantity 5, €174.00, "Cart (7)"; a removal applied and the next change failed keeps the record out, €147.00. The new unit test fails when the assignment is removed, and when only the newest change is remembered (the original mistake).
+2. **"Another tab" rule in `readCart()`: covered.** Removing `storedId() === id` now fails one test; in round 1 it survived.
+3. **Error of an older overlapping change stays visible: correct, no unit test required.** Checked in the browser: older fails and newer succeeds (error stays, amounts right), the next change clears it, both fail, and a success after that. It is one condition on the notice in `cart.ts`, which the Node-only Vitest cannot load, and a mistake there affects a message, not the cart or its total. **FYI:** a good candidate for a Playwright case with a failing route in Task 32.
+
+**Still open, accepted:** "Check your connection" is shown when localStorage is blocked (optional in round 1); the limits listed in the handoffs.
+
+**Evidence:** `npm --prefix frontend test`: 96 passed of 96, 0 skipped; `run lint` clean; three mutations of `cart-store.ts`, all caught, file restored. `pr-gate`, `build-and-smoke`, `frontend-lint` and `actionlint` pass on `90e72d6`. `./gradlew build` and the API smoke tests were not run locally. Browser edits were scripted; the Compose stack was stopped afterwards. Only owned paths changed; no documentation change was needed. The worker's skill record is present, with evidence.
+
+**Skills:** those invoked in round 1 (test-driven-development, frontend-ui-engineering, fixing-accessibility, security-and-hardening, anthropic-skills:built-in-browser), still loaded and applied here; code-review-and-quality preloaded.
+
+---
+
 ## Review (round 1, reviewer): CHANGES_REQUESTED
 
 Reviewed commit `93f66a6` (PR #49). One blocking defect, one missing test; the rest is in good shape.
