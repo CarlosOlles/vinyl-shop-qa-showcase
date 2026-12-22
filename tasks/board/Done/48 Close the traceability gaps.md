@@ -1,3 +1,40 @@
+## Review (round 1): APPROVED
+
+Reviewed at `46c6f02`, level with `main` (`2931611`). No blocking findings.
+
+**Tests run by the reviewer**
+
+- Frontend: `npm test -- --coverage` 177 of 177, 97.26% of lines (534 of 549). Lint and typecheck pass in `frontend/` and `e2e/`.
+- Playwright: 15 of 15 against the image built from this branch (Compose project `review48`, ports 18080 and 15432, since removed).
+- `./gradlew build` was not run locally. It passed in CI on `46c6f02`, with `pr-gate` green.
+
+**Rules broken by the reviewer** (13 temporary changes, all restored). Each one failed the intended test:
+
+| Rule | Change | Failing test |
+|---|---|---|
+| #8 error status | Status ignored by the client; error shown as an empty list | `shows an error instead of records when the API answers with an error status` |
+| #10 filter change | Page number kept | `goes back to the first page when a filter changes` |
+| #10 formats | Added only to the page; removed from the page; added only to `openapi.yaml` | `knows exactly the formats of the API contract` |
+| #10 years | Order not checked; invalid years applied anyway | `explains years in the wrong order, marks both fields and applies nothing` |
+| #10 reload | Address cleaned after loading; page lost on reload | `reloading page 2 of filtered results keeps the filters and the page` |
+| #12 reload | Cart id only in memory; quantity not saved; a line lost | `the cart survives a reload and moving between pages` |
+
+The new tests are the only ones that catch "error shown as an empty list" and "page number kept". The browser rows ran against a Vite dev server, where both tests pass without a change.
+
+**Layers:** the two browser tests need a real reload with real storage and address. The other cases are in the emulated DOM.
+
+**Traceability:** a script counted the rows again: 45 scenarios, and all 30 layer counts match. All 178 test names in the tables exist in the files they link to, and no link reference is unused. The remaining gap (#8, 100 records) is explained.
+
+**Scope and security:** only owned paths changed, no production code, no secrets, no weakened assertion.
+
+**Skill record:** complete, with evidence for each skill.
+
+**Optional, not blocking:** export `FORMATS` from `state/query.ts` in a later change, so `pageFormats()` does not have to read the source. The helper throws if the list changes shape, so it cannot pass by comparing nothing.
+
+**Skills invoked:** `code-review-and-quality`, `test-driven-development`, `documentation-and-adrs`.
+
+---
+
 # Task 48: Close the traceability gaps
 
 **Priority:** LOW
