@@ -56,7 +56,6 @@ Frontend (`frontend/`, Node 24 pinned to an exact version in `frontend/.nvmrc` (
 - `npm --prefix frontend run dev`: Vite dev server; proxies `/api` to the app on `localhost:8080`.
 - `npm --prefix frontend run build`: type-check and build the three pages into `frontend/dist/`.
 - `npm --prefix frontend test`: unit tests (Vitest), excluding `*.pact.test.ts`.
-- `npm --prefix frontend test -- --coverage`: the unit tests with line coverage of all of `frontend/src` (report in `frontend/coverage/`); fails below 80%.
 - `npm --prefix frontend run test:pact`: Pact consumer contract tests only; rewrites `frontend/pacts/`, so run the whole suite before committing it.
 - `npm --prefix frontend run lint`: ESLint (fails on any warning, `--max-warnings 0`) plus Prettier check; `npm --prefix frontend run format` rewrites formatting.
 - `npm --prefix frontend run typecheck`: `tsc --noEmit` only.

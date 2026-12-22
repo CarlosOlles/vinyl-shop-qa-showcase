@@ -19,7 +19,7 @@ This document explains what is tested in the Vinyl Shop, at which layer, when it
 | **Contract (frontend ↔ API)** | Pact JS + Vitest (consumer), `pact-jvm` on JUnit 6 (provider; its artifact is still named `junit5`), `openapi-diff` against the committed OpenAPI baseline | The API keeps returning exactly what the frontend uses (fields, types, formats, status codes, errors), and the frontend relies on nothing the API does not promise | `frontend/src/**/*.pact.test.ts`, `frontend/pacts/`, `app/src/test`, `app/src/openApiDiff`, `docs/openapi.yaml` | Every PR |
 | **API E2E** | REST Assured + JUnit 6 (Jupiter), responses validated against the OpenAPI schema | Full flows through the running API: search, cart, checkout, authentication and permissions, error codes | `api-tests/` | PR (smoke) + nightly (full) |
 | **UI E2E** | Playwright + TypeScript (page objects, fixtures) | Golden paths and the critical cases that need a browser. State is prepared through the API, not the UI | `e2e/` | PR (`@smoke`) + nightly (`@regression`) |
-| **Test quality** | PIT (mutation testing); JaCoCo and Vitest (coverage) | Whether the unit tests catch real changes in the code, not just execute it, and which code no test runs | `app/build.gradle.kts`, `frontend/vitest.config.ts` | Nightly |
+| **Test quality** | PIT (mutation testing), JaCoCo (coverage) | Whether the unit tests catch real changes in the code, not just execute it, and which code no test runs | `app/build.gradle.kts` | Nightly |
 
 The layers map to the risks they own. A layer higher up keeps only the representative cases that prove the wiring; the variants stay below. For example, search variants (case, extra spaces, special characters, empty term) are covered by integration tests, and the UI keeps a single "search without accents finds the accented record" case.
 
@@ -113,15 +113,17 @@ Coverage shows which lines the tests execute; mutation testing shows whether the
 
 ## Coverage
 
-Coverage finds code that no test runs. It does not say that the code is tested well, which is why mutation testing sits next to it. Both thresholds come from [`CONSTRAINTS.md`](../CONSTRAINTS.md), and nothing is excluded from either measurement.
+Coverage finds code that no test runs. It does not say that the code is tested well, which is why mutation testing sits next to it. The thresholds come from [`CONSTRAINTS.md`](../CONSTRAINTS.md).
 
-| Code | Tool | Threshold | Command | Report |
-|---|---|---|---|---|
-| Backend (`app`) | JaCoCo | 80% of lines, 70% of branches | `./gradlew :app:jacocoTestCoverageVerification` | `app/build/reports/jacoco/test/html/index.html`, and `jacocoTestReport.xml` one folder up |
-| Frontend (`frontend/src`) | Vitest with `@vitest/coverage-v8` | 80% of lines | `npm --prefix frontend test -- --coverage` | `frontend/coverage/index.html` |
+**Backend.** JaCoCo measures `app`, with nothing excluded.
 
-- **Backend.** Measured over `./gradlew test`, the unit and integration tests together, so it needs a running Docker engine. The contract verification and the OpenAPI export are not counted: they check the shape of the API, not what the code does. `./gradlew :app:jacocoTestReport` writes the report without checking the thresholds. Runs nightly, not in `./gradlew build`. First result (Task 33): 97.9% of lines, 87.5% of branches.
-- **Frontend.** Measured over the unit tests (`npm test`), counting every file in `src`, also those no test imports. **The threshold is not met yet:** 33.7% of lines (185 of 549), because the modules that build the pages need a DOM and the unit tests run without one. How to close the gap is an open owner decision in Task 33.
+- **Command.** `./gradlew :app:jacocoTestCoverageVerification` fails below 80% of lines or 70% of branches. `./gradlew :app:jacocoTestReport` writes the report without checking the thresholds.
+- **Report.** `app/build/reports/jacoco/test/html/index.html` for people, `app/build/reports/jacoco/test/jacocoTestReport.xml` for tools.
+- **What counts.** Only `./gradlew test`, the unit and integration tests together, so it needs a running Docker engine. The contract verification and the OpenAPI export are not counted: they check the shape of the API, not what the code does.
+- **When.** Nightly. It is not part of `./gradlew build`.
+- **First result (Task 33).** 97.9% of lines, 87.5% of branches.
+
+**Frontend.** Not enforced yet. The gate, 80% of lines in `frontend/src` measured by Vitest, comes with Task 47, together with tests of the page code in an emulated DOM. Without them the unit tests cover 33.7% of lines, because the modules that build the pages need a DOM.
 
 ## Related documents
 

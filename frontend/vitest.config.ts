@@ -19,17 +19,6 @@ export default mergeConfig(
   viteConfig,
   defineConfig({
     test: {
-      // Only measured with `npm test -- --coverage`, so a plain `npm test` stays fast.
-      // https://vitest.dev/config/coverage
-      coverage: {
-        provider: 'v8',
-        // Every source file. By default Vitest counts only the files a test imports,
-        // which would hide exactly the modules that have no test.
-        include: ['src/**/*.ts'],
-        reporter: ['text', 'html'],
-        // From CONSTRAINTS.md: never lowered, and nothing excluded, to pass (rule F4).
-        thresholds: { lines: 80 },
-      },
       projects: [
         {
           extends: true,

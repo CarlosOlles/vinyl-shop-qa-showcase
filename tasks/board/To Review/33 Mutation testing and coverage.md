@@ -18,7 +18,7 @@ The wiring creates elements and listens to events, so it needs a DOM. The unit t
 
 **Also to decide:** the backend part is finished and does not depend on this. It can merge first if the frontend coverage moves to its own card, which must be done before Task 34 adds the check to the PR pipeline.
 
-**State of the branch.** The frontend check is configured with the 80% threshold and nothing excluded, so `npm --prefix frontend test -- --coverage` fails today. `npm test`, `./gradlew build` and the PR pipeline do not run it and are green.
+**State of the branch when this was asked.** The frontend check is configured with the 80% threshold and nothing excluded, so `npm --prefix frontend test -- --coverage` fails today. `npm test`, `./gradlew build` and the PR pipeline do not run it and are green.
 
 **Answer (owner, 2026-12-22, in chat):** "go with A". The backend part of this task merges now; the emulated DOM tests and the frontend coverage gate move to Task 47, which C5 waits for.
 
@@ -54,17 +54,16 @@ The wiring creates elements and listens to events, so it needs a DOM. The unit t
 
 **Estimated scope:** Small
 
-## Handoff (round 1, waiting for the owner)
+## Handoff (ready for review)
 
-**Done.** PIT, JaCoCo and their thresholds in `app/build.gradle.kts`; Vitest coverage in `frontend/vitest.config.ts` (`@vitest/coverage-v8` 5.1.2, same version as Vitest); "Mutation testing" and "Coverage" in `docs/test-strategy.md`; commands in `CLAUDE.md`. The version catalog already had the PIT and JaCoCo versions, so it did not change.
+**Done.** PIT, JaCoCo and their thresholds in `app/build.gradle.kts`; "Mutation testing" and "Coverage" in `docs/test-strategy.md`; commands in `CLAUDE.md`. After the owner's answer the frontend coverage setup was taken out of this branch (`frontend/` is as on `main`); Task 47 adds it. The version catalog already had the PIT and JaCoCo versions, so it did not change.
 
-**Results**
+**Results** (after merging `origin/main` with Tasks 30 and 32)
 
-- `./gradlew :app:pitest`: 70 of 78 mutants killed (90%, threshold 80%), test strength 100%, 18 s of analysis. The 8 others are plain getters no unit test calls; no tests were added for them (reason in the strategy).
+- `./gradlew :app:pitest`: 70 of 78 mutants killed (90%, threshold 80%), test strength 100%, 12 s of mutation analysis. The 8 others are plain getters no unit test calls; no tests were added for them (reason in the strategy).
 - `./gradlew :app:jacocoTestCoverageVerification`: 279 of 285 lines (97.9%), 70 of 80 branches (87.5%).
-- The three limits do fail the build: checked by raising them temporarily to 95% (PIT) and 99.9% (JaCoCo).
-- `./gradlew build`: green. 335 backend tests, 14 contract, 8 openapi-diff, 1 export; 136 frontend unit tests; 0 failed, 0 skipped. Frontend lint and typecheck clean.
-- `npm --prefix frontend test -- --coverage`: tests pass, **threshold fails** (33.7%), see the question above.
+- The three limits do fail the build: checked before the merge by raising them temporarily to 95% (PIT) and 99.9% (JaCoCo).
+- `./gradlew build`: green. 335 backend tests, 14 contract, 8 openapi-diff, 1 export; 136 frontend unit tests; 0 failed, 0 skipped. The contract and OpenAPI runs were up to date from before the merge, which changed none of their inputs.
 
 **Decisions**
 
@@ -75,10 +74,14 @@ The wiring creates elements and listens to events, so it needs a DOM. The unit t
 
 **Skills used**
 
-- `source-driven-development`: PIT, gradle-pitest-plugin, JaCoCo, Gradle and Vitest docs read before configuring.
-- `incremental-implementation`: PIT, then JaCoCo, then the frontend, each run before the next.
+- `source-driven-development`: PIT, gradle-pitest-plugin, JaCoCo, Gradle and Vitest docs read (first run) before configuring.
+- `incremental-implementation`: PIT, then JaCoCo, each run before the next.
 - `debugging-and-error-recovery`: the launcher conflict, confirmed in the dependency tree and the plugin source before the fix.
 - `test-driven-development`: invoked; no test was added, because no mutant survived. The gates were seen failing.
 - `documentation-and-adrs`: strategy sections; no ADR, the decisions are in `CONSTRAINTS.md` and ADR 0002.
 
-**Remaining.** The frontend threshold. After the answer, update the last bullet of "Coverage" in the strategy.
+- `git-workflow-and-versioning`: only owned paths staged, staged diff checked, separate commit for the removal.
+
+**Remaining.** The frontend coverage gate: Task 47, which also updates "Coverage" in the strategy. `tasks/plan.md` is not ticked: its boxes are not used, the finished tasks are unticked too.
+
+**PR.** PRURL
