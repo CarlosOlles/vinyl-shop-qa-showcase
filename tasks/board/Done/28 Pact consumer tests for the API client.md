@@ -1,3 +1,20 @@
+## Review report (round 2, reviewer): APPROVED
+
+Reviewed commit `7d8cb2a` (PR #56). No open findings.
+
+- **Round 1 finding, resolved:** the add-to-cart body now uses the key `recordId`. I replayed the committed pact with pact-jvm 4.7.7 against the real app and a fresh PostgreSQL: 14 of 14, and the add request sent `"recordId":1`.
+- **The choice of the key over `dataType`** is the better one: the pact-jvm 4.7.7 README documents it ("You can also just use the key instead of an expression").
+- **Guard:** I put `${recordId}` back in the body and `typecheck` failed (TS2345). Reverted.
+- **Deterministic output:** two regenerations gave the same bytes as the committed file (SHA-256 `8ea6f53f...`).
+- **Texts corrected:** the comments in `pact-setup.ts` and the round 1 handoff now match the behaviour.
+- **Scope:** only owned paths changed. Skill record present, with evidence.
+
+**Tests run:** `test:pact` 14 of 14, `npm test` 136 of 136, `lint` and `typecheck` clean. Full `./gradlew build` and API smoke are left to `pr-gate`.
+
+**For Task 29 (FYI):** set `pact_do_not_track=true`; with it, the replay log shows no contact with Google Analytics. The stale "(passes when there are none)" in `CLAUDE.md` goes to Task 29, not Task 30 as the handoff says.
+
+**Skills invoked:** source-driven-development, test-driven-development; code-review-and-quality preloaded.
+
 ## Review report (round 1, reviewer): CHANGES_REQUESTED
 
 Reviewed commit `05cfcb4` (PR #56). One blocking finding; everything else holds.
