@@ -8,8 +8,7 @@
  *   refuse being sent, or a valid one refused; a message that claims a change
  *   that did not happen.
  * - Why this layer: all of it is logic over the API's answer and the typed text.
- *   The DOM wiring (`cart.ts`) is checked in the browser and by Playwright
- *   (Tasks 31-32).
+ *   The DOM wiring (`cart.ts`) is tested in cart.dom.test.ts and by Playwright.
  * - Real / mocked: everything is real, over hand-written carts; nothing is mocked.
  */
 import { describe, expect, it } from 'vitest';

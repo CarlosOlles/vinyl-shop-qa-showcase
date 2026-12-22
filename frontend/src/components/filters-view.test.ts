@@ -5,7 +5,7 @@
  * - Risk covered: a control showing "Any" while its filter is applied, because
  *   the active value is not among the options; wrong or meaningless year limits.
  * - Why this layer: choosing the options is pure logic. The form built from it
- *   (`filters.ts`) is checked in the browser and by Playwright (Tasks 31-32).
+ *   (`filters.ts`) is tested in filters.dom.test.ts and by Playwright.
  * - Real / mocked: everything is real, nothing is mocked.
  */
 import { describe, expect, it } from 'vitest';

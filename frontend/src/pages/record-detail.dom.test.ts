@@ -1,0 +1,114 @@
+/**
+ * Tests of the record page's wiring: the record its address names, the states without
+ * a record, and how the shopper recovers from a failure.
+ *
+ * - Pyramid layer: unit, with an emulated DOM (Vitest and jsdom, `npm test`).
+ * - Risk covered: a wrong link looks like a broken shop; "Try again" does nothing, or
+ *   loses the keyboard focus; the tab keeps the title of something else.
+ * - Why this layer: it is the code between the logic and the screen, and every answer
+ *   can be prepared here. What to show for each answer is tested without a DOM
+ *   (record-detail.test.ts); deep links and reloads in e2e/tests/navigation.spec.ts.
+ * - Real / mocked: the page and everything below it are real except `fetch`, a fake
+ *   (test-support/fake-api.ts); jsdom stands in for the browser.
+ */
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import {
+  CART_ID,
+  FakeApi,
+  cart,
+  cartItem,
+  kindOfBlue,
+  offline,
+  ok,
+  problem,
+} from '../../test-support/fake-api';
+import {
+  announced,
+  click,
+  closePage,
+  control,
+  mainText,
+  openPage,
+  rememberCart,
+} from '../../test-support/page';
+
+let api: FakeApi;
+
+beforeEach(() => {
+  api = new FakeApi();
+});
+
+afterEach(() => {
+  closePage(api);
+});
+
+/** Opens the page and waits until its loading message is gone. */
+async function openRecord(address: string): Promise<void> {
+  await openPage(address, api, () => import('./record-detail'));
+  await vi.waitFor(() => {
+    expect(mainText()).not.toContain('Loading record…');
+  });
+}
+
+function heading(): string | undefined {
+  return document.querySelector('h1')?.textContent;
+}
+
+it('shows the record of the address and adds it to the cart', async () => {
+  rememberCart();
+  api
+    .on('GET /api/records/42', ok(kindOfBlue))
+    .on(`GET /api/carts/${CART_ID}`, ok(cart('19.99', cartItem(kindOfBlue, 1, '19.99'))))
+    .on(`POST /api/carts/${CART_ID}/items`, ok(cart('39.98', cartItem(kindOfBlue, 2, '39.98'))));
+
+  await openRecord('/record.html?id=42');
+
+  expect(document.title).toBe('Kind of Blue by Miles Davis | Vinyl Shop');
+  expect(heading()).toBe('Kind of Blue');
+  expect(mainText()).toContain('Miles Davis');
+  expect(mainText()).toContain('€19.99');
+  const terms = [...document.querySelectorAll('dt')].map(
+    (term) => `${term.textContent}: ${term.nextElementSibling?.textContent ?? ''}`,
+  );
+  expect(terms).toEqual([
+    'Year: 1959',
+    'Label: Columbia',
+    'Style: Jazz',
+    'Format: LP',
+    'Availability: In stock (3 available)',
+  ]);
+
+  click('Add to cart: Kind of Blue');
+
+  await vi.waitFor(() => {
+    expect(announced('status')).toEqual(['Added. Copies in your cart: 2.']);
+  });
+  expect(api.changes()).toEqual([`POST /api/carts/${CART_ID}/items {"recordId":42,"quantity":1}`]);
+});
+
+it('says that a record does not exist and leads back to the catalogue', async () => {
+  api.on('GET /api/records/999', problem(404, 'Record 999 does not exist.'));
+
+  await openRecord('/record.html?id=999');
+
+  expect(heading()).toBe('Record not found');
+  expect(document.title).toBe('Record not found | Vinyl Shop');
+  expect(control('Back to the catalogue').getAttribute('href')).toBe('/');
+});
+
+it('offers to try again when the record cannot be loaded, and then shows it', async () => {
+  api.on('GET /api/records/42', offline, ok(kindOfBlue));
+  await openRecord('/record.html?id=42');
+  expect(announced('alert')).toEqual([
+    'The record could not be loaded. Check your connection and try again.',
+  ]);
+
+  click('Try again');
+
+  await vi.waitFor(() => {
+    // Here the heading is part of what is loaded, so the focus can only move to it
+    // once the record is on screen.
+    expect(document.activeElement?.textContent).toBe('Kind of Blue');
+  });
+  expect(announced('alert')).toEqual([]);
+});

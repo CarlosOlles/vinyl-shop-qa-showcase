@@ -55,7 +55,8 @@ API tests (`api-tests/`, REST Assured against an already running app; start it f
 Frontend (`frontend/`, Node 24 pinned to an exact version in `frontend/.nvmrc` (read by Gradle, nvm and CI) and to the major in `engines`; run `npm --prefix frontend ci` once first):
 - `npm --prefix frontend run dev`: Vite dev server; proxies `/api` to the app on `localhost:8080`.
 - `npm --prefix frontend run build`: type-check and build the three pages into `frontend/dist/`.
-- `npm --prefix frontend test`: unit tests (Vitest), excluding `*.pact.test.ts`.
+- `npm --prefix frontend test`: unit tests (Vitest), excluding `*.pact.test.ts`. `*.dom.test.ts` run in an emulated DOM (jsdom) and test the pages through `frontend/test-support/`; every other test runs in plain Node, without a DOM.
+- `npm --prefix frontend test -- --coverage`: the same tests, failing below 80% of lines in `frontend/src`; report in `frontend/coverage/index.html`. Not part of `./gradlew build`.
 - `npm --prefix frontend run test:pact`: Pact consumer contract tests only; rewrites `frontend/pacts/`, so run the whole suite before committing it.
 - `npm --prefix frontend run lint`: ESLint (fails on any warning, `--max-warnings 0`) plus Prettier check; `npm --prefix frontend run format` rewrites formatting.
 - `npm --prefix frontend run typecheck`: `tsc --noEmit` only.

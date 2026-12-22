@@ -6,7 +6,7 @@
  *   assistive technology which page is the current one (`aria-current`), or shows
  *   a count of 0 when the cart could not be read.
  * - Why this layer: choosing the links is pure logic over the current path;
- *   the rendered header is checked in the browser and by Playwright later.
+ *   the rendered header is tested in header.dom.test.ts and by Playwright.
  * - Real / mocked: everything is real; nothing is mocked.
  */
 import { describe, expect, it } from 'vitest';

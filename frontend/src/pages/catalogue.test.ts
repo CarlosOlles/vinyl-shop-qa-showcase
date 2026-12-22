@@ -11,7 +11,7 @@
  *   HTML.
  * - Why this layer: all of it is pure logic over the query string and the API's
  *   page envelope, so it is tested here without a browser. The DOM wiring
- *   (`catalogue.ts`) is checked in the browser and by Playwright (Tasks 31-32).
+ *   (`catalogue.ts`) is tested in catalogue.dom.test.ts and by Playwright.
  * - Real / mocked: everything is real; the API answers are hand-written page
  *   envelopes and `ApiError`s, nothing is mocked.
  */
