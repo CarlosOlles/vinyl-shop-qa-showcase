@@ -122,3 +122,5 @@ Considered and not invoked: test-driven-development (no behaviour changed).
 **Files changed:** this card only. It stays in `In Progress` until the owner answers. **Documentation:** none needed, nothing changed in the product.
 
 **Local state:** the stack was stopped with `docker compose down`. The volume `vinyl-shop_postgres-data`, created by this run, is kept and holds one empty cart.
+
+**PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/54 (do not merge before the owner answers).
