@@ -8,7 +8,7 @@
 
 **Acceptance criteria:**
 - [x] Backend and frontend tests pass.
-- [ ] In the browser: search, filter, detail, cart (add, change quantity, remove, total, reload, moving between pages) all work.
+- [x] In the browser: search, filter, detail, cart (add, change quantity, remove, total, reload, moving between pages) all work.
 - [x] OpenAPI baseline committed and the breaking-change check passes.
 - [ ] Owner sign-off recorded in this card (name, date and any follow-up tasks).
 
@@ -30,7 +30,7 @@
 
 ## Handoff (worker, round 1, 2026-12-22)
 
-**Status:** evidence collected, one defect found, waiting for the owner (`NEEDS-OWNER` below). Not signed off by the worker. The browser criterion is left unticked because of the defect: after the browser's Back button, the cart page can show an old quantity and total.
+**Status:** superseded by round 2 below. This round found one defect: after the browser's Back button, the cart page could show an old quantity and total, so the browser criterion was left unticked.
 
 Everything below was run on branch `chore/C4-v1-feature-complete` at `8b621b5` (the tip of `main`), on Windows 11, Temurin 25.0.5.1, Docker engine 29.10.2.
 
@@ -102,7 +102,7 @@ After the adds, the quantity change and the first removal, the totals shown matc
 - Check whether the header should appear in the OpenAPI baseline and in `docs/api-conventions.md`.
 - Add "Back after a cart change shows the current cart" to Task 32's cases.
 
-### Owner question (NEEDS-OWNER)
+### Owner question (round 1, answered below)
 
 Do you sign off C4? Please give your name and the date for the card.
 
@@ -124,3 +124,70 @@ Considered and not invoked: test-driven-development (no behaviour changed).
 **Local state:** the stack was stopped with `docker compose down`. The volume `vinyl-shop_postgres-data`, created by this run, is kept and holds one empty cart.
 
 **PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/54 (do not merge before the owner answers).
+
+## Owner answer (2026-12-22)
+
+Question: the round 1 question above (A: fix the defect first, or B: sign off with the fix as a follow-up).
+
+Answer, from the owner Carlos Ollés in chat on 2026-12-22: "fix the bug first" (option A). This is not a sign-off.
+
+Task 45 fixed it and is merged as `572dd28` (PR #55).
+
+## Handoff (worker, round 2, 2026-12-22)
+
+**Status:** the defect no longer occurs and every check on the card passes. Waiting for the owner's sign-off (`NEEDS-OWNER` below). Not signed off by the worker.
+
+Everything below was run again on this branch at `6ac9d0b`, which is `main` at `572dd28` plus this card, on the same machine and tool versions as round 1.
+
+### 1. Tests and OpenAPI baseline: pass
+
+- `./gradlew build --rerun-tasks`: **BUILD SUCCESSFUL in 1m 6s**, 16 tasks executed. `:app:test` 334, `:app:openApiDiff` 8, `:app:openApiExport` 1, `:app:frontendTest` 136; none failed or skipped.
+- `:app:openApiCheck` ran and passed in that build. The exported spec is byte-identical to `docs/openapi.yaml`.
+- `./gradlew :api-tests:apiRegressionTest` against the Compose stack: 5 of 5.
+
+### 2. The defect from round 1: fixed
+
+Stack: `JAR_SOURCE=prebuilt docker compose up --build -d --wait` with the jar from step 1. `POST /api/carts` answers with `Cache-Control: no-store`. In each case below the navigation type was `back_forward`, so Back reloaded the page.
+
+| Page | Steps | Round 1 | Now |
+|---|---|---|---|
+| Cart | 1 × Kind of Blue and 3 × Bitches Brew (€120.90); open Kind of Blue, add it, Back | quantity 1, €120.90, "Cart (4)" | quantity 2, €145.80, "Cart (5)"; the database has the same quantities |
+| Catalogue header | header at 9; open Bitches Brew, add 3 copies, Back | old count | "Cart (12)", correct |
+| Cart, after a removal | remove Kind of Blue, open the catalogue, Back | not tried | only Bitches Brew, €96.00, "Cart (3)" |
+
+In the first two cases the timing entry for the cart request shows data transferred from the server, not the browser cache.
+
+### 3. The other browser flows, repeated: pass
+
+| Check | Result |
+|---|---|
+| Search `camaron`; no match; empty search | 2 records by Camarón de la Isla; "No records match your search and filters."; 66 records |
+| Rock from `?page=2` | page reset, 20 records, all Rock |
+| 1950 to 1965, Columbia, Jazz, LP | the same 3 records as in round 1 |
+| Back after changing label, style and format | earlier filters in the address, results and controls; Apply again keeps them |
+| From 1960, Next page, reload | page 2 of 3, no year before 1960 |
+| Search with filters, reload | 4 records, controls still filled in |
+| 1990 to 1965; Clear | message, both fields marked, no navigation; 66 records |
+| Detail of record 43 after a reload; unknown id | all fields match the API; "Record not found" |
+| Cart: add from the catalogue and from the record page | header and lines correct |
+| Cart: change both quantities; invalid quantity 0 | €120.90, header 4; message, total unchanged |
+| Cart: reload; moving to the catalogue and back | same lines, total and header |
+| Cart: remove one, then the last | €96.00, header 3; then "Your cart is empty.", header 0, also after a reload |
+
+The console was empty at each of the three points where it was read (cart, catalogue, detail). The app log has no errors.
+
+**Not checked, as in round 1:** narrow widths, a screen reader, other browsers, and a page restored from the back/forward cache. No automated test covers Back in a browser yet: Task 32 lists that case.
+
+### Owner question (NEEDS-OWNER)
+
+Do you sign off C4 (v1 feature complete)? Please give your name and the date for the card, and any follow-up tasks you want.
+
+**Recommendation:** sign off, with no new tasks. Tasks 28, 30, 31 and 33 can then start.
+
+### Skills used in round 2
+
+No skill was invoked again. The workflows invoked in round 1, in the same session, were followed: git-workflow-and-versioning (merge of `main`, no force-push), anthropic-skills:built-in-browser and browser-testing-with-devtools (sections 2 and 3), debugging-and-error-recovery (the same steps repeated after the fix).
+
+**Files changed by this task:** this card only. It stays in `In Progress` until the owner answers. **Documentation:** none needed.
+
+**Local state:** the stack was stopped with `docker compose down`; the database volume is kept.
