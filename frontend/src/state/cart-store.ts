@@ -48,6 +48,8 @@ export interface CartStore {
   setQuantity: (recordId: number, quantity: number) => Promise<Cart | null>;
   /** Takes a record out; one that is already gone is a success. */
   remove: (recordId: number) => Promise<Cart | null>;
+  /** The cart after the last action that succeeded: what to show when one fails. */
+  lastConfirmed: () => Cart | null;
   /** Calls `listener` after every successful load or change. */
   subscribe: (listener: CartListener) => void;
 }
@@ -63,11 +65,13 @@ export function createCartStore(
   const listeners: CartListener[] = [];
   let lastAction: Promise<unknown> = Promise.resolve();
   let pendingLoad: Promise<Cart | null> | null = null;
+  let confirmedCart: Cart | null = null;
 
   /** Runs an action when the ones before it have finished, well or badly. */
   function enqueue<T extends Cart | null>(action: () => Promise<T>): Promise<T> {
     const run = async (): Promise<T> => {
       const cart = await action();
+      confirmedCart = cart;
       for (const listener of listeners) listener(cart);
       return cart;
     };
@@ -142,6 +146,7 @@ export function createCartStore(
     setQuantity: (recordId, quantity) =>
       enqueue(() => changeItem((id) => api.changeCartItemQuantity(id, recordId, quantity))),
     remove: (recordId) => enqueue(() => changeItem((id) => api.removeCartItem(id, recordId))),
+    lastConfirmed: () => confirmedCart,
     subscribe: (listener) => {
       listeners.push(listener);
     },

@@ -125,3 +125,34 @@ Considered and not invoked: source-driven-development (no new library or version
 - The refresh after the browser restores a page from its back/forward cache was only checked with a synthetic `pageshow` event.
 - A cart changed in another tab shows up after the next action or reload, not live.
 - Two tabs that both make the very first add at the same moment could still create two carts; the last one is kept.
+
+## Handoff (round 2, backlog-worker)
+
+**Answers to the review:**
+1. **Wrong cart after a change fails right behind one that succeeded: fixed.** The page only remembered the last cart it had *shown*. The store now keeps the last cart the API confirmed (`lastConfirmed()`), shown or not, and `change()` in `pages/cart.ts` goes back to that one; the page's own copy is gone.
+   Test: "is the one after the change that succeeded when the next one fails" in `cart-store.test.ts`. It was written first and failed because `lastConfirmed` did not exist. With the store changed to skip answers while a newer change waits (the original mistake), it fails with quantity 2 instead of 5.
+2. **Untested "another tab" rule: covered.** "keeps a cart that another tab started while the unknown one was being read" replaces the stored id while the `GET` that answers 404 is on its way. Removing `storedId() === id` makes it fail (the id is gone); the condition was put back.
+
+**Optional findings:**
+- Error of an older overlapping change replaced by the newer one's success message: fixed. The error stays until the next change starts. No unit test, because it is DOM wiring; checked in the browser.
+- "Check your connection" when localStorage is blocked: left as it is. It is rare, nothing is lost, and it needs its own message.
+
+**Files changed:** `frontend/src/state/cart-store.ts`, `frontend/src/state/cart-store.test.ts`, `frontend/src/pages/cart.ts`.
+
+**Tests:** `npm --prefix frontend test`: 96 passed of 96, 0 skipped. `run lint` and `run build`: clean. `./gradlew build` and the API smoke tests were not run locally; the PR pipeline runs them.
+
+**Browser check** on the packaged app (Compose, port 8080, stopped afterwards), with scripted edits and chosen requests made to fail. Page, header and API agreed each time:
+- 2 → 5 applied, → 6 failed: quantity 5, €174.00, "Cart (7)".
+- "Miles Davis Volume 1" removed, next change failed: it stays removed, €147.00.
+- First of two changes failed, second applied: right quantities, and the error stays visible.
+
+**Skills used:**
+- test-driven-development: the red run and the two mutations above.
+- debugging-and-error-recovery: cause found in where the cart was remembered, fixed there, and the reported scenarios repeated on the real app.
+- anthropic-skills:built-in-browser: used for the browser check.
+
+Considered and not invoked: frontend-ui-engineering and fixing-accessibility (no new element or control this round).
+
+**Documentation:** none needed; no command, configuration or endpoint changed.
+
+**Remaining issues:** those of round 1, except the Remove double click, which the reviewer reproduced and found working.

@@ -36,8 +36,6 @@ totalAmount.dataset['testid'] = 'cart-total';
 const total = element('p', 'Total: ', 'cart-total');
 total.append(totalAmount);
 
-/** The last cart shown, to go back to when a change fails. */
-let shownCart: Cart | null = null;
 let latestChange = 0;
 
 function notify(message: string, isError = false): void {
@@ -146,7 +144,6 @@ function showLines(lines: CartLineView[]): void {
 }
 
 function showCart(cart: Cart | null): void {
-  shownCart = cart;
   const focused = document.activeElement;
   const view = cartView(cart);
   if (view.kind === 'empty') {
@@ -175,10 +172,14 @@ async function change(
     // would put an old quantity back in the field for a moment.
     if (thisChange === latestChange) {
       showCart(cart);
-      notify(describe(cart));
+      // An error here is from an older change that overlapped this one; the
+      // shopper must still learn that it was lost.
+      if (!notice.classList.contains('error')) notify(describe(cart));
     }
   } catch (error: unknown) {
-    if (thisChange === latestChange) showCart(shownCart);
+    // Not the last cart shown: a change before this one may have succeeded
+    // without being shown, because this one was already waiting.
+    if (thisChange === latestChange) showCart(cartStore.lastConfirmed());
     notify(
       errorMessage(error, 'The cart could not be changed. Check your connection and try again.'),
       true,

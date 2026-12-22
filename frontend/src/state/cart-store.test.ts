@@ -18,6 +18,7 @@ import { ApiError } from '../api/client';
 import { CART_ID_KEY, cartItemCount, createCartStore, type CartApi } from './cart-store';
 
 const UNKNOWN_CART_ID = '00000000-0000-4000-8000-00000000dead';
+const NEW_CART_ID = '00000000-0000-4000-8000-00000000beef';
 const UNKNOWN_RECORD_ID = 999;
 
 /** The cart endpoints over a `Map`; `calls` lists the requests in order. */
@@ -26,6 +27,8 @@ class FakeCartApi implements CartApi {
   readonly calls: string[] = [];
   /** When set, the next request fails with it. */
   failure: Error | null = null;
+  /** Runs while the next request is on its way, before it is answered. */
+  onRequest: (() => void) | null = null;
 
   async createCart(): Promise<Cart> {
     await this.request('create');
@@ -64,6 +67,8 @@ class FakeCartApi implements CartApi {
   private async request(name: string): Promise<void> {
     this.calls.push(name);
     await Promise.resolve();
+    this.onRequest?.();
+    this.onRequest = null;
     const failure = this.failure;
     this.failure = null;
     if (failure !== null) throw failure;
@@ -183,6 +188,22 @@ describe('cart store: a stored cart that no longer exists', () => {
     expect(removing.stored.has(CART_ID_KEY)).toBe(false);
   });
 
+  // Edge case: the answer about the old id arrives after another tab has already
+  // replaced it; forgetting the id then would throw away the other tab's cart.
+  it('keeps a cart that another tab started while the unknown one was being read', async () => {
+    const { api, stored, store, newStore } = setup(UNKNOWN_CART_ID);
+
+    const reading = store.load();
+    api.onRequest = () => {
+      stored.set(CART_ID_KEY, NEW_CART_ID);
+      api.carts.set(NEW_CART_ID, new Map([[1, 1]]));
+    };
+    await reading;
+
+    expect(stored.get(CART_ID_KEY)).toBe(NEW_CART_ID);
+    expect(quantities(await newStore().load())).toEqual([[1, 1]]);
+  });
+
   // Edge case: the API answers a malformed id with a 400, not a 404, so a
   // damaged value would otherwise be stuck in localStorage for good.
   it('ignores a stored value that is not a cart id', async () => {
@@ -254,6 +275,29 @@ describe('cart store: failures', () => {
     await expect(store.add(1)).rejects.toThrow('Failed to fetch');
 
     expect(api.calls).toEqual(['add']);
+  });
+});
+
+describe('cart store: the last confirmed cart', () => {
+  // Edge case (review of Task 27): quantity 2 -> 5 is applied and 5 -> 6, asked
+  // for before the first answer, fails. The page must go back to 5, not to 2.
+  it('is the one after the change that succeeded when the next one fails', async () => {
+    const { api, store } = setup();
+    await store.add(1);
+    await store.setQuantity(1, 2);
+    // Called after the first change is applied and before the second is sent.
+    store.subscribe(() => {
+      api.failure = new TypeError('Failed to fetch');
+    });
+
+    const results = await Promise.allSettled([store.setQuantity(1, 5), store.setQuantity(1, 6)]);
+
+    expect(results.map((result) => result.status)).toEqual(['fulfilled', 'rejected']);
+    expect(quantities(store.lastConfirmed())).toEqual([[1, 5]]);
+  });
+
+  it('is no cart before anything was loaded', () => {
+    expect(setup().store.lastConfirmed()).toBeNull();
   });
 });
 
