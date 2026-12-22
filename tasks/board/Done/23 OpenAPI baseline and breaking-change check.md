@@ -71,3 +71,27 @@
 **Remaining issues:**
 - The error schema in the baseline is Spring's `ProblemDetail`, which lists a `properties` map the API never sends (already noted in Task 17). Not changed here; a dedicated schema would be a deliberate baseline update.
 - openapi-diff's report names removed properties but not added ones; the "First difference" line covers that.
+
+## Review report (round 1, 2026-12-22): APPROVED
+
+Reviewed ref: `165b8d2` (up to date with `main`, `pr-gate` green), on a clean checkout.
+
+**Validation run by the reviewer**
+- `./gradlew clean build`: passed. `:app:test` 320, `openApiExport` 1, `openApiDiff` 8; 0 failed, 0 skipped. The export is byte-identical to `docs/openapi.yaml` on Windows, and the check also passes on the Linux CI runner.
+- Breaking change proven: `style` of `RecordDetailDto` renamed to `genre` in the code. `openApiCheck` failed with `BREAKING CHANGE`, "Missing property: style (string)".
+- Non-breaking change proven: a field `extra` added to `RecordDetailDto`. `openApiCheck` failed with `NON-BREAKING CHANGE`, first difference `extra:`. `updateOpenApiBaseline openApiCheck` then passed, with only the 3 new lines in the baseline. Both edits reverted, and the check passed again.
+- 16 edited copies of the baseline run through `OpenApiBaselineCheck`: all 16 failed the check. The kind was right for changed patterns, optional or removed fields, required or narrowed request values, removed parameters and changed statuses. The one wrong kind is finding 1.
+
+**Acceptance criteria:** all met. The baseline covers the list with its filters and search, detail, facets and the five cart operations.
+
+**The `properties` map in `ProblemDetail`: acceptable in this baseline.** The schema has no `required` list, so real error bodies, which never carry the map, satisfy it; Task 30 can validate against it. It is misleading documentation, not a wrong constraint, and it predates this task. Removing it later is cheap: the check reports it as `NON-BREAKING CHANGE`. See finding 2 for what Task 30 should know.
+
+**Findings (none blocking)**
+1. **Optional:** `OpenApiBaselineCheck` and the table in `docs/test-strategy.md` say that after a `NON-BREAKING CHANGE` "existing clients keep working". That is not always true: a response field that becomes `nullable: true` gets this verdict from openapi-diff 2.1.7, and it can break a client. The build still fails and the first-difference line shows `nullable: true`, so nothing passes silently. Suggested follow-up: word it as "openapi-diff found nothing that breaks existing clients; review the difference", and document the nullable case.
+2. **Consider (Task 30):** because `ProblemDetail` requires nothing, an error body of `{}` is also valid, so schema validation proves little about errors. Either assert `title`, `status`, `detail` and `instance` explicitly in the API tests, or publish a dedicated error schema with those fields required and without `properties`, as a deliberate baseline update.
+
+**Other axes:** the separate `openApiDiff` suite is justified by the swagger-core 2.x/3.x conflict. OpenAPI 3.0 and sorted keys match the openapi-diff README and the springdoc properties page. The price example fix is correct and has a test. No assertion was weakened: the `nullable` assertions replace the 3.1 type list one for one. No secrets, and no changes outside the owned paths. `CLAUDE.md`, `app/README.md` and the test strategy describe the commands accurately.
+
+**Worker's skill record:** present, with evidence, and it covers the change type.
+
+**Skills used by the reviewer:** `code-review-and-quality` (preloaded), `test-driven-development`, `source-driven-development`, `api-and-interface-design`, `documentation-and-adrs`.
