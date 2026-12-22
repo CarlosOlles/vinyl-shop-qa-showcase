@@ -30,7 +30,7 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
  * The cart endpoints (Task 22, issue #12): {@code POST /api/carts},
  * {@code GET /api/carts/{id}}, {@code POST /api/carts/{id}/items},
  * {@code PUT} and {@code DELETE /api/carts/{id}/items/{recordId}}. Status codes,
- * the JSON of the cart, and the 400s and 404s.
+ * the JSON of the cart, the 400s and 404s, and {@code Cache-Control} (Task 45).
  *
  * <p><b>Layer:</b> integration slice ({@code @WebMvcTest}: Spring MVC with the real
  * DispatcherServlet, Jackson, Bean Validation and {@code GlobalExceptionHandler};
@@ -42,7 +42,8 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
  * bound to the wrong argument; a malformed id, a missing field, a quantity below 1
  * or one that is not a JSON integer that reaches the service (where 1.5 would
  * silently become 1) or is not a 400 Problem Details; an unknown cart, record or
- * item that is not a 404 Problem Details.
+ * item that is not a 404 Problem Details; an answer the browser may store, so that
+ * Back shows an old cart (Task 45).
  *
  * <p><b>Why this layer:</b> binding, validation and JSON happen inside Spring MVC; a
  * unit test of the controller methods would skip all three, and a database adds
@@ -253,6 +254,45 @@ class CartControllerTest {
                 send(HttpMethod.POST, CART + "/items", "{\"recordId\": 7, \"quantity\": 1}"),
                 HttpStatus.BAD_REQUEST,
                 "quantity is too large.");
+    }
+
+    @ParameterizedTest(name = "{0} {1} {2} is a {3}")
+    // Edge cases: an unknown path (404), 405 and 415 are decided before a controller
+    // method is chosen, so a header set by the controller would be missing there.
+    @CsvSource(delimiter = '|', value = {
+        "POST   | /api/carts              | application/json | 201",
+        "GET    | /api/carts/{id}         | application/json | 200",
+        "POST   | /api/carts/{id}/items   | application/json | 200",
+        "PUT    | /api/carts/{id}/items/7 | application/json | 200",
+        "DELETE | /api/carts/{id}/items/7 | application/json | 200",
+        "GET    | /api/carts/123          | application/json | 400",
+        "GET    | /api/carts/{unknown}    | application/json | 404",
+        "GET    | /api/carts/{id}/nothing | application/json | 404",
+        "GET    | /api/carts              | application/json | 405",
+        "POST   | /api/carts/{id}/items   | text/plain       | 415",
+        "GET    | /api/carts/{broken}     | application/json | 500"
+    })
+    void everyResponseTellsTheBrowserNotToStoreIt(String method, String path, String contentType, int status) {
+        UUID unknown = UUID.fromString("00000000-0000-4000-8000-000000000404");
+        UUID broken = UUID.fromString("00000000-0000-4000-8000-000000000500");
+        when(carts.createCart()).thenReturn(emptyCart());
+        when(carts.getCart(CART_ID)).thenReturn(cartWithTwoLines());
+        when(carts.addItem(CART_ID, 7, 1)).thenReturn(cartWithTwoLines());
+        when(carts.changeQuantity(CART_ID, 7, 1)).thenReturn(cartWithTwoLines());
+        when(carts.removeItem(CART_ID, 7)).thenReturn(cartWithTwoLines());
+        when(carts.getCart(unknown)).thenThrow(new ResourceNotFoundException("Cart", unknown));
+        when(carts.getCart(broken)).thenThrow(new IllegalStateException("database is down"));
+        String uri = path.replace("{id}", CART_ID.toString())
+                .replace("{unknown}", unknown.toString())
+                .replace("{broken}", broken.toString());
+
+        MvcTestResult result = mvc.method(HttpMethod.valueOf(method))
+                .uri(uri)
+                .contentType(MediaType.parseMediaType(contentType))
+                .content("PUT".equals(method) ? "{\"quantity\": 1}" : "{\"recordId\": 7, \"quantity\": 1}")
+                .exchange();
+
+        assertThat(result).hasStatus(status).hasHeader(HttpHeaders.CACHE_CONTROL, "no-store");
     }
 
     private MvcTestResult send(HttpMethod method, String path, String body) {

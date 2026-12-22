@@ -62,6 +62,7 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - [ ] 25 Frontend record detail page
 - [ ] 26 Frontend filters and search
 - [ ] 27 Frontend cart
+- [ ] 45 Cart is never served from the browser cache *(bug found at C4)*
 - [ ] C4 Checkpoint: v1 feature complete *(owner sign-off)*
 - [ ] 28 Pact consumer tests for the API client
 - [ ] 29 Pact provider verification
@@ -85,7 +86,7 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 | C1 | 01–05 | 07 (and everything built on it) |
 | C2 | C1, 06–13, 14, 39 | 15, 16 |
 | C3 | 15–20 | 21, 24 |
-| C4 | C3, 21–27 | 28, 30, 31, 33 |
+| C4 | C3, 21–27, 45 | 28, 30, 31, 33 |
 | C5 | C4, 28–33 | 34, 38 |
 | C6 | C5, 34–38 | Phase 2 |
 
