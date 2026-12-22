@@ -1,6 +1,13 @@
 // Root build: it builds nothing itself. It pins the plugins the modules use and has
 // one task, contractTest, for the contract chain that crosses frontend and backend.
-//
+
+buildscript {
+    dependencies {
+        // Security floor for a library of the node-gradle plugin (gradle/libs.versions.toml).
+        classpath(platform(libs.jackson2.bom))
+    }
+}
+
 // Declaring every plugin here with `apply false` resolves each one once, from the
 // version catalog, and loads it in a single classloader shared by all modules.
 // Modules then apply a plugin by alias without a version, so two modules can

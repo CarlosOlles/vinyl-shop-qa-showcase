@@ -8,7 +8,8 @@
  *   whole catalogue (D9); a hand-edited address or an impossible year range
  *   sending the API a request it answers with 400.
  * - Why this layer: the mapping is pure string and object logic. That the form
- *   is wired to it needs a browser and belongs to Playwright (Tasks 31-32).
+ *   is wired to it is tested in `components/filters.dom.test.ts`, with an emulated
+ *   DOM; Playwright keeps the cases that need real navigation (`filters.spec.ts`).
  * - Real / mocked: everything is real, nothing is mocked.
  */
 import { describe, expect, it } from 'vitest';

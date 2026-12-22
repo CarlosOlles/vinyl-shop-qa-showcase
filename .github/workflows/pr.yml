@@ -1,10 +1,15 @@
-# PR pipeline v0 (Task 10): the fast suite every pull request to main must pass
-# (ADR 0002: fast PR suite, full nightly regression). Task 34 extends it with
-# contracts, coverage, mutation testing and the UI smoke. It also runs on every
-# push to main, to save the Gradle cache that PR runs restore (Task 42).
+# PR pipeline: the fast suite every pull request to main must pass (ADR 0002: fast PR
+# suite, full nightly regression). It also runs on every push to main, to save the
+# Gradle cache that PR runs restore (Task 42).
 #
-#   actionlint ─────────────────────────────┐
-#   frontend-lint ──> build-and-smoke ──────┴──> pr-gate
+#   pipeline-checks ─────────────────────────────────────────┐
+#   dependency-scan ─────────────────────────────────────────┤
+#   frontend ──┬──> contract ────────┬──> test-summary ──────┴──> pr-gate
+#   e2e-lint ──┴──> build-and-smoke ─┘
+#
+# The cheap jobs go first: a style mistake or a broken unit test of the frontend fails
+# in about a minute, before anything starts Gradle or a container. Inside
+# build-and-smoke the order is the same: unit and integration, then API, then UI.
 #
 # pr-gate is the only check branch protection requires (Task 14b), so jobs can be
 # added, split or renamed here without touching the repository settings.
@@ -26,7 +31,7 @@ on:
   # job id and a hash of the workflow name, and a restore prefers an entry saved
   # by the same job. Saving from this same build-and-smoke job gives PRs the
   # closest match. The cost is runner minutes: each merge runs lint, build and
-  # smoke once more (about one extra PR run per merge, growing with Task 34), in
+  # smoke once more (about one extra PR run per merge), in
   # exchange for warm PR builds and a post-merge check that main itself builds.
   # The nightly pipeline (Task 35) also runs on main and could become the cache
   # writer instead, but its entries would come from different jobs (restored
@@ -54,25 +59,79 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Static check of the workflow files themselves (syntax, expressions, job
-  # dependencies, shellcheck on run: scripts), so a broken pipeline change is
-  # caught in its own PR. Official image, pinned to an exact release.
-  # https://github.com/rhysd/actionlint/blob/main/docs/usage.md
-  actionlint:
-    name: actionlint
+  # The pipeline checks itself, so a broken change to it is caught in its own PR.
+  pipeline-checks:
+    name: pipeline-checks
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
+
+      # Syntax, expressions, job dependencies, and shellcheck on run: scripts. Official
+      # image, pinned to an exact release.
+      # https://github.com/rhysd/actionlint/blob/main/docs/usage.md
       - name: Lint workflow files
         uses: docker://rhysd/actionlint:1.7.12
         with:
           args: -color
 
-  # ESLint (zero warnings allowed) and the Prettier check. Its own short job first,
-  # so a style mistake fails in about a minute instead of after the full build.
-  frontend-lint:
-    name: frontend-lint
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: frontend/.nvmrc
+
+      # The scripts decide whether the pipeline passes, so they have unit tests. They
+      # use Node's own test runner: there is nothing to install.
+      - name: Test the pipeline scripts
+        run: node --test .github/scripts/*.test.mjs
+
+  # Fails on a known vulnerability rated high or critical in any Gradle or npm
+  # dependency (CONSTRAINTS.md). It needs no other job, so its result is there early.
+  # Why osv-scanner and not GitHub's dependency review action:
+  # docs/test-strategy.md, "Dependency vulnerabilities".
+  dependency-scan:
+    name: dependency-scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      # Gradle and Java only to resolve the dependencies (see build-and-smoke).
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: frontend/.nvmrc
+
+      # The scanner cannot read the Gradle build; the init script explains the file.
+      - name: List the resolved Gradle dependencies
+        run: ./gradlew -I .github/scripts/resolved-dependencies.init.gradle.kts resolvedDependencies
+
+      # Official image, v2.7.1, pinned by digest because a tag can be moved. Dependabot
+      # does not update it here. The advisories come from osv.dev on every run, so an
+      # older scanner still knows the newest ones.
+      # Exit code 1 means "vulnerabilities found", whatever their severity: the next
+      # step decides. Any other code is an error of the scan and fails here.
+      # https://google.github.io/osv-scanner/output/#return-codes
+      - name: Scan the Gradle and npm dependencies
+        run: |
+          docker run --rm -v "$PWD:/src:ro" -w /src \
+            ghcr.io/google/osv-scanner@sha256:a70ffffc2bfd33482953e5d6b64c6fcdb30239717a07b0f0d3ab2859ce3e4cde \
+            scan source --verbosity error --all-packages --format json \
+            -L build/scan/gradle.lockfile -L frontend/package-lock.json -L e2e/package-lock.json \
+            > build/scan/osv.json || [ $? -eq 1 ]
+
+      - name: Fail on high or critical vulnerabilities
+        run: >-
+          node .github/scripts/vulnerability-gate.mjs build/scan/osv.json
+          build/scan/gradle.lockfile frontend/package-lock.json e2e/package-lock.json
+
+  # Lint and unit tests of the frontend: the cheapest layer, in about a minute.
+  frontend:
+    name: frontend
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -95,13 +154,140 @@ jobs:
         run: npm run lint
         working-directory: frontend
 
-  # Compile and test everything once, then run the API smoke tests against the
+      # --coverage enforces the 80% line threshold of CONSTRAINTS.md, which a plain
+      # `npm test` does not measure. The report goes where Gradle's :app:frontendTest
+      # writes it, so test-summary has one place to look, in CI and on any machine.
+      - name: Unit tests with coverage
+        run: >-
+          npm test -- --coverage --reporter=default --reporter=junit
+          --outputFile.junit=../app/build/test-results/frontendTest/vitest-junit.xml
+        working-directory: frontend
+
+      # Results for the test-summary job, uploaded on green runs too. The three jobs
+      # with tests list the same paths: an artifact starts at the deepest folder its
+      # paths share, so with one list every file keeps its place in the repository.
+      # overwrite: a re-run of a failed job uploads the same name again.
+      # https://github.com/actions/upload-artifact#inputs
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-frontend
+          path: |
+            app/build/test-results/**/*.xml
+            api-tests/build/test-results/**/*.xml
+            e2e/test-results/results.json
+          if-no-files-found: ignore
+          retention-days: 7
+          overwrite: true
+
+      - name: Upload the coverage report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: frontend-coverage
+          path: frontend/coverage/
+          if-no-files-found: ignore
+          retention-days: 14
+          overwrite: true
+
+  # Static checks of the UI tests. This lint is what rejects fixed waits and skipped or
+  # focused tests (CONSTRAINTS.md, F1 and F3), so it must run even though the smoke
+  # below would pass without it.
+  e2e-lint:
+    name: e2e-lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - name: Install the UI test dependencies
+        run: npm ci
+        working-directory: e2e
+      - name: Lint (ESLint --max-warnings 0, Prettier --check)
+        run: npm run lint
+        working-directory: e2e
+      - name: Type check
+        run: npm run typecheck
+        working-directory: e2e
+
+  # The contract between frontend and API (D11, ADR 0004), as a layer of its own.
+  contract:
+    name: contract
+    needs: [frontend, e2e-lint]
+    # The provider verification and the OpenAPI export start PostgreSQL in Docker.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      # Java, Gradle and the npm cache: the reasons are in build-and-smoke.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # Regenerates the pact from the frontend's client, verifies the API against it,
+      # and compares the live OpenAPI spec with docs/openapi.yaml.
+      - name: Contract tests and OpenAPI baseline
+        run: ./gradlew contractTest :app:openApiCheck
+
+      # The step above rewrote frontend/pacts. A difference means that the committed
+      # contract is not the one the frontend relies on. `git add -N` makes a new pact
+      # file count too; `git diff` alone does not show untracked files.
+      - name: The committed pact is up to date
+        run: |
+          git add --intent-to-add frontend/pacts
+          if ! git diff --exit-code frontend/pacts; then
+            echo "::error::frontend/pacts is out of date: run ./gradlew contractTest and commit it"
+            exit 1
+          fi
+
+      # Same list as in the frontend job, which explains it.
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-contract
+          path: |
+            app/build/test-results/**/*.xml
+            api-tests/build/test-results/**/*.xml
+            e2e/test-results/results.json
+          if-no-files-found: ignore
+          retention-days: 7
+          overwrite: true
+
+      # What is needed to see the difference: the HTML reports, the regenerated pact
+      # and the exported spec.
+      - name: Upload contract reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: contract-reports
+          path: |
+            app/build/reports/
+            app/build/openapi/
+            frontend/pacts/
+          if-no-files-found: ignore
+          retention-days: 14
+          overwrite: true
+
+  # Compile and test the backend, then run the API and UI smoke tests against one
   # Compose stack built from that same jar. One job on purpose: the image needs the
-  # jar this job built, and handing it to another job would cost an artifact
+  # jar this job built, both smoke suites need the same stack, and handing it to another job would cost an artifact
   # round trip and a second Gradle setup for no extra signal.
   build-and-smoke:
     name: build-and-smoke
-    needs: frontend-lint
+    needs: [frontend, e2e-lint]
     # ubuntu-latest ships a running Docker engine, which both Testcontainers (the
     # integration tests start PostgreSQL, ADR 0001) and Docker Compose need.
     runs-on: ubuntu-latest
@@ -139,11 +325,13 @@ jobs:
       - name: Create .env from the template
         run: cp .env.example .env
 
-      # Compile, unit and integration tests (Testcontainers), frontend unit tests and
-      # Vite build, and the Boot jar with the frontend inside (Task 07). The API
-      # tests compile here but do not run: they need the stack started below.
-      - name: Build and test
-        run: ./gradlew build
+      # Compile, unit and integration tests (Testcontainers), the Vite build, and the
+      # Boot jar with the frontend inside (Task 07). The API tests compile here but do
+      # not run: they need the stack started below. Left out, because each has already
+      # its own place in this pipeline and would run twice: the contract checks (job
+      # contract) and the frontend unit tests (job frontend, with coverage).
+      - name: Build, unit and integration tests
+        run: ./gradlew build -x :app:contractTest -x :app:openApiCheck -x :app:frontendTest
 
       # JAR_SOURCE=prebuilt packages the jar the build step built and tested
       # instead of compiling again inside the image (Task 08, see the Dockerfile).
@@ -153,8 +341,56 @@ jobs:
         env:
           JAR_SOURCE: prebuilt
 
+      # Plus the one regression class that sends nothing to the app: it checks that the
+      # OpenAPI validation behind every API test still rejects a broken answer. In the
+      # nightly only, a validator switched off by accident would be merged unnoticed.
       - name: API smoke tests
-        run: ./gradlew :api-tests:apiSmokeTest
+        run: >-
+          ./gradlew :api-tests:apiSmokeTest
+          :api-tests:apiRegressionTest --tests '*OpenApiValidationTest'
+
+      - name: Install the UI test dependencies
+        run: npm ci
+        working-directory: e2e
+
+      # Playwright's guide says that restoring this cache takes about as long as the
+      # download. It is kept so that a run does not depend on the download server.
+      # The lock file is the key because each Playwright version needs its own browser.
+      # https://playwright.dev/docs/ci#caching-browsers
+      - name: Cache the Playwright browser
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('e2e/package-lock.json') }}
+
+      # Downloads nothing when the cache had the browser. --with-deps installs the
+      # system libraries, which cannot be cached.
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+        working-directory: e2e
+
+      # On the command line, the reporters replace those of playwright.config.ts: the
+      # same two plus json, the only one that tells flaky tests apart (test-summary).
+      - name: UI smoke tests
+        run: npm run test:smoke -- --reporter=list,html,json
+        working-directory: e2e
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/results.json
+          PLAYWRIGHT_HTML_OPEN: never
+
+      # Same list as in the frontend job, which explains it.
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-build-and-smoke
+          path: |
+            app/build/test-results/**/*.xml
+            api-tests/build/test-results/**/*.xml
+            e2e/test-results/results.json
+          if-no-files-found: ignore
+          retention-days: 7
+          overwrite: true
 
       # Container logs are the first thing to read when the stack fails to start
       # or a smoke test fails; the stack itself is gone after the next step.
@@ -169,7 +405,8 @@ jobs:
         run: docker compose down -v
 
       # Test reports only when something failed: on green runs they add storage and
-      # nobody opens them. Missing paths (a step that never ran) are not an error.
+      # nobody opens them. For the UI: the HTML report, and the trace and video of each
+      # failed test. Missing paths (a step that never ran) are not an error.
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v7
@@ -180,29 +417,57 @@ jobs:
             app/build/test-results/
             api-tests/build/reports/
             api-tests/build/test-results/
+            e2e/playwright-report/
+            e2e/test-results/
             compose-logs.txt
           if-no-files-found: ignore
           retention-days: 14
+          overwrite: true
+
+  # One table with the results of every layer, on the summary page of the run. It fails
+  # on a skipped test (CONSTRAINTS.md, F1), which no test tool does by itself, and on a
+  # layer without results. It also runs after a failed job, to show how far it got.
+  test-summary:
+    name: test-summary
+    needs: [frontend, contract, build-and-smoke]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # The scripts, and the Java sources that tell unit from integration tests.
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: frontend/.nvmrc
+      # Puts every report back in the place where its job wrote it.
+      - name: Download the test results
+        uses: actions/download-artifact@v8
+        with:
+          pattern: test-results-*
+          merge-multiple: true
+      - name: Tests per layer
+        run: node .github/scripts/test-summary.mjs
 
   # The single required check (Task 14b). It runs even when a needed job failed or
   # was cancelled (always()), and fails in that case. Without always(), a failed
   # dependency would skip this job, and GitHub treats a skipped required check as
-  # passing.
+  # passing. For the same reason a skipped job counts as a failure here: no job of this
+  # pipeline is optional.
   pr-gate:
     name: pr-gate
-    needs: [actionlint, frontend-lint, build-and-smoke]
+    needs: [pipeline-checks, dependency-scan, frontend, e2e-lint, contract, build-and-smoke, test-summary]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Fail if any job failed or was cancelled
-        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+      - name: Fail if any job failed, was cancelled or was skipped
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
         # Results go through env, not an inline expression, so nothing is spliced
         # into the script text.
         env:
           RESULTS: ${{ toJSON(needs) }}
         run: |
-          echo "At least one PR job failed or was cancelled:"
+          echo "At least one PR job did not succeed:"
           echo "$RESULTS"
           exit 1
       - name: All PR jobs passed

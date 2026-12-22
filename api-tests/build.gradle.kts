@@ -34,6 +34,12 @@ dependencies {
     testImplementation(libs.openapi.request.validator.restassured)
     // Readable failures when comparing whole lists (which record is missing or repeated).
     testImplementation(libs.assertj.core)
+
+    // Security floors for libraries of the OpenAPI validator (gradle/libs.versions.toml).
+    testImplementation(platform(libs.jackson2.bom))
+    constraints {
+        testImplementation(libs.guava)
+    }
 }
 
 // The committed baseline goes on the test classpath as openapi.yaml, so the tests

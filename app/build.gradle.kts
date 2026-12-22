@@ -70,6 +70,14 @@ dependencies {
     // https://github.com/pact-foundation/pact-jvm/blob/4_7_7/provider/junit5/README.md
     testImplementation(libs.pact.provider.junit5)
     testRuntimeOnly(libs.junit.platform.launcher)
+
+    constraints {
+        // Security floor for libraries of pact-jvm (gradle/libs.versions.toml). All three,
+        // because Bouncy Castle's modules must have the same version.
+        testRuntimeOnly(libs.bouncycastle.bcprov)
+        testRuntimeOnly(libs.bouncycastle.bcpkix)
+        testRuntimeOnly(libs.bouncycastle.bcutil)
+    }
 }
 
 tasks.test {
@@ -199,6 +207,13 @@ testing {
                 implementation(libs.assertj.core)
             }
         }
+    }
+}
+
+dependencies {
+    constraints {
+        // Security floor for a library of openapi-diff (gradle/libs.versions.toml).
+        "openApiDiffImplementation"(libs.guava)
     }
 }
 
