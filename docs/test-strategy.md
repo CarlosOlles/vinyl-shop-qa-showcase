@@ -165,6 +165,18 @@ The `dependency-scan` job fails a pull request when a Gradle or npm dependency h
 - **How.** A Gradle init script lists every version the build resolves, [`osv-scanner`](https://google.github.io/osv-scanner/) checks that list and both `package-lock.json` files against [osv.dev](https://osv.dev), and `.github/scripts/vulnerability-gate.mjs` applies the severity limit, which the scanner does not have.
 - **Malicious packages** have no rating and always fail. Any other advisory without a rating is only listed.
 
+**Two checks.** The scan stops a pull request; the alerts keep watching `main` between pull requests.
+
+| | Scan of the pull request | Dependabot alerts |
+|---|---|---|
+| **What it checks** | Gradle and npm dependencies of the pull request | The same dependencies, on `main` |
+| **Where the versions come from** | The init script and the `package-lock.json` files | For Gradle, `.github/workflows/dependency-graph.yml` submits what the build resolves after each push to `main`; GitHub reads the `package-lock.json` files itself |
+| **When a new advisory shows up** | In the next run of the pipeline | When GitHub publishes it, without a run |
+| **Effect** | High or critical fails `pr-gate` | None on the pipeline; lower ratings are followed up here |
+| **Where to see it** | Summary of the `dependency-scan` job | Dependabot alerts in the repository's Security tab, for people with access to them. `scope:runtime` shows what the application ships, `scope:development` the tests, tools and Gradle plugins |
+
+The list of dependencies itself is under Insights, Dependency graph. The workflow does not run on pull requests, because submitting needs a token with write access.
+
 **Why not GitHub's dependency review action.** It only looks at the dependencies a pull request changes, so it would not report an advisory published for one that is already there, and the rule is 0 vulnerabilities, not 0 new ones. For Gradle it also needs the resolved dependencies submitted to GitHub first, which takes a repository setting or a token with write access. `osv-scanner` needs neither, and no secret.
 
 **What this costs.** A new advisory can turn a pull request red that did not touch any dependency. That is intended: the rule is about the state of the project.

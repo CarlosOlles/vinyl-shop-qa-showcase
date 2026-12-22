@@ -1,0 +1,74 @@
+# Sends the dependency versions that Gradle resolves to GitHub's dependency graph after
+# every push to main (Task 49). Dependabot alerts only know what is in that graph, and
+# GitHub cannot read them from build.gradle.kts by itself; for npm it reads the lock files.
+# What the alerts cover and what the scan of the pull request covers:
+# docs/test-strategy.md, "Dependency vulnerabilities".
+name: Dependency graph
+
+# Never on pull requests: the graph describes main, and pr-gate must not depend on a job
+# that needs a token with write access.
+on:
+  push:
+    branches: [main]
+
+# No permission by default; the job asks for the one it needs.
+permissions: {}
+
+# One run at a time, so an older commit cannot replace the graph of a newer one. In a
+# burst of merges GitHub drops the runs in the middle; the newest one always runs.
+concurrency:
+  group: dependency-graph
+  cancel-in-progress: false
+
+jobs:
+  submit-gradle:
+    name: submit-gradle
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # The dependency submission API accepts nothing less than write access to the
+    # contents. It is the job's own GITHUB_TOKEN, so there is no secret to keep.
+    # https://docs.github.com/en/rest/dependency-graph/dependency-submission
+    permissions:
+      contents: write
+    # Because of that token, the actions here are pinned to a commit: a tag can be moved
+    # to other code. Dependabot updates the commit and the version in the comment.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Nothing here uses git after the checkout, so the token is not left on disk.
+          persist-credentials: false
+
+      # The JDK the Gradle toolchain asks for, as in pr.yml.
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      # Resolves the dependencies of every module without building anything. A failure
+      # fails the run: a graph that is silently out of date looks like "no alerts".
+      # https://github.com/gradle/actions/blob/main/docs/dependency-submission.md
+      - name: Generate and submit the dependency graph
+        uses: gradle/actions/dependency-submission@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          # Without the copy as an artifact of the default: GitHub shows the same graph.
+          dependency-graph: generate-and-submit
+          # The Gradle cache belongs to pr.yml (see its trigger comment); this job only
+          # restores it.
+          cache-read-only: true
+          # Everything the build uses is included on purpose, also what is not part of the
+          # shop: test libraries, tools (JaCoCo, PIT) and Gradle plugins. They run on every
+          # developer's machine and in CI, and the scan of the pull request covers them too.
+          #
+          # Left out: the unnamed configurations that the Spring dependency management
+          # plugin creates for its own calculations. They add about 190 entries the build
+          # does not use: BOMs, parent POMs, and the vulnerable Bouncy Castle that a
+          # security floor in gradle/libs.versions.toml replaces. That one would raise
+          # false alerts. The scan of the pull request does not list them either.
+          dependency-graph-exclude-configurations: "detachedConfiguration.*"
+        # Labels what the application ships as "runtime" and the rest as "development", so
+        # the alerts can be filtered. The action has no inputs for this; its Gradle plugin
+        # reads these variables.
+        # https://github.com/gradle/github-dependency-graph-gradle-plugin#controlling-the-scope-of-dependencies-in-the-dependency-graph
+        env:
+          DEPENDENCY_GRAPH_RUNTIME_INCLUDE_PROJECTS: ":app"
+          DEPENDENCY_GRAPH_RUNTIME_INCLUDE_CONFIGURATIONS: productionRuntimeClasspath
