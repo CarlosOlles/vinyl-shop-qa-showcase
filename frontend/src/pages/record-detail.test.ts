@@ -61,6 +61,7 @@ describe('loadRecordView', () => {
     expect(fetchRecord).toHaveBeenCalledExactlyOnceWith(42);
     expect(view).toEqual({
       kind: 'record',
+      id: 42,
       documentTitle: 'Kind of Blue by Miles Davis | Vinyl Shop',
       title: 'Kind of Blue',
       artist: 'Miles Davis',

@@ -1,6 +1,225 @@
-// Entry point of cart.html (cart). Placeholder until Task 27.
+/**
+ * Entry point of cart.html: the cart's lines, their quantities and the total.
+ *
+ * Decisions live in `cart-view.ts` and in the cart store; this module only builds
+ * elements. A line's elements are kept while the record is in the cart, because
+ * rebuilding them on every answer would take the focus, and a half-typed
+ * quantity, away from the shopper. Text from the API is always set with
+ * `textContent`, never `innerHTML` (docs/api-conventions.md, section 7).
+ */
+import type { Cart } from '../api/cart';
+import { errorMessage } from '../api/client';
 import { renderHeader } from '../layout/header';
-import { appRoot, renderPlaceholder } from '../shared/page';
+import { element, focusHeading, link } from '../shared/dom';
+import { appRoot } from '../shared/page';
+import { cartStore } from '../state/cart-store';
+import { cartView, parseQuantity, quantityMessage, type CartLineView } from './cart-view';
+
+interface Row {
+  item: HTMLLIElement;
+  update: (line: CartLineView) => void;
+}
+
+const heading = element('h1', 'Cart');
+heading.id = 'cart-heading';
+// In the page before it has text, or screen readers may not announce it.
+const notice = element('p', undefined, 'notice');
+notice.setAttribute('role', 'status');
+const region = element('section');
+region.setAttribute('aria-labelledby', heading.id);
+
+const rows = new Map<number, Row>();
+const list = element('ul', undefined, 'cart-lines');
+const totalAmount = element('span');
+// Amounts have no role or label a test could find them by.
+totalAmount.dataset['testid'] = 'cart-total';
+const total = element('p', 'Total: ', 'cart-total');
+total.append(totalAmount);
+
+/** The last cart shown, to go back to when a change fails. */
+let shownCart: Cart | null = null;
+let latestChange = 0;
+
+function notify(message: string, isError = false): void {
+  notice.classList.toggle('error', isError);
+  notice.textContent = message;
+}
+
+function createRow(line: CartLineView): Row {
+  const { recordId, title } = line;
+  const name = element('h2');
+  name.append(link(line.href, title));
+  const price = element('p');
+  price.dataset['testid'] = 'record-price';
+  const record = element('div', undefined, 'record');
+  record.append(name, element('p', line.artist), price);
+
+  const input = element('input');
+  input.type = 'number';
+  input.min = '1';
+  input.step = '1';
+  input.id = `quantity-${String(recordId)}`;
+  const label = element('label', 'Quantity');
+  label.htmlFor = input.id;
+  label.append(element('span', ` of ${title}`, 'visually-hidden'));
+  const inputError = element('p', undefined, 'error');
+  inputError.id = `${input.id}-error`;
+  inputError.setAttribute('role', 'alert');
+
+  const lineTotal = element('p', undefined, 'line-total');
+  lineTotal.dataset['testid'] = 'line-total';
+  const remove = element('button', 'Remove');
+  remove.type = 'button';
+  // Starts with the visible text, so voice control finds it (WCAG 2.5.3).
+  remove.setAttribute('aria-label', `Remove ${title} from cart`);
+
+  // The field's text when it was last sent or shown: any other text is an edit
+  // in progress, which the answer to another change must not overwrite.
+  let settledText = '';
+
+  function showInputError(message: string | null): void {
+    inputError.textContent = message ?? '';
+    if (message === null) {
+      input.removeAttribute('aria-invalid');
+      input.removeAttribute('aria-describedby');
+    } else {
+      input.setAttribute('aria-invalid', 'true');
+      input.setAttribute('aria-describedby', inputError.id);
+    }
+  }
+
+  input.addEventListener('change', () => {
+    const quantity = parseQuantity(input.value);
+    if (quantity === null) {
+      showInputError('Enter a whole number, 1 or more. To take the record out, use Remove.');
+      return;
+    }
+    showInputError(null);
+    settledText = input.value;
+    void change(
+      () => cartStore.setQuantity(recordId, quantity),
+      (cart) => quantityMessage(cart, recordId, title),
+    );
+  });
+  remove.addEventListener('click', (event) => {
+    // The second click of a double click: by then the next record's button may be
+    // under the pointer, and it would be removed too. Keyboard clicks have detail 0.
+    if (event.detail > 1) return;
+    void change(
+      () => cartStore.remove(recordId),
+      () => `Removed ${title} from your cart.`,
+    );
+  });
+
+  const item = element('li', undefined, 'cart-line');
+  item.append(record, label, input, lineTotal, remove, inputError);
+  return {
+    item,
+    update(current) {
+      price.textContent = `${current.price} each`;
+      lineTotal.textContent = current.lineTotal;
+      if (input.value === settledText) {
+        settledText = String(current.quantity);
+        input.value = settledText;
+      }
+    },
+  };
+}
+
+function showLines(lines: CartLineView[]): void {
+  const kept = new Set(lines.map((line) => line.recordId));
+  for (const [recordId, row] of rows) {
+    if (!kept.has(recordId)) {
+      row.item.remove();
+      rows.delete(recordId);
+    }
+  }
+  for (const line of lines) {
+    let row = rows.get(line.recordId);
+    if (row === undefined) {
+      row = createRow(line);
+      rows.set(line.recordId, row);
+      list.append(row.item);
+    }
+    row.update(line);
+  }
+}
+
+function showCart(cart: Cart | null): void {
+  shownCart = cart;
+  const focused = document.activeElement;
+  const view = cartView(cart);
+  if (view.kind === 'empty') {
+    showLines([]);
+    region.replaceChildren(element('p', view.message), link('/', 'Browse the catalogue'));
+  } else {
+    showLines(view.lines);
+    totalAmount.textContent = view.total;
+    // Only when they are not there yet: moving the list would drop the focus.
+    if (!region.contains(list)) region.replaceChildren(list, total);
+  }
+  if (focused !== null && !focused.isConnected) focusHeading(heading);
+}
+
+/** Runs a change, then shows the cart it left and announces it. */
+async function change(
+  action: () => Promise<Cart | null>,
+  describe: (cart: Cart | null) => string,
+): Promise<void> {
+  latestChange += 1;
+  const thisChange = latestChange;
+  notify('');
+  try {
+    const cart = await action();
+    // Answers arrive in order; with a newer change on its way, showing this one
+    // would put an old quantity back in the field for a moment.
+    if (thisChange === latestChange) {
+      showCart(cart);
+      notify(describe(cart));
+    }
+  } catch (error: unknown) {
+    if (thisChange === latestChange) showCart(shownCart);
+    notify(
+      errorMessage(error, 'The cart could not be changed. Check your connection and try again.'),
+      true,
+    );
+  }
+}
+
+function errorContent(error: unknown): HTMLElement[] {
+  const message = element(
+    'p',
+    errorMessage(error, 'The cart could not be loaded. Check your connection and try again.'),
+    'error',
+  );
+  message.setAttribute('role', 'alert');
+  const retry = element('button', 'Try again');
+  retry.type = 'button';
+  retry.addEventListener('click', () => {
+    focusHeading(heading);
+    void load();
+  });
+  return [message, retry];
+}
+
+async function load(): Promise<void> {
+  const loading = element('p', 'Loading cart…');
+  loading.setAttribute('role', 'status');
+  notify('');
+  region.setAttribute('aria-busy', 'true');
+  region.replaceChildren(loading);
+  try {
+    showCart(await cartStore.load());
+  } catch (error: unknown) {
+    region.replaceChildren(...errorContent(error));
+  }
+  region.removeAttribute('aria-busy');
+}
 
 renderHeader();
-renderPlaceholder(appRoot(), 'Cart');
+appRoot().replaceChildren(heading, notice, region);
+void load();
+// "Back" can restore this page as it was left, with an old cart (see header.ts).
+addEventListener('pageshow', (event) => {
+  if (event.persisted) void load();
+});

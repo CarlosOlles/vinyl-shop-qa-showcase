@@ -8,8 +8,9 @@
  * `textContent`, never `innerHTML` (docs/api-conventions.md, section 7).
  */
 import { listRecords } from '../api/records';
+import { addToCart } from '../components/add-to-cart';
 import { renderHeader } from '../layout/header';
-import { element, link } from '../shared/dom';
+import { element, focusHeading, link } from '../shared/dom';
 import { appRoot } from '../shared/page';
 import {
   catalogueView,
@@ -34,6 +35,7 @@ function recordItem(card: RecordCard): HTMLLIElement {
     element('p', card.details, 'details'),
     price,
     element('p', card.availability),
+    ...addToCart(card.id, card.title),
   );
   return item;
 }
@@ -76,6 +78,7 @@ function viewContent(view: CatalogueView): HTMLElement[] {
       const retry = element('button', 'Try again');
       retry.type = 'button';
       retry.addEventListener('click', () => {
+        focusHeading(heading);
         void load();
       });
       return [message, retry];
