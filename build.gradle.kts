@@ -1,4 +1,5 @@
-// Root build: it builds nothing itself and only pins the plugins the modules use.
+// Root build: it builds nothing itself. It pins the plugins the modules use and has
+// one task, contractTest, for the contract chain that crosses frontend and backend.
 //
 // Declaring every plugin here with `apply false` resolves each one once, from the
 // version catalog, and loads it in a single classloader shared by all modules.
@@ -11,4 +12,13 @@ plugins {
     alias(libs.plugins.pitest) apply false
     alias(libs.plugins.allure) apply false
     alias(libs.plugins.node) apply false
+}
+
+// The whole contract chain (D11): the frontend's consumer tests regenerate the pact,
+// then the application is verified against it. :app:contractTest is ordered after
+// :app:pactConsumerTest in app/build.gradle.kts.
+tasks.register("contractTest") {
+    group = "verification"
+    description = "Regenerates the Pact contract, then verifies the application against it (needs Docker)."
+    dependsOn(":app:pactConsumerTest", ":app:contractTest")
 }

@@ -59,13 +59,19 @@ dependencies {
     // so it starts once per cached test context. Needs a running Docker engine.
     testImplementation(libs.spring.boot.testcontainers)
     testImplementation(libs.testcontainers.postgresql)
+    // Pact provider verification (Task 29, decision D11). The artifact is still called
+    // junit5; pact-jvm 4.7.7 runs on the JUnit 6 and Java 25 used here.
+    // https://github.com/pact-foundation/pact-jvm/blob/4_7_7/provider/junit5/README.md
+    testImplementation(libs.pact.provider.junit5)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 
 tasks.test {
     useJUnitPlatform {
-        // OpenApiSpecExportTest only produces the input of openApiCheck (below).
-        excludeTags("openapi")
+        // openapi: OpenApiSpecExportTest only produces the input of openApiCheck.
+        // contract: the Pact provider verification is a suite of its own (D11).
+        // Both have their own task below.
+        excludeTags("openapi", "contract")
     }
 }
 
@@ -171,7 +177,7 @@ val frontendSources = fileTree(frontendDir) {
 }
 
 // Frontend unit tests (`npm test`: the Vitest `unit` project). The Pact consumer
-// suite is not run here: it belongs to the contract tests (Tasks 28 and 29).
+// suite is not run here: it belongs to the contract tests (pactConsumerTest below).
 // The JUnit XML report is the task's output, so Gradle skips the run when nothing
 // in the frontend changed, and CI can publish it with the backend results.
 val frontendTest = tasks.register<NpmTask>("frontendTest") {
@@ -185,6 +191,52 @@ val frontendTest = tasks.register<NpmTask>("frontendTest") {
     }
     inputs.files(frontendSources).withPathSensitivity(PathSensitivity.RELATIVE)
     outputs.file(report)
+}
+
+// --- Contract tests (Pact, Tasks 28 and 29, decision D11, ADR 0004) --------------
+// pactConsumerTest regenerates the committed contract from the frontend's API client;
+// contractTest replays the contract against the running application. `check` runs
+// only contractTest, against the committed file, so a normal build never rewrites
+// it. The root task `./gradlew contractTest` runs both, in that order.
+// See docs/test-strategy.md, "Contract testing".
+
+val pactDir = frontendDir.dir("pacts")
+
+val pactConsumerTest = tasks.register<NpmTask>("pactConsumerTest") {
+    group = "verification"
+    description = "Runs the frontend's Pact consumer tests and regenerates frontend/pacts."
+    dependsOn(tasks.npmInstall)
+    val report = layout.buildDirectory.file("test-results/pactConsumerTest/vitest-junit.xml")
+    npmCommand = listOf("run", "test:pact")
+    args = report.map {
+        listOf("--", "--reporter=default", "--reporter=junit", "--outputFile.junit=${it.asFile.absolutePath}")
+    }
+    inputs.files(frontendSources).withPathSensitivity(PathSensitivity.RELATIVE)
+    outputs.file(report)
+    // Declared, so a contract edited by hand makes the task run again and replace it.
+    outputs.dir(pactDir)
+}
+
+val contractTest = tasks.register<Test>("contractTest") {
+    group = "verification"
+    description = "Verifies the running application against frontend/pacts (needs Docker)."
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    useJUnitPlatform { includeTags("contract") }
+    // Read from disk by the test, so Gradle must be told: a changed contract with
+    // unchanged Java code has to be verified again.
+    inputs.dir(pactDir).withPathSensitivity(PathSensitivity.RELATIVE)
+    // Not dependsOn: the provider can be verified without running the frontend.
+    mustRunAfter(pactConsumerTest)
+    // Faster feedback first: a broken unit test is reported before the contract.
+    shouldRunAfter(tasks.test)
+    // pact-jvm reports usage to Google Analytics by default; this is its opt-out.
+    // https://github.com/pact-foundation/pact-jvm/blob/4_7_7/README.md#test-analytics
+    systemProperty("pact_do_not_track", "true")
+}
+
+tasks.check {
+    dependsOn(contractTest)
 }
 
 // Type-checks and builds the three pages into frontend/dist (`npm run build`).
