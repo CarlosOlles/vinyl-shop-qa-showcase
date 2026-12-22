@@ -84,4 +84,4 @@ The wiring creates elements and listens to events, so it needs a DOM. The unit t
 
 **Remaining.** The frontend coverage gate: Task 47, which also updates "Coverage" in the strategy. `tasks/plan.md` is not ticked: its boxes are not used, the finished tasks are unticked too.
 
-**PR.** PRURL
+**PR.** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/62
