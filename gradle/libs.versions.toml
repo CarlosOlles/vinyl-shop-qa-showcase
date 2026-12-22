@@ -39,6 +39,7 @@ assertj = "3.27.7"
 rest-assured = "7.0.0"
 # Atlassian's validator moved from swagger-request-validator-* to
 # openapi-request-validator-* in 3.0.0 (needs Java 21+). It validates OpenAPI 3.0.
+# Built against REST Assured 5.5, but works with the 7.0 above on Java 25 (Task 30).
 openapi-request-validator = "3.0.0"
 # Detects breaking changes between the committed OpenAPI baseline and the
 # generated spec. Supports OpenAPI 3.0 only (3.1 support is still open upstream).
