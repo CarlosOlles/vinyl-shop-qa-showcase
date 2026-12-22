@@ -74,3 +74,39 @@
 **Remaining issues:** none known. Test carts stay in the database, because v1 has no endpoint to delete one.
 
 **PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/61
+
+---
+
+## Review (round 1, 2026-12-22): APPROVED
+
+Reviewed at `19bd3d0` (branch with `main` at `8d344e6`, #60, merged in). No blocking findings.
+
+**Runs** (own stack `vinyl-shop-30`, port 8130, image rebuilt from this branch)
+- `./gradlew :api-tests:apiSmokeTest`: 8 of 8. `./gradlew :api-tests:apiRegressionTest`: 39 of 39. 0 skipped.
+- `./gradlew build`: successful, `:app:test` 335 of 335, 0 skipped.
+
+**The owner's three flows**: all present, in classes tagged `regression`. Each was checked by breaking the app in a scratch clone and running the full regression against that jar:
+
+| Bug put into the app | Tests that failed |
+| --- | --- |
+| Catalogue sorted by a non-unique column | both page walks |
+| Search term ignored | filtered page walk; search, add and change quantity |
+| Adding again replaces the quantity | add twice, then remove |
+| Removing a missing item answers 200 | add twice, then remove |
+| Changing a quantity changes every cart with the record | two carts |
+| Removing an item removes it from every cart | two carts; add twice, then remove |
+| Undocumented member in the cart answer | all 8 cart tests that receive a cart |
+
+**OpenAPI validation**
+- Every request to `/api` in both classes starts with `OpenApiValidation.requestSpec()`. Only the page and health tests use the plain specification, and their paths are not in the spec.
+- There is one ignore rule. It covers only `validation.request.*` messages, only when the answer is a 400 and the operation exists. Response mismatches are never ignored, and `OpenApiValidationTest` proves it for a broken 400 body.
+
+**Other criteria**: `ProblemDetails` asserts the four members on every 400 and 404; each test creates its own carts; smoke has one happy path per area. Documentation (`docs/test-strategy.md`, `CLAUDE.md`) matches the code. No secrets, and nothing outside the owned paths.
+
+**Worker's skill record**: present, with evidence, and covers the change type.
+
+**Optional, not blocking**
+- `GET /api/records/facets` has no end-to-end request, so its live answer is not validated against the spec here. The card does not ask for it.
+- `OpenApiValidationTest` runs only at night, as the handoff says. It needs no app, so it could also run on pull requests (Task 34).
+
+**Skills used:** code-review-and-quality, test-driven-development, source-driven-development, api-and-interface-design.
