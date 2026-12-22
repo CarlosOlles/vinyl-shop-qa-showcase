@@ -74,3 +74,5 @@ Considered and not invoked: anthropic-skills:built-in-browser (the markup was cl
 **Documentation:** `e2e/README.md` (run, conventions) and `CLAUDE.md`.
 
 **Remaining issues:** carts created by the tests stay in the database, because the API cannot delete a cart.
+
+**PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/57
