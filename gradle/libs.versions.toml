@@ -44,8 +44,9 @@ openapi-request-validator = "3.0.0"
 # generated spec. Supports OpenAPI 3.0 only (3.1 support is still open upstream).
 openapi-diff = "2.1.7"
 
-# Pact JVM 4.7.x supports JDK 17+ (tested up to 27); the spring7 module is the
-# provider integration for Spring 7 / Spring Boot 4.
+# Pact JVM 4.7.x supports JDK 17+ (tested up to 27). Only its junit5 module is used:
+# spring7 adds Spring placeholders in the Pact annotations and a MockMvc target, and
+# the provider verification needs neither (Task 29).
 pact-jvm = "4.7.7"
 
 # Mutation testing (D2: Gradle plugin instead of the Maven one).
@@ -95,7 +96,6 @@ testcontainers-postgresql = { module = "org.testcontainers:testcontainers-postgr
 # --- App (versions not managed by Spring Boot) ---
 springdoc-openapi-webmvc-ui = { module = "org.springdoc:springdoc-openapi-starter-webmvc-ui", version.ref = "springdoc" }
 pact-provider-junit5 = { module = "au.com.dius.pact.provider:junit5", version.ref = "pact-jvm" }
-pact-provider-spring7 = { module = "au.com.dius.pact.provider:spring7", version.ref = "pact-jvm" }
 openapi-diff-core = { module = "org.openapitools.openapidiff:openapi-diff-core", version.ref = "openapi-diff" }
 # Silences SLF4J's "no providers" warning when openapi-diff runs on its own (Boot manages the version).
 slf4j-nop = { module = "org.slf4j:slf4j-nop" }
