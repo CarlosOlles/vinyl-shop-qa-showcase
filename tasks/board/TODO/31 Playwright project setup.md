@@ -1,3 +1,46 @@
+## Review (round 1): CHANGES_REQUESTED
+
+Reviewed at `743a02d` (PR #57), up to date with `main` (`09ea5cf`). One required change, one line. Everything else passes.
+
+**Required**
+
+1. `e2e/playwright.config.ts:15`: `testDir: './tests'` has no comment. The acceptance criterion says "every option commented" (also CONSTRAINTS.md, F8), and its box is ticked. It is the only option without one. Add a short reason, for example that only `tests/` is searched for specs, so `pages/` and `fixtures/` are never collected as tests.
+
+**Optional (does not block)**
+
+- The README rule "every test has a tag" is not checked by anything. An untagged test would run in neither the PR suite nor the nightly. Task 32 or 34 could add a check.
+
+**Acceptance criteria**
+
+| Criterion | Result |
+|---|---|
+| Base URL from env, parallel, CI-only retries, trace/video on failure, HTML report | Met. With `CI=true` a failure is retried once; locally it is not. An empty `E2E_BASE_URL` falls back to the default. |
+| Every option commented | **Not met**: `testDir` |
+| Page objects; cart fixture through the API, id stored before the page loads | Met |
+| `@smoke` golden path | Met |
+| No `waitForTimeout`; role/test-id selectors | Met, and enforced by the lint |
+
+**What I ran** (own Compose stack `vinyl-shop-31`, port 8131, removed afterwards)
+
+- `npx playwright test --grep @smoke`: 1 of 1 passed.
+- `npx playwright test --repeat-each=20 --workers=6`: 40 of 40 passed, no traces or videos left behind.
+- Wrong total: a proxy in front of the app changed the cart total from 106.70 to 106.71. The golden path failed at `golden-path.spec.ts:65` (expected €106.70, received €106.71) and kept its trace and video.
+- Wrong localStorage key in the fixture: the `@regression` test failed. Reverted.
+- `npm run typecheck`, `npm run lint`: clean. `npm audit`: 0 vulnerabilities.
+- A throwaway spec with `waitForTimeout`, `.skip`, `.only`, a CSS locator and a missing `await`: the lint reported an error for each one.
+- `pr-gate` is green on `743a02d`. I did not run `./gradlew build` locally; CI did.
+
+**Other checks**
+
+- Scope: only owned paths changed. No secrets.
+- Docs: `e2e/README.md`, `CLAUDE.md` and the `dependabot.yml` comment match the behaviour.
+- API use: `setStorageState` (added in 1.59, installed 1.66.1), `retain-on-failure` and `baseURL` checked on playwright.dev.
+- Worker's skill record: present, with evidence, and covers the change type.
+
+**Skills used:** code-review-and-quality (preloaded), test-driven-development, source-driven-development.
+
+---
+
 # Task 31: Playwright project setup
 
 **Priority:** MEDIUM
