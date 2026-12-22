@@ -1,7 +1,8 @@
 /**
  * One table with the results of every test layer, for the summary page of a pipeline run.
  *
- *   node .github/scripts/test-summary.mjs
+ *   node .github/scripts/test-summary.mjs            what a pull request runs
+ *   node .github/scripts/test-summary.mjs nightly    what the nightly regression runs
  *
  * Reads the reports the test commands left in the repository, so it also works locally
  * after a build. Exits with 1 when a test failed, when a test was skipped (rule F1 in
@@ -10,8 +11,8 @@
  * that passed, and the other suites of its layer would hide it: after a renamed @Tag,
  * for example, Gradle runs 0 tests, writes no report and still succeeds.
  *
- * The functions are exported so the nightly pipeline (Task 35), Slack (Task 37) and the
- * pyramid page (Task 43) read the reports in the same way. No dependencies on purpose:
+ * The functions are exported so Slack (Task 37) and the pyramid page (Task 43) read the
+ * reports in the same way: readLayers() for the tests, countResults() for the numbers. No dependencies on purpose:
  * the script runs before, or without, any `npm ci`.
  */
 import { appendFileSync, existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -46,13 +47,22 @@ const LAYERS = [
     ],
   },
   {
-    // The pull request runs both tasks, the second one only in part. A pipeline that
-    // runs apiRegressionTest alone (it includes the smoke tests) needs its own list.
+    // The pull request runs both tasks, the second one only in part.
     name: 'API E2E',
     reports: ['api-tests/build/test-results/apiSmokeTest', 'api-tests/build/test-results/apiRegressionTest'],
   },
   { name: 'UI E2E', reports: ['e2e/test-results/results.json'] },
 ];
+
+/**
+ * The nightly runs apiRegressionTest alone, because it includes the smoke tests. Asking
+ * for the smoke report too would fail every night. The other layers are the same.
+ */
+export const NIGHTLY_LAYERS = LAYERS.map((layer) =>
+  layer.name === 'API E2E'
+    ? { ...layer, reports: ['api-tests/build/test-results/apiRegressionTest'] }
+    : layer,
+);
 
 const JAVA_TEST_SOURCES = ['app/src/test/java', 'app/src/openApiDiff/java'];
 
@@ -119,8 +129,8 @@ function startsSpring(root, className) {
 }
 
 /** Every layer with its tests, and those of its reports that are missing or have none. */
-export function readLayers(root) {
-  return LAYERS.map(({ name, reports, spring }) => {
+export function readLayers(root, layers = LAYERS) {
+  return layers.map(({ name, reports, spring }) => {
     const suites = reports.map((path) => ({
       path,
       tests: readReports(join(root, path)).filter(
@@ -149,11 +159,22 @@ export function findProblems(layers) {
   ]);
 }
 
+/** The numbers of one layer. A skipped test did not run. */
+export function countResults({ tests }) {
+  const count = (status) => tests.filter((test) => test.status === status).length;
+  return {
+    run: tests.length - count('skipped'),
+    passed: count('passed'),
+    failed: count('failed'),
+    flaky: count('flaky'),
+    skipped: count('skipped'),
+  };
+}
+
 export function toMarkdown(layers) {
-  const rows = layers.map(({ name, tests }) => {
-    const count = (status) => tests.filter((test) => test.status === status).length;
-    const run = tests.length - count('skipped');
-    return `| ${name} | ${run} | ${count('passed')} | ${count('failed')} | ${count('flaky')} | ${count('skipped')} |`;
+  const rows = layers.map((layer) => {
+    const { run, passed, failed, flaky, skipped } = countResults(layer);
+    return `| ${layer.name} | ${run} | ${passed} | ${failed} | ${flaky} | ${skipped} |`;
   });
   const attention = layers
     .flatMap((layer) => [
@@ -176,7 +197,11 @@ export function toMarkdown(layers) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const layers = readLayers(process.cwd());
+  const pipeline = process.argv[2] ?? 'pr';
+  const expected = { pr: LAYERS, nightly: NIGHTLY_LAYERS }[pipeline];
+  if (!expected) throw new Error(`Unknown pipeline "${pipeline}": use pr or nightly`);
+
+  const layers = readLayers(process.cwd(), expected);
   const markdown = toMarkdown(layers);
   console.log(markdown);
   // The file GitHub shows on the page of the run; not set on a developer's machine.
