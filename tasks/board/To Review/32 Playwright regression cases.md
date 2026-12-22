@@ -84,3 +84,5 @@ Considered and not invoked: debugging-and-error-recovery (no unexpected failure)
 - Two scenarios that Task 39 assigned to this task are not on this card and have no browser test: "Catalogue page in the browser keeps the page on reload" (#8) and opening and reloading a record's address (#9). For the orchestrator to decide.
 - "Try again" is tested on the catalogue only, as the card asks. The record and cart pages have their own button code, still without a test.
 - Nothing checks that every test has a tag (optional note from the review of Task 31), left for Task 34.
+
+**PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/58
