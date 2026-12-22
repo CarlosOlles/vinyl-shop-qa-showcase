@@ -74,6 +74,18 @@ export function announced(role: 'status' | 'alert'): string[] {
     .filter((text) => text !== '');
 }
 
+/** The texts shown in the style of an error, which is all jsdom can tell of their look. */
+export function shownAsErrors(): string[] {
+  return [...document.querySelectorAll('.error')]
+    .map((node) => node.textContent)
+    .filter((text) => text !== '');
+}
+
+/** Whether part of the page is marked as loading; screen readers may skip it meanwhile. */
+export function isBusy(): boolean {
+  return document.querySelector('[aria-busy="true"]') !== null;
+}
+
 /** Types a value and leaves the field, which is when the browser reports the change. */
 export function enter(label: string, value: string): void {
   const input = field(label);

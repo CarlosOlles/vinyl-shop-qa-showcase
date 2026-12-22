@@ -21,7 +21,14 @@ import {
   ok,
   problem,
 } from '../../test-support/fake-api';
-import { announced, click, closePage, openPage, rememberCart } from '../../test-support/page';
+import {
+  announced,
+  click,
+  closePage,
+  openPage,
+  rememberCart,
+  shownAsErrors,
+} from '../../test-support/page';
 
 const ADD = 'Add to cart: Kind of Blue';
 const POST_ITEM = `POST /api/carts/${CART_ID}/items`;
@@ -57,8 +64,11 @@ it('says why a record was not added, and forgets the error on the next click', a
     ]);
   });
 
+  expect(shownAsErrors()).toHaveLength(1);
+
   click(ADD);
   expect(announced('status')).toEqual(['Adding…']);
+  expect(shownAsErrors()).toEqual([]);
   await vi.waitFor(() => {
     expect(announced('status')).toEqual(['The cart is full.']);
   });

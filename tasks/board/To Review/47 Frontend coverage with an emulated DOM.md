@@ -67,15 +67,25 @@ Reviewed at `63ed8f1` (PR 63). No production code changes, and the production co
 
 ## Handoff (ready for review)
 
-**Done.** 34 tests in six new `*.dom.test.ts` files run the pages, the filter form, the "Add to cart" button and the header in jsdom. The 80% line gate is on, with nothing excluded. No production code changed and no bug was found.
+**Done.** 36 tests in six new `*.dom.test.ts` files run the pages, the filter form, the "Add to cart" button and the header in jsdom. The 80% line gate is on, with nothing excluded. No production code changed and no bug was found.
 
 **Results**
 
-- `npm --prefix frontend test -- --coverage`: 170 of 170 passed (136 before), **97.26% of lines (534 of 549)**, up from 33.7%. Of the 15 lines left, 14 are Pact support code and 1 is the missing `#app` error.
+- `npm --prefix frontend test -- --coverage`: 172 of 172 passed (136 before), **97.26% of lines (534 of 549)**, up from 33.7%. Of the 15 lines left, 14 are Pact support code and 1 is the missing `#app` error.
 - With the threshold at 98 it fails: "Coverage for lines (97.26%) does not meet global threshold (98%)". Restored to 80.
-- `npm test` run five more times: 170 of 170 each time.
-- `run lint`, `run typecheck` and `./gradlew build` pass.
-- **Breaking the rules on purpose:** 28 changes to the production code, one at a time, each undone afterwards. Every one made at least one test fail. They include the double-click guard (removed, and extended to keyboard clicks), showing an older answer, "Try again" without the load or without the focus on all three pages, overwriting a quantity being typed, and `innerHTML` instead of `textContent`.
+- `npm test` run five more times in round 1: 170 of 170 each time.
+- `run lint` and `run typecheck` pass. `./gradlew build` passed locally in round 1; round 2 changed only tests and documents, and leaves it to CI.
+- **Breaking the rules on purpose:** 28 changes in round 1 and 10 in round 2 to the production code, one at a time, each undone afterwards. Every one made at least one test fail. They include the double-click guard (removed, and extended to keyboard clicks), showing an older answer, "Try again" without the load or without the focus on all three pages, overwriting a quantity being typed, and `innerHTML` instead of `textContent`.
+
+**Round 2, answers to the review**
+
+1. Fixed: "says that an older change failed without undoing the latest one". With the rule broken it fails.
+2. Fixed: "replaces the error of a failed change when a new change works". With `notify('')` removed it fails.
+3. Fixed: the filter tests check that an invalid form is not left to the browser, which would load the page again.
+4. Fixed: tests check the error style on the cart notice and the "Add to cart" status, and that `aria-busy` is gone on all three pages.
+5. Fixed: the test of point 1 also checks that the error stays. The "Overlap" paragraph of the strategy is updated.
+
+The 10 breaks of round 2 cover each of these points, `aria-busy` once per page. No production code changed.
 
 **Files.** `frontend/vitest.config.ts`, `package.json`, `package-lock.json`, `tsconfig.json`; `frontend/test-support/` (new); the six new test files; one header line in five existing tests, which said the wiring was only checked in a browser; `docs/test-strategy.md`; `CLAUDE.md`; the header comments of `e2e/tests/filters.spec.ts` and `e2e/tests/try-again.spec.ts` (added by the orchestrator), which said that unit tests cannot load DOM code. Both specs still prove something jsdom cannot. Comments only: `npm --prefix e2e run lint` passes; the Playwright tests were not run.
 
@@ -85,11 +95,10 @@ Reviewed at `63ed8f1` (PR 63). No production code changes, and the production co
 - A third Vitest project, `dom`, chosen by file name. The other tests stay in plain Node, and `npm test` runs both.
 - Test support is in `frontend/test-support/`, outside `src/`, so it needs no coverage exclusion and does not raise the number.
 - Only `fetch` is faked. `location` is also replaced in the filter tests, because jsdom does not navigate.
-- "The error of a failed change stays when a later one succeeds" was not copied: `e2e/tests/cart.spec.ts` covers it, but only at night.
 
 **Skills used**
 
-- `test-driven-development`: the code already existed, so the tests passed at first; each rule was then broken to see its test fail (28 changes).
+- `test-driven-development`: the code already existed, so the tests passed at first; each rule was then broken to see its test fail (28 changes, and 10 more in round 2, where it was invoked again).
 - `incremental-implementation`: configuration, support and cart page first, run and linted; then the other pages and components.
 - `source-driven-development`: Vitest's environment and coverage pages, the jsdom README and the happy-dom wiki read before choosing and configuring.
 - `documentation-and-adrs`: strategy section and commands. No ADR: the choice is one line of configuration and cheap to reverse.

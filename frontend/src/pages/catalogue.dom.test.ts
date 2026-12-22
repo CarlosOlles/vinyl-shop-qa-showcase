@@ -26,7 +26,15 @@ import {
   offline,
   ok,
 } from '../../test-support/fake-api';
-import { announced, click, closePage, control, mainText, openPage } from '../../test-support/page';
+import {
+  announced,
+  click,
+  closePage,
+  control,
+  isBusy,
+  mainText,
+  openPage,
+} from '../../test-support/page';
 import type { Page, RecordSummary } from '../api/records';
 
 let api: FakeApi;
@@ -108,12 +116,14 @@ it('says that it is loading until the records arrive', async () => {
 
   await openCatalogue('/');
   expect(announced('status')).toEqual(['Loading records…']);
+  expect(isBusy()).toBe(true);
 
   answer.release();
   await vi.waitFor(() => {
     expect(control('Kind of Blue')).toBeDefined();
   });
   expect(announced('status')).toEqual([]);
+  expect(isBusy()).toBe(false);
   // A single page: there is nowhere else to go, so there are no links.
   expect(mainText()).not.toContain('Previous page');
   expect(mainText()).not.toContain('Next page');

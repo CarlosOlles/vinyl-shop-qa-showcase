@@ -9,7 +9,8 @@
  * - Why this layer: these rules depend on events and on the order of the answers,
  *   which a test controls here and could only provoke in a browser. What the page
  *   says for a cart is tested without a DOM (cart.test.ts); the cart across real page
- *   loads, and the error that a later success must not hide, in e2e/tests/cart.spec.ts.
+ *   loads in e2e/tests/cart.spec.ts, which also checks at night, with the real API, that
+ *   a later success does not hide the error of a failed change.
  * - Real / mocked: the page, the cart store and the API client are real; `fetch` is a
  *   fake (test-support/fake-api.ts) and jsdom stands in for the browser.
  */
@@ -33,10 +34,12 @@ import {
   control,
   enter,
   field,
+  isBusy,
   mainText,
   openPage,
   rememberCart,
   showAgain,
+  shownAsErrors,
 } from '../../test-support/page';
 
 const GET_CART = `GET /api/carts/${CART_ID}`;
@@ -100,6 +103,7 @@ describe('opening the cart', () => {
     expect(amount('line-total')).toEqual(['€39.98', '€24.50']);
     expect(amount('cart-total')).toEqual(['€64.48']);
     expect(control('Cart (3)').getAttribute('aria-current')).toBe('page');
+    expect(isBusy()).toBe(false);
     // The header and the page both need the cart: one request serves them.
     expect(api.requests).toEqual([GET_CART]);
   });
@@ -199,6 +203,50 @@ describe('changing a quantity', () => {
     });
     expect(field(BLUE_QUANTITY).value).toBe('3');
     expect(amount('cart-total')).toEqual(['€84.47']);
+  });
+
+  // Edge case: the same, but the older change fails. Showing the cart it left would put the
+  // field back to 1 while 3 is on its way. The error must also outlive the success of the
+  // newer change, or the shopper never learns that a change was lost.
+  it('says that an older change failed without undoing the latest one', async () => {
+    await openCartWithBothRecords();
+    const second = held(ok(cart('84.47', threeBlue, oneLeyenda)));
+    api.on(PUT_BLUE, problem(500, 'The shop is being repaired.'), second.answer);
+
+    enter(BLUE_QUANTITY, '2');
+    enter(BLUE_QUANTITY, '3');
+
+    await vi.waitFor(() => {
+      expect(announced('status')).toEqual(['The shop is being repaired.']);
+    });
+    expect(field(BLUE_QUANTITY).value).toBe('3');
+
+    second.release();
+    await vi.waitFor(() => {
+      expect(amount('cart-total')).toEqual(['€84.47']);
+    });
+    expect(field(BLUE_QUANTITY).value).toBe('3');
+    expect(announced('status')).toEqual(['The shop is being repaired.']);
+  });
+
+  // Edge case: an error is kept while overlapping changes finish (above), so one that a
+  // new change does not clear would stay for good and hide every later success.
+  it('replaces the error of a failed change when a new change works', async () => {
+    await openCartWithBothRecords();
+    api.on(PUT_BLUE, offline, ok(cart('64.48', twoBlue, oneLeyenda)));
+    const error = 'The cart could not be changed. Check your connection and try again.';
+
+    enter(BLUE_QUANTITY, '2');
+    await vi.waitFor(() => {
+      expect(announced('status')).toEqual([error]);
+    });
+    expect(shownAsErrors()).toEqual([error]);
+
+    enter(BLUE_QUANTITY, '2');
+    await vi.waitFor(() => {
+      expect(announced('status')).toEqual(['Kind of Blue: quantity 2. Cart total: €64.48.']);
+    });
+    expect(shownAsErrors()).toEqual([]);
   });
 
   it('leaves alone a quantity being typed in another line', async () => {

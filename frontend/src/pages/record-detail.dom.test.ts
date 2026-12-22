@@ -27,6 +27,7 @@ import {
   click,
   closePage,
   control,
+  isBusy,
   mainText,
   openPage,
   rememberCart,
@@ -65,6 +66,7 @@ it('shows the record of the address and adds it to the cart', async () => {
 
   expect(document.title).toBe('Kind of Blue by Miles Davis | Vinyl Shop');
   expect(heading()).toBe('Kind of Blue');
+  expect(isBusy()).toBe(false);
   expect(mainText()).toContain('Miles Davis');
   expect(mainText()).toContain('€19.99');
   const terms = [...document.querySelectorAll('dt')].map(

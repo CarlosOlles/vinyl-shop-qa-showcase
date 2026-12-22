@@ -40,11 +40,14 @@ const facets = {
 
 let api: FakeApi;
 let openedAddresses: string[];
+/** Submits the form left to the browser, which would load the page again by itself. */
+let browserSubmits: number;
 
 beforeEach(() => {
   api = new FakeApi();
   api.on(GET_FACETS, ok(facets));
   openedAddresses = [];
+  browserSubmits = 0;
 });
 
 afterEach(() => {
@@ -55,7 +58,12 @@ afterEach(() => {
 async function openForm(filters: RecordFilters): Promise<void> {
   await openPage('/', api, async () => {
     const { filterForm } = await import('./filters');
-    document.querySelector('main')?.append(filterForm(filters));
+    const form = filterForm(filters);
+    document.querySelector('main')?.append(form);
+    // Runs after the form's own listener, so it sees what that one decided.
+    form.addEventListener('submit', (event) => {
+      if (!event.defaultPrevented) browserSubmits += 1;
+    });
   });
   vi.stubGlobal('location', {
     assign: (address: string) => {
@@ -133,6 +141,7 @@ it('explains a year that is not valid, goes to its field and applies nothing', a
   expect(field('Year to').getAttribute('aria-invalid')).toBe('true');
   expect(field('Year from').getAttribute('aria-invalid')).toBe('false');
   expect(openedAddresses).toEqual([]);
+  expect(browserSubmits).toBe(0);
 
   field('Year to').value = '1960';
   click('Apply');

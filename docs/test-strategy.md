@@ -78,7 +78,7 @@ The suite in `api-tests/` runs against an already running application and only t
 | Restoring a page from the browser's memory | The event is simulated | Not covered: Playwright's Back always reloads the page |
 | That the frontend and the API agree | The answers are written by hand | The Pact tests, and every Playwright test |
 
-**Overlap.** "Try again" on the catalogue is tested in both. The Playwright case proves that the packaged shop recovers with the real API, but runs only at night; the one here also checks the focus and blocks the pull request. Adding to the cart and applying filters also appear in both, here for the exact request or address and there for the result with real data. One rule of the wiring is only in Playwright: the error of a failed change stays when a later change succeeds (`cart.spec.ts`). It was already covered, so it was not copied.
+**Overlap.** "Try again" on the catalogue is tested in both. The Playwright case proves that the packaged shop recovers with the real API, but runs only at night; the one here also checks the focus and blocks the pull request. Adding to the cart and applying filters also appear in both, here for the exact request or address and there for the result with real data. So does the rule that the error of a failed cart change stays when a later change succeeds: here it blocks the pull request, and `cart.spec.ts` checks it at night with two different records and the real API.
 
 ## Contract testing
 
