@@ -33,7 +33,7 @@ import {
 
 const { eachLike, integer, regex, string } = MatchersV3;
 
-const FORMAT = '^(EP|SINGLE)$';
+const FORMAT = '^(LP|EP|SINGLE)$';
 
 const record: RecordSummary = {
   id: 42,
