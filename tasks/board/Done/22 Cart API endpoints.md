@@ -73,3 +73,33 @@ Considered and not invoked: security-and-hardening (no auth or secrets; input va
 **Remaining notes:**
 - `UUID.fromString` accepts short forms such as `1-1-1-1-1`, so that id is a 404, not a 400. Harmless; left as Spring does it.
 - `CLAUDE.md` needs no change: no new command.
+
+## Review (round 1, reviewer)
+
+**Verdict: APPROVED.** No blocking findings. Reviewed at `13827e7` (PR head `dd9420a` plus `main` with Task 44); `main` with Task 25 was merged in afterwards and is covered by the PR's CI run.
+
+**Tests run:** `./gradlew build`: successful; app 319 tests, 0 failures, 0 errors, 0 skipped.
+
+**Points the dispatch asked about**
+- (a) 404 on `PUT`/`DELETE` of a record that is not in the cart: consistent with the conventions. The path names an item that does not exist, section 7 now lists the case, and section 8 explains why a repeated `DELETE` is still idempotent. No existing rule said otherwise.
+- (b) Strict integers for the whole app: matches section 2 ("JSON integers"), uses Spring Boot's documented properties, and is documented. The cart bodies are the app's only request bodies today, so nothing else changes. `1.0` is now a 400 too.
+- (c) Row locking: correct, and the test proves it. `simultaneousAddsOfTheSameNewRecordBothCount` failed both without the lock and with a single locking join, and passed in 4 repeated runs. The two-statement reasoning matches the PostgreSQL 18 Read Committed docs.
+- (d) Controller and API docs tests not seen red by the worker: checked by mutation in a scratch clone (`:app:test --tests '*Cart*'`). Every `CartControllerTest` method and every `operationIsDocumentedWithItsResponses` case failed under at least one mutation, as below. `cartAndRequestSchemasAreDocumented` was read, not seen red.
+
+| Mutation | Tests that failed |
+|---|---|
+| No lock; or one locking join | the simultaneous-adds test (each time) |
+| Jackson settings removed | quantity `1.5`, `"2"`, `""` |
+| No `@Valid`; create answers 200 | quantity 0 and -1, missing or null field, create |
+| Wrong service arguments, wrong line total | all success bodies, 404s, refused quantity |
+| Path ids taken as strings; wrong documented statuses | malformed ids, all five documented operations |
+
+**Worker skill record:** complete; the four listed skills and the cited docs pages appear in the worker transcript.
+
+**Other checks:** only owned paths changed; no secrets; queries are parameterised; no N+1 (statement count asserted); 5xx details stay hidden; acceptance criteria all covered; docs match the behaviour.
+
+**Not blocking**
+- Optional: `lockById` is public on the repository, although only `findForUpdate` should call it. The Javadoc says so, and Spring Data interfaces cannot hide it.
+- FYI: `POST /api/carts` is anonymous and unlimited, and nothing deletes abandoned carts. That follows from the v1 design (no login), not from this change.
+
+**Skills invoked:** test-driven-development, api-and-interface-design, source-driven-development, security-and-hardening; code-review-and-quality preloaded.
