@@ -79,3 +79,32 @@
 **Remaining issues:** none known. C4 can repeat its Back check once this lands. The local stack was stopped with `docker compose down`; its volume is kept and holds three empty test carts and the cart used in the browser.
 
 **PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/55
+
+---
+
+## Review (round 1, 2026-12-22)
+
+**Result:** APPROVED. No blocking findings. Reviewed at `619b1f6`.
+
+**Fix and design**
+- A filter is the simplest option that covers errors. A header set in `CartController` is missing on unknown paths, 405 and 415, and an MVC interceptor only runs once a handler is found. One small class, no new dependency, no new pattern to maintain per endpoint.
+- URL matching, checked with `curl` on the Compose stack. With `no-store`: `/api/carts` (201, 405, OPTIONS), `/api/carts/`, a cart (200, HEAD), 400, 404, 406, 415, and the odd spellings `/api/./carts`, `/api//carts`, `/api/%63arts`, `/api/carts;x=1`. Without it: `/api/cartsx`, `/api/nothing`, records list, detail and facets, the pages, `/actuator/health`.
+- `docs/openapi.yaml` unchanged: justified. No client reads the header, the contract check passes, and `CartControllerTest` guards the rule for the undocumented answers too.
+- Security: less cart data kept in the browser, no new input, no secrets in the diff. Performance: one header per cart request.
+
+**Tests**
+- `./gradlew build --rerun-tasks`: successful; `:app` 343 tests, 0 failed, 0 skipped.
+- `./gradlew :api-tests:apiSmokeTest` against the rebuilt stack: 5 of 5.
+- Mutations in a scratch clone, all caught: pattern widened to `/api/*` (3 failures, the catalogue guard), pattern narrowed to `/api/carts` (9), `no-cache` instead of `no-store` (11), filter not registered (11, which also confirms the red state in the handoff).
+
+**Browser check** (Compose stack, desktop app's built-in browser; page reloaded on Back: navigation type `back_forward`, page state gone)
+- Cart page: 3 × Kind of Blue, €170.70, "Cart (6)"; record added on its page; after Back 4, €195.60, "Cart (7)", same as the API, cart request from the server.
+- Catalogue: "Cart (7)"; record added; after Back "Cart (8)", same as the API. In that same load the list and facets came from `cache`, so this browser does reuse stored answers on Back.
+- Not repeated: the browser failure before the fix (taken from the handoff). Not checked: other browsers.
+
+**Skill record:** present, with evidence, and it covers the change type. The Spring Boot and MDN pages cited in the code were read and support it.
+
+**Findings**
+- FYI: `/api/carts/a%2Fb` (encoded slash) gets a 400 without the header, because it is rejected before the filter runs. The frontend never sends such a path and there is no cart in the answer. No action needed.
+
+**Skills used:** code-review-and-quality, test-driven-development, security-and-hardening, api-and-interface-design, source-driven-development, anthropic-skills:built-in-browser.
