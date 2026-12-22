@@ -43,7 +43,7 @@
 - `run lint`, `run typecheck` and `./gradlew build` pass.
 - **Breaking the rules on purpose:** 28 changes to the production code, one at a time, each undone afterwards. Every one made at least one test fail. They include the double-click guard (removed, and extended to keyboard clicks), showing an older answer, "Try again" without the load or without the focus on all three pages, overwriting a quantity being typed, and `innerHTML` instead of `textContent`.
 
-**Files.** `frontend/vitest.config.ts`, `package.json`, `package-lock.json`, `tsconfig.json`; `frontend/test-support/` (new); the six new test files; one header line in five existing tests, which said the wiring was only checked in a browser; `docs/test-strategy.md`; `CLAUDE.md`.
+**Files.** `frontend/vitest.config.ts`, `package.json`, `package-lock.json`, `tsconfig.json`; `frontend/test-support/` (new); the six new test files; one header line in five existing tests, which said the wiring was only checked in a browser; `docs/test-strategy.md`; `CLAUDE.md`; the header comments of `e2e/tests/filters.spec.ts` and `e2e/tests/try-again.spec.ts` (added by the orchestrator), which said that unit tests cannot load DOM code. Both specs still prove something jsdom cannot. Comments only: `npm --prefix e2e run lint` passes; the Playwright tests were not run.
 
 **Decisions**
 
@@ -64,7 +64,6 @@ Considered and skipped: `frontend-ui-engineering` and `fixing-accessibility` (no
 
 **Remaining, outside this task's paths**
 
-- The headers of `e2e/tests/filters.spec.ts` and `try-again.spec.ts` still say that the unit tests cannot load DOM code.
 - `CONSTRAINTS.md` (owner only) still says that Task 33 wires in the frontend coverage.
 - Task 34 has to run the coverage command on pull requests.
 

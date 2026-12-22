@@ -5,9 +5,11 @@
  * - Risk covered: the form and the results disagree. A filter is not sent, an empty
  *   result looks like a broken page, or the controls stop showing the filters that
  *   apply and the next Apply silently drops them.
- * - Why this layer: the form is DOM code, which the unit tests (Vitest without a DOM)
- *   cannot load, and only a real browser restores form values on Back. The filter
- *   queries are tested against PostgreSQL in the app's integration tests (Task 19).
+ * - Why this layer: only a real browser opens the address the form builds and puts form
+ *   values back on Back. The form's own behaviour is unit tested with an emulated DOM
+ *   (filters.dom.test.ts), which does not navigate, and the filter queries against
+ *   PostgreSQL in the app's integration tests (Task 19). Here the form, the address and
+ *   the real results are checked together.
  * - Real: everything (packaged frontend, API, PostgreSQL). Mocked: nothing.
  * - Data: the catalogue seed (V3__seed_catalogue.sql), which no test modifies.
  */
