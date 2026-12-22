@@ -45,6 +45,8 @@ Possible fixes (pick one and check it against the `java.util.regex.Pattern` docs
 
 ## Handoff (round 1)
 
+**PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/46
+
 **Summary:** `runsOnThePinnedPostgresVersion` no longer uses `replaceAll`. It drops the `postgres:` prefix with `substring` and keeps the text before the first `-`. The assertion (`startsWith(expectedVersion)` on the running server's `server_version`) is unchanged.
 
 **Files changed:** `app/src/test/java/io/github/carlosolles/vinylshop/ApplicationIntegrationTest.java`, this card.
