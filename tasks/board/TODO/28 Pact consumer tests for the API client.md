@@ -1,3 +1,46 @@
+## Review report (round 1, reviewer): CHANGES_REQUESTED
+
+Reviewed commit `05cfcb4` (PR #56). One blocking finding; everything else holds.
+
+### Required
+
+**1. The provider cannot verify the add-to-cart interaction: pact-jvm sends the record id as a string.**
+`frontend/src/api/cart.pact.test.ts`, `addCartItem`: `injected('${recordId}', recordId)`.
+
+- What happens: the committed pact was replayed with pact-jvm 4.7.7 (the version in `gradle/libs.versions.toml`) against the real app built from this branch, on a fresh PostgreSQL. 13 of 14 interactions pass. `a request to add a record to a cart` fails: expected 200, got 400. The request pact-jvm sent was `{"quantity":2,"recordId":"1"}`, although the state returned `recordId` as a Java `Long`.
+- Cause: the generator for `$.recordId` has no `dataType`, so pact-jvm uses `RAW`, and an expression with `${...}` is then rendered as text. The API rejects a string id on purpose (`allow-coercion-of-scalars: false`). Nothing a Task 29 state returns can change this, so the fix belongs in the consumer.
+- Fix: either change below was tried in the test, regenerated through Pact JS and replayed. Both keep the consumer suite at 14 of 14, change one line of the pact, and give 14 of 14 on pact-jvm.
+  - `dataType: 'INTEGER'` next to the expression, for a number in a body. It states the intent, so it is the suggested one. Pact JS does not type or document this member, so say so in a comment.
+  - The expression `recordId` without `${}`, which pact-jvm looks up and returns as it is.
+- Also correct the text that the failure disproves: the doc comment of `injected()`, and the handoff sentence saying `recordId` only has to be a number in the state's map.
+
+### Answer on `injected()` (equality matcher plus ProviderState generator)
+
+The combination is sound. `equality` and the `ProviderState` generator are both read from the V4 file by pact-jvm, and matching rules on a request are not applied when the provider is verified. All five interactions with an injected path pass against the real app with server-generated ids. Only the missing number type in the body is wrong.
+
+### Checked, no finding
+
+- **Acceptance criteria:** every listed interaction is present, plus a sold-out record. Prices use the required regex, states are plain English, suites are separate, headers are there.
+- **Deterministic output:** the pact is byte-identical after a regeneration (SHA-256 `9588f8a2...`).
+- **Tests can fail:** `POST` for `PUT` and `/item` for `/items` in `cart.ts` each failed exactly the matching test. Reverted.
+- **Scope and dependencies:** only owned paths changed. All new lockfile entries come from registry.npmjs.org with permissive licences; `npm audit` reports 0.
+- **Skill record:** present, with evidence. The `injected()` gap was declared openly as unverified.
+
+### For Task 29 (FYI)
+
+- The other states work as the handoff table describes.
+- pact-jvm tries to reach `www.google-analytics.com` during verification. Its documented opt-out is `pact_do_not_track` (not tried here); consider it, as the Pact JS analytics were switched off too.
+
+### Tests run
+
+- `npm --prefix frontend run test:pact`: 14 of 14. `npm --prefix frontend test`: 136 of 136. `lint` and `typecheck`: clean.
+- pact-jvm 4.7.7 replay (temporary project outside the repository): 13 of 14 on the committed pact, 14 of 14 with either fix.
+- Not run locally: full `./gradlew build` and API smoke; `pr-gate` was green on `05cfcb4`.
+
+**Skills invoked:** test-driven-development, source-driven-development, api-and-interface-design; code-review-and-quality preloaded.
+
+---
+
 # Task 28: Pact consumer tests for the API client
 
 **Priority:** MEDIUM
