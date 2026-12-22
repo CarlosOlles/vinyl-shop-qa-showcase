@@ -24,6 +24,12 @@ interface Fixtures {
    * API has no way to delete a cart, which no other test can reach without its id.
    */
   seedCart: (items: readonly SeedItem[]) => Promise<Cart>;
+  /**
+   * Goes back to the previous page and makes sure the browser loaded it again. It could
+   * also restore it from memory (back/forward cache), where the bugs of a reloaded Back
+   * cannot appear and the test would pass without checking anything.
+   */
+  goBackWithReload: () => Promise<void>;
 }
 
 export const test = base.extend<Fixtures>({
@@ -56,6 +62,22 @@ export const test = base.extend<Fixtures>({
         ],
       });
       return cart;
+    });
+  },
+  goBackWithReload: async ({ page }, use) => {
+    await use(async () => {
+      await page.goBack();
+      // Playwright starts Chromium with the back/forward cache off, so Back reloads. That
+      // is not documented, so it is checked: a page restored from memory keeps the type
+      // of its first load, 'navigate'.
+      // https://developer.mozilla.org/en-US/docs/Web/API/PerformanceNavigationTiming/type
+      const type = await page.evaluate<string>(
+        // A string: this project has no DOM types, and Node's do not know this entry.
+        "performance.getEntriesByType('navigation')[0].type",
+      );
+      if (type !== 'back_forward') {
+        throw new Error(`Back did not reload the page: its navigation type is "${type}"`);
+      }
     });
   },
 });

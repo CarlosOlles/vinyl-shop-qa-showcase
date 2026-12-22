@@ -9,6 +9,8 @@ export class CartPage {
   readonly total: Locator;
   /** The lines and the total, or the message shown instead of them. */
   readonly content: Locator;
+  /** What happened after the last change: the new quantity, a removal or an error. */
+  readonly status: Locator;
   private readonly page: Page;
 
   constructor(page: Page) {
@@ -17,6 +19,7 @@ export class CartPage {
     this.content = page.getByRole('region', { name: 'Cart' });
     this.recordTitles = this.content.getByRole('heading', { level: 2 });
     this.total = this.content.getByTestId('cart-total');
+    this.status = page.getByRole('main').getByRole('status');
   }
 
   async goto(): Promise<void> {
