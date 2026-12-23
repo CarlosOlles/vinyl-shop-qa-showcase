@@ -47,9 +47,10 @@ public class CatalogueService {
      * The catalogue order: by id, which is the order records were added (the seed
      * rows in {@code V3__seed_catalogue.sql} order). The id is unique, so walking
      * every page returns every record exactly once, filtered or not. Ordering by
-     * artist or title would depend on the database collation, which differs
-     * between the Alpine image used locally and in CI and the hosted database, so
-     * the first page could change between environments. Sorting is a v2 feature.
+     * artist or title would depend on the database collation, which can
+     * differ between PostgreSQL servers (the Alpine image used here and a
+     * Debian-based one, for example), so the first page could change with the
+     * image. Sorting is a v2 feature.
      */
     static final Sort CATALOGUE_ORDER = Sort.by(Sort.Direction.ASC, "id");
 

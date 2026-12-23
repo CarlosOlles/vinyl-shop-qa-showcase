@@ -80,7 +80,7 @@ class StaticFrontendTest {
     void pagesReferenceBuiltAssetsNotTypeScriptSources() {
         // The source index.html points at /src/pages/catalogue.ts, which only the
         // Vite dev server understands. Finding it here would mean the unbuilt file
-        // was packaged and the page would load no script in production.
+        // was packaged and the page would load no script.
         assertThat(mvc.get().uri("/index.html"))
                 .bodyText()
                 .doesNotContain("/src/pages/")
