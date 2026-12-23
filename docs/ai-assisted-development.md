@@ -48,6 +48,7 @@ The skills and agent definitions are maintained privately, outside this reposito
 | Implementation | `api-and-interface-design` | The REST API's shared rules (errors, pagination, money) are settled before any endpoint, because Pact contracts and the OpenAPI baseline freeze them. |
 | Implementation | `source-driven-development` | Library usage (Spring Boot, Testcontainers, Pact, Playwright, PIT) is checked against official documentation instead of memory, because these APIs change between versions. |
 | Implementation | `frontend-ui-engineering`, `fixing-accessibility` | Framework-free TypeScript frontend with semantic, accessible markup, which also gives Playwright robust role-based selectors. |
+| Implementation | `frontend-design` | The visual direction, layout and typography of a page people see first, such as the entry page of the test reports. The two skills above then make it responsive and accessible. |
 | Implementation | `security-and-hardening` | JWT, roles and secrets handling (v3 and v4). |
 | Implementation | `debugging-and-error-recovery` | Root-cause analysis when something fails, instead of retrying or guessing. |
 | Delivery | `ci-cd-and-automation` | The PR, nightly and deploy workflows, Allure and Slack. |

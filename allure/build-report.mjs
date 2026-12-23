@@ -1,7 +1,8 @@
 /**
  * Builds the public test report from the results of a full regression:
  *
- *   build/test-report/index.html    links to the two reports
+ *   build/test-report/index.html    shows and links the two reports
+ *   build/test-report/screenshots/  their images for that page, when there is a browser
  *   build/test-report/allure/       every test, with categories, history and trends
  *   build/test-report/pyramid/      the page of .github/scripts/test-pyramid-report.mjs, with
  *                                   a link to the Allure report
@@ -30,6 +31,7 @@ import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readPyramid, toHtml } from '../.github/scripts/test-pyramid-report.mjs';
 import { NIGHTLY_LAYERS, readLayers } from '../.github/scripts/test-summary.mjs';
+import { imagePath, takeScreenshots, VIEWPORT } from './screenshots.mjs';
 
 const RESULTS = 'build/allure-results';
 const SITE = 'build/test-report';
@@ -156,10 +158,50 @@ function readPyramidOrWarn(root) {
   }
 }
 
-/** The entry page. No date of its own besides the run, no script and no external file. */
-export function toIndexPage({ commit, date, repository, runId, hasPyramid }) {
+/** The two reports, as the entry page presents them. */
+const REPORTS = [
+  {
+    path: 'allure',
+    name: 'Allure report',
+    alt: 'First screen of the report: the result of the run and its tests by layer.',
+    description: 'Every test by layer, the failures by category, and the history of the last runs.',
+  },
+  {
+    path: 'pyramid',
+    name: 'Test pyramid',
+    alt: 'First screen of the page: a bar for each layer, as wide as its number of tests.',
+    description: 'How many tests each layer has, and how many passed in this run.',
+  },
+];
+
+const toScreenshot = ({ path, alt }) => `
+        <span class="sleeve"><picture>
+          <source srcset="${imagePath(path, 'dark')}" media="(prefers-color-scheme: dark)">
+          <img src="${imagePath(path, 'light')}" alt="${alt}" width="${VIEWPORT.width}" height="${VIEWPORT.height}">
+        </picture></span>`;
+
+/**
+ * The entry page. No date of its own besides the run, no script and no external file.
+ * `screenshots` has the reports with images; the others keep their text link.
+ */
+export function toIndexPage({ commit, date, repository, runId, hasPyramid, screenshots }) {
   const link = (path, text) => (repository ? `<a href="${repository}/${path}">${text}</a>` : text);
   const time = `${date.toISOString().slice(0, 16).replace('T', ' ')} UTC`;
+  const entries = REPORTS.map((report) => {
+    if (report.path === 'pyramid' && !hasPyramid) {
+      return `    <li>
+      <h2>${report.name}</h2>
+      <p>This page is not available for this run.</p>
+    </li>`;
+    }
+    const screenshot = screenshots.includes(report.path) ? toScreenshot(report) : '';
+    return `    <li>
+      <a href="${report.path}/">
+        <h2>${report.name}</h2>${screenshot}
+      </a>
+      <p>${report.description}</p>
+    </li>`;
+  });
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -170,28 +212,49 @@ export function toIndexPage({ commit, date, repository, runId, hasPyramid }) {
   /* The colours of the shop, as on the pyramid page. */
   :root {
     color-scheme: light dark;
-    --text: #1f1f1f; --muted: #555; --bg: #fafaf7; --accent: #8a2c0d;
+    --text: #1f1f1f; --muted: #555; --bg: #fafaf7; --border: #d6d6d0; --accent: #8a2c0d;
+    --vinyl: #1f1f1f; --groove: #474747;
     font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     line-height: 1.5; color: var(--text); background: var(--bg);
   }
   @media (prefers-color-scheme: dark) {
-    :root { --text: #efefef; --muted: #b0b0b0; --bg: #191919; --accent: #e07a55; }
+    :root {
+      --text: #efefef; --muted: #b0b0b0; --bg: #191919; --border: #474747; --accent: #e07a55;
+      --vinyl: #333; --groove: #5c5c5c;
+    }
   }
-  body { max-width: 40rem; margin: 0 auto; padding: 1.5rem 1rem; }
-  h1 { margin: 0; font-size: 1.75rem; }
-  li { margin: 1rem 0; }
-  a { color: var(--accent); }
-  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  body { max-width: 72rem; margin: 0 auto; padding: 1.5rem 1rem; }
+  h1 { margin: 0; font-size: 2.25rem; line-height: 1.15; letter-spacing: -0.02em; }
+  h2 { margin: 0; font-size: 1.375rem; line-height: 1.3; }
+  p { margin: 0.5rem 0 0; }
+  a { color: var(--accent); text-underline-offset: 0.15em; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
   .muted { color: var(--muted); }
+  .reports {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr));
+    gap: 2.5rem 2rem; margin: 2.5rem 0 0; padding: 0; list-style: none;
+  }
+  .reports a { display: block; }
+  .reports p { margin-top: 0.75rem; max-width: 60ch; }
+  /* The screenshot is a record sleeve, with the record coming out behind it. The padding is
+     the room for the record, so it never makes the page wider than the screen. */
+  .sleeve { --out: clamp(1.25rem, 4vw, 2.5rem); display: block; position: relative; padding-right: var(--out); margin-top: 0.75rem; }
+  .sleeve::before {
+    content: ''; position: absolute; top: 3%; right: 0.5rem; height: 94%; aspect-ratio: 1; border-radius: 50%;
+    background: repeating-radial-gradient(circle, var(--vinyl) 0 3px, var(--groove) 3px 4px);
+    transition: transform 0.2s ease-out;
+  }
+  a:hover .sleeve::before, a:focus-visible .sleeve::before { transform: translateX(0.5rem); }
+  @media (prefers-reduced-motion: reduce) { .sleeve::before { transition: none; } }
+  .sleeve img { display: block; position: relative; box-sizing: border-box; width: 100%; height: auto; border: 1px solid var(--border); }
 </style>
 </head>
 <body>
 <main>
   <h1>Test reports</h1>
   <p class="muted">Vinyl Shop, full regression of commit ${link(`commit/${commit}`, `<code>${commit.slice(0, 7)}</code>`)}, <time datetime="${date.toISOString()}">${time}</time>${runId ? `, ${link(`actions/runs/${runId}`, 'pipeline run')}` : ''}</p>
-  <ul>
-    <li><a href="allure/">Allure report</a>: every test by layer, the failures by category, and the history of the last runs.</li>
-    <li>${hasPyramid ? '<a href="pyramid/">Test pyramid</a>: how many tests each layer has.' : 'Test pyramid: not available for this run.'}</li>
+  <ul class="reports" role="list">
+${entries.join('\n')}
   </ul>
 </main>
 </body>
@@ -236,6 +299,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     mkdirSync(`${SITE}/pyramid`);
     writeFileSync(`${SITE}/pyramid/index.html`, toHtml(pyramid, { ...run, allure: '../allure/' }));
   }
-  writeFileSync(`${SITE}/index.html`, toIndexPage({ ...run, hasPyramid: Boolean(pyramid) }));
+  const hasPyramid = Boolean(pyramid);
+  const screenshots = await takeScreenshots(SITE, hasPyramid ? ['allure', 'pyramid'] : ['allure']);
+  writeFileSync(`${SITE}/index.html`, toIndexPage({ ...run, hasPyramid, screenshots }));
   console.log(`Wrote ${SITE}/index.html`);
 }
