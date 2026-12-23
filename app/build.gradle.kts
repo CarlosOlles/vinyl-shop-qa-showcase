@@ -2,6 +2,7 @@
 // frontend built from ../frontend (one deployable, ADR 0003).
 
 import com.github.gradle.node.npm.task.NpmTask
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 
 plugins {
     java
@@ -87,6 +88,14 @@ tasks.test {
         // Both have their own task below.
         excludeTags("openapi", "contract")
     }
+    // NoDisabledTestsTest reads the test sources of every module, and Gradle cannot see
+    // that: without this, disabling a test in api-tests would leave this task up to date.
+    inputs.files(rootProject.fileTree(rootProject.projectDir) { include("*/src/*/java/**/*.java") })
+        .withPropertyName("testSourcesOfEveryModule")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+    // By default the log shows only the exception's class: the names of the disabled tests,
+    // like any other assertion message, would be in the HTML report alone.
+    testLogging { exceptionFormat = TestExceptionFormat.FULL }
 }
 
 // --- Test quality: coverage and mutation testing (Task 33) -----------------------
