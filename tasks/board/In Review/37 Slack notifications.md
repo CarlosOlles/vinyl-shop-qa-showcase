@@ -88,3 +88,33 @@ Report  |  Run
 **Remaining.** The owner steps above.
 
 **PR.** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/70
+
+## Review, round 1: APPROVED
+
+**Still open:** the owner creates the webhook and the `SLACK_WEBHOOK_URL` secret, then a manual nightly posts to Slack ("Owner steps"). The card stays in `In Review` until then.
+
+Reviewed at `fd25f39`. No blocking findings.
+
+**Checks**
+
+- `node --test .github/scripts/*.test.mjs`: 51 of 51. `actionlint` 1.7.12 on `nightly.yml`: clean. `pr-gate` green on `fd25f39`.
+- Eight mutations of `slack-message.mjs`, one at a time (redirect, cancelled or failed, error text, exit code, skipped jobs, `verbatim`, incomplete layer, `trim`): the tests caught each one.
+- Runs read on GitHub, both on `94f13e3` (only the card changed after it): [51204887064](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51204887064) is green, and in [51205520896](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51205520896), cancelled, `notify-slack` ran and passed. Both ran without the secret.
+- Not verified: a post to the real Slack, and a run on GitHub with a failed job. `if: always()` covers that case, and the unit tests cover its message.
+
+**Questions of the dispatch**
+
+- Webhook leak: none found. The secret is in the `env` of one step, which runs only `gh api` and our script. No error prints the URL (tested with a refused connection and an invalid URL), redirects are refused, and the job uploads no artifact. The nightly has no pull request trigger, so code from a fork never runs with the secret. Whoever can push a branch could read it, as with any repository secret.
+- Failed and cancelled jobs: `needs` lists the six other jobs, with `always()` on the job and on the step that posts.
+- Missing secret: a clean skip, also for a value of only spaces. Seen in both runs.
+- Rejected post turns the nightly red: right. The failed job is `notify-slack`, so it is not mistaken for a test failure, and a deleted webhook would otherwise go unnoticed. The cost is a red night when Slack is down for a moment; a re-run of the job fixes it.
+
+**Optional**
+
+- If short Slack outages do cause red nights, add one retry for network errors and 5xx answers. Not needed now.
+
+**Documentation:** `docs/test-strategy.md` and `CLAUDE.md` match the behaviour. No ADR is needed, D5 covers it.
+
+**Worker's skill record:** complete, with evidence for each skill.
+
+**Skills used in the review:** `security-and-hardening`, `ci-cd-and-automation`, `test-driven-development`, `code-review-and-quality`.
