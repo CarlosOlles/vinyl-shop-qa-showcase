@@ -1,3 +1,22 @@
+## Review report (2026-12-23, round 2): APPROVED
+
+Reviewed at `37a50aa`. The three findings of round 1 are fixed, and nothing outside the owned paths changed.
+
+1. **`new`:** `gh issue new` and `gh pr new` are denied.
+2. **Claim and limits:** `git push` (also `git -C . push`), `gh workflow run` and `gh run rerun` are denied. ADR 0009 now says what the list covers and what it leaves out, including that uncommitted changes are an instruction and not a limit.
+3. **Commands without arguments:** `gh pr ready` is denied, and a comment explains the pattern.
+
+**How it was checked**
+- The final block, extracted from `docs/ai-in-qa.md`, in a skill started by another skill (Claude Code 2.1.355, Haiku, fake `gh`, allow rules for `gh` and `git`): 10 of 10 writes denied. The 8 `gh` reads, `git diff`, `npx` and `Write` ran, and the log of the fake `gh` has only the reads. Merging from the agent that used the skill was not repeated: that result is the worker's.
+- The 30 `Bash` patterns applied by a script to every command in `gh reference` 2.106.1: in the groups `issue`, `pr`, `run`, `workflow`, `release`, `repo`, `project` and `label`, only `gh label clone` is left among those that write to GitHub, as the ADR says.
+- `traceability-check.mjs` passes. No code changed, so the test suites were left to `pr-gate`, which must be green before the merge.
+
+**FYI, not blocking:** `gh skill publish` is not denied either, and the ADR does not name it. The ADR already says that the list is not complete. Add it the next time the list changes.
+
+**Skills invoked:** `documentation-and-adrs`, `source-driven-development` and `anthropic-skills:skill-creator` in round 1, still loaded; `code-review-and-quality` (preloaded).
+
+---
+
 ## Review report (2026-12-23, round 1): CHANGES_REQUESTED
 
 Reviewed at `1b7516a` (PR #93). The approach is right: `context: fork` with `disallowed-tools` does hold, and it leaves the `reviewer` agent free to merge. The block to copy, however, lets through ordinary commands that the ADR says are denied, and six skills are about to copy it.
