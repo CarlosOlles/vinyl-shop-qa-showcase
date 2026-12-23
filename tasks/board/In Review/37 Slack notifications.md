@@ -7,12 +7,12 @@
 **Description:** Nightly result posted to a real Slack workspace through an Incoming Webhook stored as a GitHub secret (decision D5).
 
 **Acceptance criteria:**
-- [ ] Owner creates the workspace/webhook and stores it as `SLACK_WEBHOOK_URL` (never committed).
+- [x] Owner creates the workspace/webhook and stores it as `SLACK_WEBHOOK_URL` (never committed).
 - [x] Message: ✅/❌, branch and commit, per-layer run/passed/failed/flaky/skipped (from the summary data of Task 35), duration, links to the report and the run.
 - [x] Notification step runs on success and failure; skipped cleanly if the secret is missing.
 
 **Verification:**
-- [ ] A manual nightly run posts the message to Slack.
+- [x] A manual nightly run posts the message to Slack.
 
 **Dependencies:** 35
 
@@ -26,7 +26,15 @@
 
 **Estimated scope:** Small
 
-## Owner steps (the two open boxes)
+## Verification in Slack (2026-12-23)
+
+The owner created the webhook and saved it as the repository secret `SLACK_WEBHOOK_URL`. Nightly [51289711063](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51289711063) on `main` at `b07c0e3` was started by hand, and `notify-slack` logged "Posted to Slack."
+
+The owner confirmed with a screenshot that the message arrived in the channel: ✅ "Nightly regression passed", branch, commit, duration (3 min 16 s) and the six layers, 626 cases, all passed. "Report" opens <https://carlosolles.github.io/vinyl-shop-qa-showcase/> and "Run" opens that nightly.
+
+**Not verified in Slack:** a message for a failed night. It is covered by the unit tests of `slack-message.mjs`.
+
+## Owner steps (done)
 
 Only the owner does this. The webhook URL is a password for the channel: never paste it in an issue, a pull request, a file or a chat.
 
