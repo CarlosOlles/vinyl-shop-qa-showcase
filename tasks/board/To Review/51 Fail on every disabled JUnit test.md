@@ -15,7 +15,7 @@
 
 **Verification:**
 - [x] Each kind above is disabled once on purpose and the check fails; then it is reverted.
-- [ ] `./gradlew build` and the pull request pipeline are green, with the same number of tests as before.
+- [x] `./gradlew build` and the pull request pipeline are green, with the same number of tests as before.
 
 **Dependencies:** 34
 
@@ -51,6 +51,8 @@
 - Sources instead of a JUnit listener: a listener has the same gap as the reports. The JDK parser instead of a text search: no false matches in comments and strings, and it gives the class and method.
 - The parser gets an empty classpath: with the default one, each file took 0.3 s (12 s in total, now 0.4 s).
 - `api-tests/build.gradle.kts` needed no change: one test reads both modules.
+
+**PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/73 (main merged in, with Tasks 43 and 50; the build was repeated after it). All checks green, including `pr-gate`: [run 51245750352](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51245750352)
 
 **Tests and results:**
 - Red first: 21 of 23 failed against an empty finder. Green: 23 of 23.
