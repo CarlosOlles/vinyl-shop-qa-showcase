@@ -96,7 +96,7 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - [x] 58 Remove the deployment from the code comments *(found by 57, LOW)*
 
 ### Phase 3: AI skills for QA
-- [ ] 59 Conventions for the QA skills
+- [x] 59 Conventions for the QA skills
 - [ ] 60 Skill story-to-test-cases
 - [ ] 64 Skill triage-failure
 - [ ] 63 Skill review-test-pr

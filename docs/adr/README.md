@@ -12,3 +12,4 @@ Each file records one decision: its context, the decision itself, the alternativ
 | [0006](0006-java-25-lts.md) | Java 25 LTS instead of the latest non-LTS release | Accepted |
 | [0007](0007-database-settings-from-db-env-vars.md) | Database settings come only from `DB_*` environment variables | Accepted |
 | [0008](0008-api-conventions.md) | Problem Details errors, an own page envelope and decimal-string money | Accepted |
+| [0009](0009-qa-skills-propose-and-a-person-decides.md) | QA skills link to the project's rules, and a person decides | Accepted |
