@@ -9,6 +9,7 @@
 - Never implements anything itself.
 - Keeps all run state on disk, so any session can stop and a fresh one can resume exactly where it left off. On resume it reconciles its records with the real repository: work done by the owner in the meantime is adopted, not overwritten.
 - Runs in bounded sessions that stop cleanly before their context gets too large; for big backlogs, a bundled driver chains sessions until the work is done or needs the owner.
+- Checks once per run whether the backlog uses technologies that no installed skill covers, searches for candidates and proposes them to the owner; it never installs one by itself.
 - Collects decisions only the owner can make and presents them together, instead of guessing.
 
 **Guarantees**
