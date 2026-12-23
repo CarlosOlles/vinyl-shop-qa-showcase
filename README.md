@@ -38,6 +38,12 @@ The [test strategy](docs/test-strategy.md) explains what belongs in each layer a
 
 [<img src="docs/images/nightly-pipeline.png" alt="Nightly pipeline in GitHub Actions, 3 min 18 s: frontend, backend, contract, e2e and mutation in parallel, then test-report and test-summary, publish-report and notify-slack.">](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/workflows/nightly.yml)
 
+The Slack message has the result of each layer and links to the report and to the run. These are from two runs on the same morning:
+
+| Commit `b07c0e3` | Commit `3d8d0fc` |
+|---|---|
+| [<img src="docs/images/slack-nightly-1.png" alt="Slack message at 9:47: Nightly regression passed, branch main, commit b07c0e3, 3 min 16 s. Unit frontend 177, unit backend 139, integration 227, contract 29, API E2E 39 and UI E2E 15, all passed. Links to the report and the run.">](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51289711063) | [<img src="docs/images/slack-nightly-2.png" alt="Slack message at 10:13: Nightly regression passed, branch main, commit 3d8d0fc, 3 min 37 s. Unit frontend 177, unit backend 139, integration 227, contract 29, API E2E 39 and UI E2E 15, all passed. Links to the report and the run.">](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51294499773) |
+
 The pipelines enforce the [quality bar](CONSTRAINTS.md). Among other rules:
 
 - no skipped or disabled tests;
