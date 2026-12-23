@@ -85,6 +85,14 @@ jobs:
       - name: Test the pipeline scripts
         run: node --test .github/scripts/*.test.mjs allure/*.test.mjs
 
+      # A test that is renamed or deleted leaves a wrong reference in docs/traceability.md,
+      # and no other check reads that document. Here because it only reads files: no
+      # install, no build. The !cancelled() reports it even when a step above failed, so one
+      # run shows every problem.
+      - name: Check the traceability matrix
+        if: ${{ !cancelled() }}
+        run: node .github/scripts/traceability-check.mjs
+
   # Fails on a known vulnerability rated high or critical in any Gradle or npm
   # dependency (CONSTRAINTS.md). It needs no other job, so its result is there early.
   # Why osv-scanner and not GitHub's dependency review action:
