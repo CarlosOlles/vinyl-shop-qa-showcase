@@ -3,8 +3,12 @@
 
 buildscript {
     dependencies {
-        // Security floor for a library of the node-gradle plugin (gradle/libs.versions.toml).
+        // Security floors for libraries of the plugins below (gradle/libs.versions.toml):
+        // Jackson 2 for node-gradle, Commons Lang for Spring Boot.
         classpath(platform(libs.jackson2.bom))
+        constraints {
+            classpath(libs.commons.lang3)
+        }
     }
 }
 
