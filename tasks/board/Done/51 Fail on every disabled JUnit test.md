@@ -1,3 +1,42 @@
+## Review (round 1): APPROVED
+
+Reviewed at `1f8f346`, up to date with `main`. No blocking finding. All experiments ran in a separate clone of that commit, on Windows.
+
+### The conflict with Task 43: the worker is right
+
+Gradle does write a disabled `@ParameterizedTest` to its XML report. Finding 4 of the review of Task 43 was wrong. With `@Disabled` on both parameterised tests of `CartTest` and the old results deleted first:
+
+| Report | Before | After |
+|---|---|---|
+| `CartTest$Adding` | `tests="9" skipped="0"` | `tests="7" skipped="1"`, with a `<testcase>` for the method |
+| `CartTest$ChangingAndRemoving` | `tests="8" skipped="0"` | `tests="7" skipped="1"`, with a `<testcase>` for the method |
+| `CartTest$Total` | `tests="6" skipped="0"` | `tests="6" skipped="0"`, it has no parameterised test |
+
+Why the other review saw something else is not proven. Reading `$Total.xml`, as the handoff suggests, would explain it.
+
+### Optional
+
+1. **No test connects the finder to the repository check.** If `findInRepository` drops what `find` returns, all 23 tests stay green and the check never fails again. A test with a `@TempDir` that holds one module with one disabled test, expecting its line in the result, would cover it. Not blocking: the connection is four lines, and it was seen working on real files in both modules.
+2. **False positives by name.** Any call named `abort()` or `assumeSomething()` is reported, also on an object of our own: `new Job().abort()` and `new Job().assumeRole("x")` were. None exists today and the failure is loud, but "Limits" in `docs/test-strategy.md` mentions only what the check misses.
+3. **Two more ways it does not see:** `throw new TestAbortedException()` and the method reference `Assumptions::abort`. Like the first two limits in the docs, they show as skipped when they run.
+
+### Verified
+
+- **Every kind, in both modules:** `@Test`, `@ParameterizedTest`, `@RepeatedTest`, `@TestFactory`, a class, a `@Nested` class, `@EnabledIfEnvironmentVariable`, `@DisabledOnOs` for Windows and for Linux, and `assumeTrue(false)`. The check named all of them with class, file and line, and the method where there is one. The reports show all but `@DisabledOnOs(LINUX)`, which ran here: that is the gap the docs describe.
+- **Pull requests, not only smoke tests:** `@Disabled` on one test of `CatalogueApiTest`, with nothing else changed, made an up-to-date `:app:test` run again and fail with its name. `pr.yml` runs `./gradlew build` without excluding `:app:test`, and the nightly runs `:app:test`. This was not tried with a real pull request.
+- **No false match** in comments, strings, text blocks, `isDisabled()`, a record or enum constant called `Enabled`, or `@Enable...`.
+- **Tests of the check:** six of seven deliberate changes to the finder made a test fail: no `Enabled`, no `Ignore`, no `abort`, `main` included, parse errors ignored, only `app` read. The seventh is point 1.
+- **Size of the finder:** 178 lines, about half of them comments, imports and blank lines. Justified: a text search would be shorter, but the card asks for the name of the test, and a search would confuse strings with annotations, as in the check's own test. No new dependency, and reading the repository takes 0.4 s.
+- **Playwright:** a temporary spec with `test.fixme`, `test.describe.fixme`, a conditional `test.fixme` and a conditional `test.skip` gave 4 lint errors. The Vitest variants were not repeated; the handoff has the evidence.
+- **Docs and scope:** "Disabled tests" matches the behaviour, apart from point 2. Only owned paths changed; no secrets.
+- **Skill record:** present, with evidence, and it covers the change type.
+
+**Tests:** `./gradlew build`: successful; unit (backend) 139, integration 227, frontend 177, provider verification and OpenAPI export 15; 0 failed, 0 skipped. `npm --prefix e2e run lint`: passed. The API and UI suites were not run locally; the pull request runs their smoke tests.
+
+**Skills used in the review:** code-review-and-quality, test-driven-development, code-simplification.
+
+---
+
 # Task 51: Fail on every disabled JUnit test
 
 **Priority:** MEDIUM
