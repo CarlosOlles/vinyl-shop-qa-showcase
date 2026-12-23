@@ -10,7 +10,7 @@ The backlog is a [Tasks.md](https://github.com/BaldissaraMatheus/Tasks.md) Kanba
 - The implementer moves it to `In Progress` when work starts and to `To Review` only after implementation and validation are finished.
 - The reviewer moves it to `In Review` before inspecting it. `APPROVED` moves it to `Done`; `CHANGES_REQUESTED` adds the review report at the top of the card and sends it back to `TODO` (the only backward move).
 - Statuses are never skipped, and nothing reaches `Done` without an independent review.
-- Checkpoint cards (`C1`…`C6`) are **verification gates**. They go through the same lanes as any task: a worker runs every check on the card and records the evidence, then stops with a `NEEDS-OWNER` question asking for sign-off. The owner answers (approve, or what must be fixed first), and only then does the reviewer land the card. The first tasks after each checkpoint list it as a dependency, so nothing past a gate starts until the owner has signed it off.
+- Checkpoint cards (`C1`…`C7`) are **verification gates**. They go through the same lanes as any task: a worker runs every check on the card and records the evidence, then stops with a `NEEDS-OWNER` question asking for sign-off. The owner answers (approve, or what must be fixed first), and only then does the reviewer land the card. The first tasks after each checkpoint list it as a dependency, so nothing past a gate starts until the owner has signed it off.
 
 ## Priorities
 

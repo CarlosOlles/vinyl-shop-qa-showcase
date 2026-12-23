@@ -1,7 +1,7 @@
-# Implementation Plan: Vinyl Shop QA showcase — Phases 0 and 1
+# Implementation Plan: Vinyl Shop QA showcase — Phases 0, 1 and 3
 
 ## Overview
-Build the foundation (Phase 0) and the v1 shop with its full test pyramid, CI pipelines and reporting (Phase 1), as described in [`vinyl-shop-qa-showcase-plan.md`](../vinyl-shop-qa-showcase-plan.md). Phase 2 (deployment) was dropped by the owner on 2026-12-23 (D12). Phases 3–7 (AI skills, v2–v4 with injected bugs, publication) are planned in that document and are not broken down into tasks yet.
+Build the foundation (Phase 0), the v1 shop with its full test pyramid, CI pipelines and reporting (Phase 1), and the six AI skills for QA work (Phase 3), as described in [`vinyl-shop-qa-showcase-plan.md`](../vinyl-shop-qa-showcase-plan.md). Phase 2 (deployment) was dropped by the owner on 2026-12-23 (D12). Phases 4–7 (v2–v4 with injected bugs, publication) are planned in that document and are not broken down into tasks yet.
 
 ## Architecture Decisions
 - One Spring Boot service serves the REST API and the built frontend: one deployable, no CORS (ADR 0003).
@@ -17,6 +17,8 @@ Build the foundation (Phase 0) and the v1 shop with its full test pyramid, CI pi
 - **Contract files are committed** in `frontend/pacts/` and contract tests are their own suite on both sides (D11): `npm test` and `./gradlew test` are unit/integration only; `npm run test:pact` and `./gradlew contractTest` are the contract layer.
 - **Branches and PRs from the second commit on.** The repo already exists on GitHub (public, MIT, created by the owner; D8). Only the bootstrap commit (Task 01) goes to `main` directly; every later task is its own branch (`<type>/<ID>-<slug>`, e.g. `feat/17-catalogue-pagination`) and squash-merged PR. Branch protection with the `pr-gate` job as the required check starts at 14b, as soon as that check exists (Task 10).
 - Fast suite on every PR, full regression at night (ADR 0002). API and UI E2E tests run against the Docker Compose stack in CI.
+- **The QA skills point to the project's documents instead of copying their rules** (Task 59), so a rule changes in one place. They propose and a person decides: none of them merges a pull request or writes to an issue.
+- **Every QA skill is evaluated on real material of this repository** (stories, merged pull requests, failed runs) before it lands, and `docs/ai-in-qa.md` also shows what it got wrong. Failures made for an evaluation stay in throwaway worktrees and are not injected bugs.
 - Decisions D1–D12 in the plan document apply.
 
 ## Task List
@@ -88,10 +90,21 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - [ ] 54 Check the traceability references automatically *(found by C6, LOW; not a C6 prerequisite)*
 - [ ] 55 Show the Slack messages in the README *(owner request; not a C6 prerequisite)*
 - [ ] 44 Fix backtracking regex in the Postgres version test *(SonarCloud bugfix, LOW; no dependencies, not a C6 prerequisite)*
-- [ ] 56 Improve the test reports landing page *(owner request, LOW; not a C6 prerequisite)*
+- [x] 56 Improve the test reports landing page *(owner request, LOW; not a C6 prerequisite)*
 - [ ] C6 Checkpoint: Phase 1 complete *(owner sign-off)*
-- [ ] 57 Show the shop in the README *(owner request, instead of Phase 2)*
-- [ ] 58 Remove the deployment from the code comments *(found by 57, LOW)*
+- [x] 57 Show the shop in the README *(owner request, instead of Phase 2)*
+- [x] 58 Remove the deployment from the code comments *(found by 57, LOW)*
+
+### Phase 3: AI skills for QA
+- [ ] 59 Conventions for the QA skills
+- [ ] 60 Skill story-to-test-cases
+- [ ] 64 Skill triage-failure
+- [ ] 63 Skill review-test-pr
+- [ ] 61 Skill explore-feature with the Playwright MCP *(the owner approves the MCP server)*
+- [ ] 62 Skill write-tests
+- [ ] 65 Skill fix-broken-test
+- [ ] 66 Use the QA skills from here on
+- [ ] C7 Checkpoint: Phase 3 complete *(owner sign-off)*
 
 ### Gates
 | Checkpoint | Waits for | Blocks |
@@ -101,13 +114,15 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 | C3 | 15–20 | 21, 24 |
 | C4 | C3, 21–27, 45 | 28, 30, 31, 33 |
 | C5 | C4, 28–33, 47 | 34, 38 |
-| C6 | C5, 34–38 | Phase 3 |
+| C6 | C5, 34–38 | 59 (and all of Phase 3) |
+| C7 | 59–66 | Phase 4 |
 
 ### Parallelization
 - After 01 and 14a: tracks **02→05** (backend), **06** (frontend), **11→39**, **12**, **13** can run in parallel.
 - After C2: 15 and 16 in parallel, with the C2 follow-ups 40, 41 and 42 (independent of each other and of 15–20; 42 and Task 34 both edit `pr.yml`, so serialise them); then backend features (17–20) are mostly sequential because they share the record controller and service.
 - After C3: the cart backend (21→22, then 23 once 18, 20 and 22 are in) and the frontend pages (24→25→26) run in parallel; 27 joins them, serialised with 26 because both edit the catalogue page.
 - After C4: 28→29, 30, 31→32 and 33 run in parallel.
+- After 59: 60→62, 61, 63 and 64→65 run in parallel, each in its own worktree. They share `docs/ai-in-qa.md`: this is the one exception to "no two agents edit the same file at the same time", because each task has its own copy of the file and edits only its skill's section, which Task 59 creates. The branches still merge one at a time. 66 joins them.
 
 ## Risks and Mitigations
 | Risk | Impact | Mitigation |
@@ -120,6 +135,8 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 | API conventions change after contracts exist | High | Settle them in Task 15 and review with the owner at checkpoint C3. |
 | Scope creep in Phase 1 | Medium | Plan suggestion 7: polish v1 before adding anything; extras (a11y, k6, PactFlow) stay out of Phase 1. |
 | A Phase 1 library (Pact, openapi-diff, the OpenAPI validator) turns out incompatible with Java 25 or the Spring Boot version late | Medium | Task 02 checks the whole Phase 1 toolchain up front. |
+| A QA skill only looks good because its author evaluates it on cases they know | Medium | Evaluate in a fresh context that is not told the answer, compare with the same request without the skill, and run each one on a new case at C7. |
+| The Playwright MCP needs the owner's approval and a new session | Low | Only Task 61 depends on it; the rest of Phase 3 goes on (66 and C7 wait). |
 | Branch protection requires PRs to be up to date, so parallel PRs are rebased and re-run after every merge (no merge queue on a user-owned repo) | Low | Accepted as the cost of a strict gate; Task 34 orders cheap layers first to keep `pr.yml` fast. |
 
 ## Resolved Questions (2026-12-15)

@@ -85,7 +85,7 @@ Every card has the same structure: description, acceptance criteria, verificatio
 
 - Cards move forward **one lane at a time**. The only way back is a rejected review, which returns the card to `TODO` with the findings at the top.
 - Nothing reaches `Done` without an **independent review**. The implementer never approves their own work.
-- **Checkpoint cards** (`C1`…`C6`) are gates between groups of tasks. A worker runs the checks on the card (tests green, the app works end to end) and records the evidence, then stops for the owner's sign-off. The tasks after a checkpoint depend on it, so the orchestrator cannot start them before the owner signs.
+- **Checkpoint cards** (`C1`…`C7`) are gates between groups of tasks. A worker runs the checks on the card (tests green, the app works end to end) and records the evidence, then stops for the owner's sign-off. The tasks after a checkpoint depend on it, so the orchestrator cannot start them before the owner signs.
 - A task that turns out too large becomes a parent of smaller tasks and is closed only when all of them are done and reviewed together.
 
 ### Why folders instead of a SaaS tracker
@@ -123,7 +123,7 @@ The orchestrator coordinates several Claude Code agents working on the board at 
 ### Principles
 
 - **Separation of duties.** The one who builds a change never approves it, exactly as in a human team with mandatory code review.
-- **Parallel work without collisions.** Several workers run at once, but each one owns a defined set of files and no two agents edit the same file at the same time.
+- **Parallel work without collisions.** Several workers run at once, but each one owns a defined set of files and no two agents edit the same file at the same time. The only exception is `docs/ai-in-qa.md` in Phase 3: each worker edits its own copy, in its own worktree, and only the section of its skill.
 - **Dependencies first.** A task starts only when everything it depends on has landed. Priority only decides between tasks that are already ready.
 - **Resumable by design.** The state of a run lives in the repository, not in an agent's memory. Any session can stop, and the next one picks up exactly where it left off, adopting anything the owner changed in between.
 - **Bounded sessions.** Long backlogs are processed in short sessions that end cleanly, so quality does not degrade as work piles up.
