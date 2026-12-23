@@ -69,6 +69,7 @@ UI E2E tests (`e2e/`, Playwright against an already running app; start it first 
 
 Pipeline scripts (`.github/scripts/`, plain Node, no install):
 - `node --test .github/scripts/*.test.mjs`: their unit tests.
+- `node .github/scripts/traceability-check.mjs`: check that the files and tests named in `docs/traceability.md` exist and that its summary table is right. Run it after renaming, moving or deleting a test.
 - `node .github/scripts/test-pyramid-report.mjs`: write `build/test-pyramid/index.html`, the tests per layer, from the reports in the working copy. Fails when a test belongs to no layer; the rule is in `docs/test-strategy.md`, "Test pyramid report".
 
 Test report (`allure/`, run `npm --prefix allure ci --ignore-scripts` once; details in [`allure/README.md`](allure/README.md)):
@@ -76,7 +77,7 @@ Test report (`allure/`, run `npm --prefix allure ci --ignore-scripts` once; deta
 - `npm --prefix allure test`: unit tests of the report script; `pipeline-checks` runs them on every pull request.
 
 CI (`.github/workflows/pr.yml`, runs on every pull request to `main` and again on every push to `main`, which saves the Gradle and npm caches that PR runs restore, Task 42). `gh pr checks <PR>` / `gh run watch` follow a run. Jobs, cheap ones first:
-- `pipeline-checks`: `actionlint` and the unit tests of the pipeline's scripts (`node --test .github/scripts/*.test.mjs allure/*.test.mjs`).
+- `pipeline-checks`: `actionlint` and the unit tests of the pipeline's scripts (`node --test .github/scripts/*.test.mjs allure/*.test.mjs`), and the check of `docs/traceability.md`.
 - `dependency-scan`: fails on a high or critical vulnerability in the Gradle and npm dependencies (`docs/test-strategy.md`, "Dependency vulnerabilities", also for running it locally and fixing a finding).
 - `frontend`: lint, then the unit tests with `-- --coverage`. `e2e-lint`: lint and type check of `e2e/`.
 - `contract`: `./gradlew contractTest :app:openApiCheck`, then fails if that changed `frontend/pacts/`. After changing the frontend's API client, run `./gradlew contractTest` and commit the pact.
