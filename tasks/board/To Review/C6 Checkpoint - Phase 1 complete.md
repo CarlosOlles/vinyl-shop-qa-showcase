@@ -10,10 +10,10 @@
 - [x] `pr.yml` green and required; `nightly.yml` green on a manual run.
 - [x] Allure report with history on GitHub Pages; Slack message received.
 - [x] Traceability, triage guide and bug log in place.
-- [ ] Owner sign-off recorded in this card (name, date and any follow-up tasks).
+- [x] Owner sign-off recorded in this card (name, date and any follow-up tasks).
 
 **Verification:**
-- [ ] Evidence for every check above is in the card and was produced in this run, not copied from earlier handoffs.
+- [x] Evidence for every check above is in the card and was produced in this run, not copied from earlier handoffs.
 
 **Dependencies:** C5, 34, 35, 36, 37, 38
 
@@ -25,6 +25,14 @@
 - This card only (a gap found here becomes a new task, not a fix inside the checkpoint)
 
 **Estimated scope:** XS
+
+## Owner sign-off
+
+**Signed off by Carlos Ollés (owner) on 2026-12-23**, in chat: "sí, en dos tareas" (option 1).
+
+- **Slack:** the owner confirmed, with a screenshot, that the message of this checkpoint's nightly ([51294499773](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51294499773), commit `3d8d0fc`) arrived at 10:13 in Madrid. This closes point 3 of "Not verified" below, and the "Verification" box.
+- **Follow-up tasks:** proposal A is Task 53 and proposal B is Task 54.
+- **Still not verified:** an unattended scheduled run that publishes and posts (Task 53), and the message and the public report of a failed night.
 
 ---
 
