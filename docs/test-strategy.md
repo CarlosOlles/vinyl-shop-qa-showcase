@@ -236,6 +236,26 @@ node .github/scripts/vulnerability-gate.mjs build/scan/osv.json build/scan/gradl
 
 **First result (Task 34).** The scan found high or critical vulnerabilities in four libraries: Tomcat in the application, Bouncy Castle, Guava and Jackson 2 in the tests, with an even older Jackson 2 in a Gradle plugin. Spring Boot 4.2.1 fixed Tomcat; the others are the security floors. The three findings with a lower rating, all in tools of the build and the tests, were fixed in Task 50.
 
+## Disabled tests
+
+Rule F1 of [`CONSTRAINTS.md`](../CONSTRAINTS.md) allows no skipped test. The reports of a run enforce it only in part: `test-summary` fails on every skipped test it finds in them, but a run knows only the tests it was going to execute, on that machine. Two kinds of disabled JUnit test stay out of sight:
+
+- An API test that is not a smoke test. Pull requests do not run it, so it would be merged disabled and found by the nightly.
+- A condition that is not met on the Linux runners, such as `@DisabledOnOs(WINDOWS)`. No pipeline ever skips it.
+
+So `NoDisabledTestsTest`, a unit test in `app/`, reads the source code instead. It covers every source set except `main` of every Gradle module, found by looking for the folders, and it names the class, the method, the file and the line. It fails on:
+
+- `@Disabled` and every annotation whose name starts with `Disabled` or `Enabled` (the conditions of JUnit and Spring), plus JUnit 4's `@Ignore`, on any kind of test, a class or a `@Nested` class. An annotation of our own that contains one of them is reported where it is declared.
+- Assumptions (`assumeTrue`, `assumeThat`, `assumingThat`, `abort`...), which skip a test from inside.
+
+It is part of `:app:test`, so it runs in `./gradlew build`, on every pull request and every night, and it needs neither Docker nor a running application.
+
+**Why the sources, and not what JUnit reports.** A JUnit listener would see only the tests of its own run, which is the gap described above. The sources are read with the parser of the JDK's compiler and not with a text search, which would also match comments and strings and could not tell which test an annotation belongs to.
+
+**Limits.** A name is all the check knows. It does not see a home-made `ExecutionCondition` registered with `@ExtendWith`, an option such as `@Testcontainers(disabledWithoutDocker = true)`, or a test that lost its `@Test`. The first two still show as skipped in the reports when they skip something in a run; the third is for the review.
+
+**Vitest and Playwright.** Both report every skipped test, also inside a skipped `describe`, `describe.each` or `it.each`, and `test-summary` fails on them. Pull requests run all the Vitest tests, so nothing is left out there. They run only the `@smoke` tests of Playwright, so for the others the lint of `e2e/` rejects every `skip` and `fixme`, conditional ones included.
+
 ## Related documents
 
 - Architecture decision records: [`docs/adr/`](adr/)
