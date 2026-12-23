@@ -13,7 +13,7 @@
 
 **Verification:**
 - [x] A search for "Render", "Neon", "deploy" and "hosted" in the tracked files, outside the plan, the ADRs, the migrations and the board: every match says where a value came from, or is not about hosting the shop ("deployable", the `deploy:` key of Compose, GitHub Pages, "render" as a verb). The matches left are listed in the card.
-- [ ] `pr-gate` is green.
+- [x] `pr-gate` is green.
 
 **Dependencies:** 57
 
@@ -47,3 +47,19 @@
 - GitHub Pages: `.github/workflows/nightly.yml`. The `deploy:` key: `docker-compose.yml`.
 - "render" as a verb, a form key or a class name: the issue templates, `FrontendPagesSmokeTest`, `StaticFrontendTest`, `OpenApiBaselineCheck`, `docs/api-conventions.md`, `frontend/src/api/client.ts`, `frontend/src/pages/catalogue.test.ts`.
 - "neon" inside "LineOnly": `CartTest`, `docs/traceability.md`.
+
+## Review (2026-12-23, round 1): APPROVED
+
+Reviewed at `8195233`, up to date with `main`. **Skills:** `code-review-and-quality`, `documentation-and-adrs`.
+
+**Checked independently:**
+- Only comments change: every changed line outside the board starts with a comment marker, `Dockerfile` and `application.yml` are identical once comment lines are removed, and `docker compose config` gives the same output for the old and new file. No file under `db/migration/` or `docs/adr/` changes, and nothing outside the owned paths.
+- The new reasons are true: 512 MB is the limit in Compose, which CI also starts, and matches `app/README.md` ("JVM memory"); the tests use the same PostgreSQL image as Compose; `pr.yml` and `nightly.yml` copy `.env.example` to `.env`, and neither takes database credentials from GitHub Secrets; the collation does differ between Alpine and Debian images.
+- The search was repeated: no match presents Render, Neon or a deployment of the shop as existing or planned.
+
+**Tests:** `:app:test` 358 of 358 passed, none skipped; `:api-tests:compileTestJava` compiles; lint passes in `e2e/` and `frontend/`. The API and Playwright smoke tests and the contract tests were not run locally; they passed in CI, and `pr-gate` is green on `8195233`. The merge waits for it to be green again on the commit with this report.
+
+**Findings:** none blocking.
+- **Nit:** the list of matches left in the handoff is not complete. It misses "render" inside other words or as a verb in `CONSTRAINTS.md`, `e2e/tests/navigation.spec.ts`, `frontend/src/layout/` and `frontend/src/pages/`. None is about hosting.
+- **Nit (already there before this task):** `HealthSmokeTest` says it is the first check of the smoke suite, but nothing in `api-tests` sets the order of the test classes.
+- **Nit (already there before this task):** a comment in `ApplicationSmokeTest` still says "a public instance". It explains a rule and does not say that one exists.
