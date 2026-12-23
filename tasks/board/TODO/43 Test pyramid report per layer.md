@@ -1,3 +1,49 @@
+## Review (round 1): CHANGES_REQUESTED
+
+Reviewed at `8ddfb91`, up to date with `main`, `pr-gate` green. One blocking finding. Everything else asked for is in place.
+
+### Blocking
+
+**1. When a whole test file fails, there is no page, and the error names the wrong cause.** `countWritten()` in `.github/scripts/test-pyramid-report.mjs` throws when `count > cases`, on the assumption that "a test runs at least one case". That is false when a file fails before its tests start: the report then has one failed case for the whole file. Reproduced with the real tools, in a copy of the repository with the reports of run 51241837372:
+
+- Vitest, an import that fails in `frontend/src/api/cart.test.ts`: `Error: src/api/cart.test.ts ran 1 cases, but 6 tests were found in its source`.
+- Gradle, an exception in the `@BeforeAll` of `ApplicationConfigTest` (reported as one `initializationError`): `Error: ...ApplicationConfigTest ran 1 cases, but 2 tests were found in its source`.
+
+`test-summary.mjs` reads the same Vitest report correctly and lists the failure. This contradicts the header of the script ("A failed or skipped test does not stop it"), the comment of the step in `nightly.yml` ("the page has to show failed and skipped tests") and the acceptance criterion on failed tests per layer. The page is lost on the nights it has something to show.
+
+To fix:
+- Do not reject `count > cases` when the file has a failed case. Keep rejecting it when nothing failed, and keep rejecting `count === 0`.
+- Add tests for both: a file with several tests and one file-level failure gives a page with that failure; more tests than cases without a failure is still refused. Today no test covers `count > cases`: with that condition removed, the suite stays green.
+- Update "Tests and cases" in `docs/test-strategy.md`. It only mentions a file with no recognised test, not this second reason to fail.
+
+### Optional
+
+2. Three more changes to the script leave its tests green. The first is the most useful to cover, because it protects the counts:
+   - Grouping without removing `$Nested`: two `@Nested` classes in one file would count its tests twice. The fixture has only one.
+   - `complete` without `emptyReports.length === 0`: a layer with one of its suites missing.
+   - The `attention` class on failed, flaky and skipped numbers.
+3. A composed annotation of our own whose name does not end in `Test` (say `@PostgresSlice`), used without a Spring or Testcontainers import, would count as a unit test. None exists today, and the docs do state the `@...Test` limit.
+
+### FYI, not from this change
+
+4. Gradle leaves a `@Disabled` `@ParameterizedTest` out of its XML report (checked with `CartTest`: `skipped="0"` and no `<testcase>`). So `test-summary`, the check for rule F1, does not see it, and the page counts the test but shows no skip. It deserves its own card.
+
+### Verified
+
+- **Test without a layer:** the script exits with 1 and writes no page. Removing the check for no layer, for two layers or for an unknown suite makes the tests fail.
+- **Counts:** a separate count, written for this review, over the raw reports and sources of run 51241837372 gives the page's numbers for every JUnit and Vitest layer. The UI E2E cases (15) match the summary of the run; its test count was not recounted separately. Total on the page: 424 tests, 603 cases.
+- **PR, nightly and Slack:** `pr.yml` and `slack-message.mjs` are unchanged. The PR and nightly summaries ran on this head with the expected layers. `notify-slack` passed without posting, because the webhook secret is not set, so a real Slack message was not seen.
+- **HTML:** no text from the reports reaches the page, only fixed layer names, numbers, the commit, the date and links to this repository, so there is nothing to escape. No local path or secret in the published page.
+- **Page:** artifact opened in Chromium at 1280 and 375 px, light and dark. No request besides the file and no horizontal overflow of the page. At 375 px the last columns of the table need scrolling; that area can be focused with the keyboard and has a name. Headings, list and table headers are correct. Not checked with a screen reader or axe.
+- **Scope:** only owned paths changed.
+- **Skill record:** present, with evidence for each skill, and it covers the change type.
+
+**Tests:** `node --test .github/scripts/*.test.mjs`: 74 passed, 0 failed. The Gradle, API and UI suites were not run again in full; their results come from the nightly and the PR run on this head.
+
+**Skills used in the review:** code-review-and-quality, test-driven-development, fixing-accessibility, ci-cd-and-automation, security-and-hardening.
+
+---
+
 # Task 43: Test pyramid report per layer
 
 **Priority:** LOW
