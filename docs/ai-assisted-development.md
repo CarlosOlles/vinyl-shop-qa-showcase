@@ -51,9 +51,9 @@ The skills and agent definitions are maintained privately, outside this reposito
 | Implementation | `frontend-design` | The visual direction, layout and typography of a page people see first, such as the entry page of the test reports. The two skills above then make it responsive and accessible. |
 | Implementation | `security-and-hardening` | JWT, roles and secrets handling (v3 and v4). |
 | Implementation | `debugging-and-error-recovery` | Root-cause analysis when something fails, instead of retrying or guessing. |
-| Delivery | `ci-cd-and-automation` | The PR, nightly and deploy workflows, Allure and Slack. |
+| Delivery | `ci-cd-and-automation` | The PR and nightly workflows, Allure and Slack. |
 | Delivery | `git-workflow-and-versioning` | Branches, conventional commits, releases and changelog. |
-| Delivery | `shipping-and-launch` | Deployment to Render + Neon and the final publication. |
+| Delivery | `shipping-and-launch` | The final publication. |
 | Documentation | `documentation-and-adrs` | Test strategy, ADRs and the triage guide. |
 | Review | `code-review-and-quality` | The reviewer's checklist: correctness, tests, architecture, security, documentation. Always loaded into the reviewer agent at startup. |
 | QA skills (Phase 3) | `skill-creator` | Creates and evaluates the project's own QA skills in `.claude/skills/`. |
@@ -159,7 +159,7 @@ sequenceDiagram
 
 ## 4. Where the human stays in the loop
 
-- The **plan** and decisions D1–D11 are the owner's; agents propose and the owner decides.
+- The **plan** and decisions D1–D12 are the owner's; agents propose and the owner decides.
 - **Checkpoint cards** stop the flow until the owner signs off the evidence collected for them.
 - **Owner questions** are never answered by an agent.
 - **Outward-facing actions** need explicit confirmation: the first push, repository settings, creating issues, secrets, Slack. The repository is public, so everything pushed is published.
