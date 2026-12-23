@@ -20,7 +20,8 @@
 **Verification:**
 - [x] The dependency scan of the pull request lists none of the three.
 - [x] `./gradlew build`, `contractTest`, `:app:pitest` and the API tests pass.
-- [ ] After the merge, the three alerts are closed as fixed.
+- [x] After the merge, the three alerts are closed as fixed.
+  - Done on 2026-12-23 at `6c417f4`: GitHub closed alerts 1, 2 and 3 as fixed.
 
 **Dependencies:** 34, 49
 
