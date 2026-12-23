@@ -10,8 +10,8 @@ import java.net.URISyntaxException;
 /**
  * Where the API under test lives and how every request to it starts.
  *
- * <p>The same suite runs against the Compose stack (locally and in CI) and against
- * the deployed app after a release, so the base URL is never hard-coded in a test.
+ * <p>The same suite runs against the Compose stack locally and in CI, on whatever
+ * port it was given, so the base URL is never hard-coded in a test.
  * It is resolved in this order:
  * <ol>
  *   <li>system property {@value #BASE_URL_PROPERTY} (from Gradle:

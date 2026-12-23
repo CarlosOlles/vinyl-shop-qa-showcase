@@ -172,7 +172,7 @@ class RecordRepositoryTest {
     @Test
     void unknownFormatIsRejectedEvenWhenWrittenWithoutTheEntity() {
         // The enum cannot hold an unknown value, so only SQL can reach this case:
-        // a manual insert (e.g. from Neon's SQL editor) must not store a format
+        // a manual insert (e.g. from a SQL client) must not store a format
         // the application would later fail to read.
         assertThatThrownBy(() -> jdbc.update(
                         "INSERT INTO record (artist, title, year, label, style, format, price, stock)"

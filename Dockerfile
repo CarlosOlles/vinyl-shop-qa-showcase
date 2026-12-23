@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1
 #
 # Container image of the shop: the Spring Boot app with the built frontend inside
-# (one deployable, ADR 0003). The same image runs locally (docker compose), in the
-# CI end-to-end jobs and on Render, so what is tested is what is deployed.
+# (one deployable, ADR 0003). The same image runs locally (docker compose) and in
+# the CI end-to-end jobs, so what CI tests is what anyone who clones the repo runs.
 #
 # Two ways to get the jar into the image, chosen with the JAR_SOURCE build argument:
 #
@@ -81,9 +81,11 @@ COPY --from=extract /builder/extracted/application/ ./
 
 USER app
 
-# JVM sized for Render's free plan (512 MB, under one CPU; see app/README.md,
-# "JVM memory"). JAVA_TOOL_OPTIONS is read by the JVM itself, so a platform can
-# still override it with an environment variable without rebuilding the image.
+# JVM sized for a small container: 512 MB and under one CPU. The numbers come from
+# the free server the shop was first planned for; it is not deployed, but the limit
+# stays so that a change that needs much more memory is noticed (app/README.md,
+# "JVM memory"). JAVA_TOOL_OPTIONS is read by the JVM itself, so an environment
+# variable can still override it without rebuilding the image.
 #   MaxRAMPercentage=75  heap from the container limit, not the host's RAM
 #   UseSerialGC          cheapest collector in memory and threads on a fraction of a CPU
 #   MaxMetaspaceSize     a class-loading leak fails clearly instead of an OOM kill
@@ -92,7 +94,7 @@ ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+UseSerialGC -XX:MaxMetaspace
 
 EXPOSE 8080
 
-# No profile is set: the image runs with the production defaults of
-# application.yml, and the DB_* variables come from the environment.
+# No profile is set: the image runs with the defaults of application.yml, and the
+# DB_* variables come from the environment.
 # application.jar here is the thin jar from the extraction, not the fat jar.
 ENTRYPOINT ["java", "-jar", "application.jar"]

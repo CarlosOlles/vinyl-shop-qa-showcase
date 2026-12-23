@@ -35,7 +35,7 @@ java {
 dependencies {
     // Spring MVC + embedded Tomcat. Boot 4 renamed "starter-web" to "starter-webmvc".
     implementation(libs.spring.boot.starter.webmvc)
-    // /actuator/health: the liveness check for Docker Compose, CI and Render.
+    // /actuator/health: the liveness check for Docker Compose and CI.
     implementation(libs.spring.boot.starter.actuator)
     // Bean Validation for controller parameters and bodies (@Min on page and size).
     // Spring MVC validates constrained parameters itself (built-in method

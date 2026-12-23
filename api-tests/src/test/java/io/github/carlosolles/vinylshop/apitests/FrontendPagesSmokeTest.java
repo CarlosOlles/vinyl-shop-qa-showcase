@@ -16,7 +16,7 @@ import org.junit.jupiter.params.provider.CsvSource;
  *
  * <p><b>Layer:</b> API end-to-end (REST Assured over real HTTP against a running app).
  *
- * <p><b>Risk covered:</b> an image or deployment that is healthy but shows no shop:
+ * <p><b>Risk covered:</b> an image that is healthy but shows no shop:
  * a Dockerfile or build change that drops {@code static/} from the jar, a page
  * missing from the packaged build, a proxy or base-path change in front of the
  * app, or a catch-all fallback that answers unknown paths with a page instead of
@@ -26,7 +26,7 @@ import org.junit.jupiter.params.provider.CsvSource;
  * same pages with MockMvc inside a Spring context built from the test classpath,
  * so it never sees the jar that actually ships, the container it runs in or the
  * network in front of it. Only a request to the packaged app, started the way
- * Compose and Render start it, does. Status, content type and the page
+ * Compose starts it, does. Status, content type and the page
  * {@code <title>} are enough to tell which page came back; whether the pages
  * render and behave is for Playwright (Tasks 31 and 32), not for this check.
  *

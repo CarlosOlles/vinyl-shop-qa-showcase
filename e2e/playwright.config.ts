@@ -4,7 +4,7 @@
  *
  * The tests run against an app that is already up (`docker compose up --build -d
  * --wait`). There is no `webServer` here on purpose: the same tests can then point
- * at the local stack, the CI stack or a deployed shop, as the API tests do.
+ * at the local stack, the CI stack or any other base URL, as the API tests do.
  */
 import { defineConfig, devices } from '@playwright/test';
 
