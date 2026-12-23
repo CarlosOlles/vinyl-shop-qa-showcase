@@ -31,6 +31,8 @@
 
 ## Handoff (round 1)
 
+**Pull request:** [#87](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/87)
+
 **What changed**
 
 - `.github/scripts/traceability-check.mjs`: plain Node, no dependencies. It checks that every file linked in `docs/traceability.md` exists, that every test named in the detailed tables is written in its file, and that the summary table has the numbers of the detailed ones. It prints every problem at once.
@@ -54,7 +56,7 @@
   - `newCartIsEmptyWithZeroTotal` renamed: `"Empty cart": there is no test "newCartIsEmptyWithZeroTotal" in app/src/test/.../CartTest.java`
   - `search.spec.ts` moved away: `The file e2e/tests/search.spec.ts does not exist`
   - API count of #8 changed from 3 to 4: `Summary table: the detailed tables give "| [#8 ...] | 8 | 7 | 5 | 5 | 1 | 3 | 2 |"`
-- `actionlint` was not run locally, because no Docker engine was running. `pipeline-checks` runs it on the pull request.
+- `actionlint` was not run locally, because no Docker engine was running. It passed in `pipeline-checks` on the pull request, together with the new step.
 - The application suites were not run: no application code or test changed.
 
 **Limits**
