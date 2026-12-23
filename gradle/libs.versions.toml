@@ -78,7 +78,7 @@ jackson2 = "2.21.10"
 # Bouncy Castle: the plugin driver of pact-jvm (1.81).
 bouncycastle = "1.87"
 # Guava: openapi-diff and openapi-request-validator (32.1.3-android).
-guava = "33.7.2-jre"
+guava = "33.8.0-jre"
 # Commons Lang: Commons Compress in the Spring Boot plugin (3.16.0). Same version as
 # Spring Boot manages for the application.
 commons-lang3 = "3.21.0"
