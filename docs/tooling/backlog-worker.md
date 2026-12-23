@@ -9,7 +9,7 @@
 - Starts with `using-agent-skills` loaded as a map of the skills, then, before its first edit, invokes the skills the task needs (test-first development and thin slices for any behaviour change, official-docs checks for library APIs, API design, UI, CI…). A hook enforces this: file edits are refused until the agent has invoked at least one skill.
 - Follows the invoked skills' workflows, e.g. writes the failing test before the production code.
 - Records in the task card only the skills it actually invoked, each with evidence, plus those it considered and skipped.
-- When no installed skill fits, searches with `find-skills` and lists the candidates in the task card for the owner to approve.
+- Uses the closest installed skill; for a need the orchestrator's skill gap check did not cover, searches with `find-skills` and lists the candidates in the task card for the owner to approve.
 - Addresses every finding when a task comes back from review.
 - Raises decisions it should not take (architecture, cross-task contracts, owner choices) instead of guessing.
 - Leaves a complete handoff in the task card and moves it to review.

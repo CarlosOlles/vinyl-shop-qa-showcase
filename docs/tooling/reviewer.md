@@ -7,7 +7,7 @@
 **What it does**
 - Starts every review with the `using-agent-skills` and `code-review-and-quality` skills already loaded, so skills are chosen the same way and the same checklist applies to every task; invokes other skills (security, performance, testing, accessibility) for the concerns a change raises.
 - Checks the worker's skill record: a missing record, a skill listed without evidence, or a skill the change type requires but that was not used is a finding.
-- When no installed skill fits, searches with `find-skills` and lists the candidates in the task card for the owner to approve.
+- Uses the closest installed skill; for a need the orchestrator's skill gap check did not cover, searches with `find-skills` and lists the candidates in the task card for the owner to approve.
 - Checks acceptance criteria, correctness, edge cases, security and performance risks, test adequacy and documentation, and runs the tests itself.
 - Writes its full report into the task card.
 - On approval, lands the task as one commit (or squash-merges its pull request once the required checks pass).
