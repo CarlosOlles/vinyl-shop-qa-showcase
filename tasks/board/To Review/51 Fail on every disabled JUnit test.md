@@ -6,6 +6,8 @@
 
 **Description:** Rule F1 of `CONSTRAINTS.md` asks for 0 skipped tests, and since Task 34 the pipelines fail when a report contains one. The review of Task 43 found a hole: Gradle leaves a `@Disabled` `@ParameterizedTest` out of its XML report (checked with `CartTest`: `skipped="0"` and no `<testcase>`). Such a test can be switched off and every pipeline stays green. No test is disabled today. The frontend and `e2e/` have lint rules or reports that see it; this task closes the gap for JUnit.
 
+> **Correction (2026-12-23):** the report does contain it. The gap is a different one; see "The premise" in the handoff.
+
 **Acceptance criteria:**
 - [x] A disabled JUnit test fails the pull request pipeline and the nightly, whatever its kind: `@Test`, `@ParameterizedTest`, `@RepeatedTest`, `@TestFactory`, a whole class or a `@Nested` class, and conditional annotations such as `@EnabledIf...` and `@DisabledOn...`.
 - [x] The check covers `:app` and `:api-tests`, names the class and the test, and needs no list kept by hand.
@@ -33,7 +35,21 @@
 
 ## Handoff (round 1, 2026-12-23)
 
-**The premise of this card is not what I measured.** Gradle 9.9.4 with JUnit 6.1.3 does write a disabled `@ParameterizedTest` to its XML report. With `@Disabled` on `CartTest.Adding.addingLessThanOneIsRejectedAndLeavesTheCartUnchanged`, `TEST-...CartTest$Adding.xml` says `tests="7" skipped="1"` and has the `<testcase>` with `<skipped/>`. I also disabled one test of each kind on the card, and `test-summary.mjs` read all of them as skipped. I do not know why the review of Task 43 saw something else; `CartTest` writes one report per `@Nested` class, so another file may have been read. Finding 4 of Task 43 and the effect on its page should be checked again with this in mind.
+**The premise of this card does not hold.** Gradle 9.9.4 with JUnit 6.1.3 does write a disabled `@ParameterizedTest` to its XML report. Evidence, with `@Disabled` on both parameterised tests of `CartTest` and `app/build/test-results/test` deleted first:
+
+```
+./gradlew :app:test --tests '*CartTest*'
+
+TEST-...domain.CartTest$Adding.xml: tests="7" skipped="1"
+  <testcase name="addingLessThanOneIsRejectedAndLeavesTheCartUnchanged(int)" classname="...CartTest$Adding" time="0.003">
+    <skipped/>
+TEST-...domain.CartTest$ChangingAndRemoving.xml: tests="7" skipped="1"
+  <testcase name="changingTheQuantityBelowOneIsRejectedAndLeavesTheLineUnchanged(int)" classname="...CartTest$ChangingAndRemoving" time="0.009">
+    <skipped/>
+TEST-...domain.CartTest$Total.xml: tests="6" skipped="0"
+```
+
+The whole `./gradlew :app:test` gives the same reports. I also disabled one test of each kind on the card, and `test-summary.mjs` read all of them as skipped. I could not reproduce what finding 4 of Task 43 describes (`skipped="0"`, no `<testcase>`) and its card has no command to repeat. One possible cause, not confirmed: each `@Nested` class has its own file, and `$Total.xml` does say `skipped="0"`.
 
 **The gap that does exist:** a report knows only the tests of its own run.
 - Pull requests run only the smoke API tests, so a disabled regression API test was merged unseen and found by the nightly.
@@ -46,6 +62,7 @@
 - `app/src/test/java/io/github/carlosolles/vinylshop/support/DisabledTestFinder.java`, `NoDisabledTestsTest.java` (new)
 - `app/build.gradle.kts`: test sources of all modules as input of `:app:test` (otherwise it stays up to date when only `api-tests` changes), and full assertion messages in the log (otherwise the names are only in the HTML report)
 - `docs/test-strategy.md`: new section "Disabled tests"
+- `e2e/eslint.config.js`: the lint also rejects `fixme`
 
 **Decisions:**
 - Sources instead of a JUnit listener: a listener has the same gap as the reports. The JDK parser instead of a text search: no false matches in comments and strings, and it gives the class and method.
@@ -59,10 +76,11 @@
 - Each kind disabled on purpose, then reverted: `@Test`, `@ParameterizedTest`, `@RepeatedTest`, `@TestFactory`, a class, a `@Nested` class, `@EnabledIfEnvironmentVariable`, `@DisabledOnOs(LINUX)` (which ran and passed here, so the reports show nothing) and `assumeTrue(false)`: all reported. Also one test in `api-tests` and one in `app/src/openApiDiff`: `:app:test` ran again and failed with the name.
 - `./gradlew build`: successful. Unit (backend) 139, which includes the 23 new ones; integration 227; frontend 177; provider verification and OpenAPI export 15; 0 skipped.
 
-**Vitest and Playwright:** checked with `skip`, `skip.each`, `describe.skip`, `describe.skip.each`, `runIf`, `todo` and `ctx.skip()`, and with `test.skip`, `test.fixme`, `describe.skip`, `describe.fixme` and skips inside a test, a block and a hook. All appear as skipped in the reports.
+**Playwright: one hole, closed.** The report shows every skipped test, but pull requests run only `@smoke`, and the lint accepted `fixme`. Now `playwright/no-skipped-test` has `disallowFixme: true` ([docs](https://github.com/mskelton/eslint-plugin-playwright/blob/main/docs/rules/no-skipped-test.md); the option is in the installed 2.12.3). Proved with a temporary spec with `test.fixme`, `test.describe.fixme`, a conditional `test.skip`, a conditional `test.fixme` and `testInfo.fixme`: 1 error before (the `skip`), 5 after. Removed; `npm --prefix e2e run lint` passes.
+
+**Vitest: no hole.** The frontend lint has no rule for skipped tests, but pull requests run every Vitest test and the report shows each skipped one, so `test-summary` fails. Checked in `unit` and `dom` through `:app:frontendTest`: `skipIf`, `runIf`, `skipIf().each`, `todo`, and `describe` with `skipIf`, `runIf` and `todo`; earlier also `skip`, `skip.each`, `describe.skip`, `describe.skip.each` and `ctx.skip()`. Only a `describe.todo` without a body leaves no trace, and it contains no test. The `pact` project was not tried separately; it uses the same reporter.
 
 **Remaining issues:**
-- Hole in `e2e/` (reported, not closed: `e2e/eslint.config.js` is not in this task's paths). The lint does not reject `test.fixme` or `test.describe.fixme`, so a UI test outside `@smoke` can be merged with it and only the nightly fails. Fix: `'playwright/no-skipped-test': ['error', { disallowFixme: true }]` ([rule options](https://github.com/mskelton/eslint-plugin-playwright/blob/main/docs/rules/no-skipped-test.md)); then update the last sentence of "Disabled tests".
 - Limits of the check (own `ExecutionCondition`, `disabledWithoutDocker`, a removed `@Test`) are listed in the docs.
 
 **Skills used:**

@@ -248,7 +248,7 @@ It is part of `:app:test`, so it runs in `./gradlew build`, on every pull reques
 
 **Limits.** A name is all the check knows. It does not see a home-made `ExecutionCondition` registered with `@ExtendWith`, an option such as `@Testcontainers(disabledWithoutDocker = true)`, or a test that lost its `@Test`. The first two still show as skipped in the reports when they skip something in a run; the third is for the review.
 
-**Vitest and Playwright.** Both report every skipped test, also inside a skipped `describe`, `describe.each` or `it.each`, and `test-summary` fails on them. Pull requests run all the Vitest tests, so nothing is left out there. They run only the `@smoke` tests of Playwright; for the others the lint rejects `test.skip` and `test.describe.skip`, but not yet `test.fixme`, which only the nightly finds.
+**Vitest and Playwright.** Both report every skipped test, also inside a skipped `describe`, `describe.each` or `it.each`, and `test-summary` fails on them. Pull requests run all the Vitest tests, so nothing is left out there. They run only the `@smoke` tests of Playwright, so for the others the lint of `e2e/` rejects every `skip` and `fixme`, conditional ones included.
 
 ## Related documents
 

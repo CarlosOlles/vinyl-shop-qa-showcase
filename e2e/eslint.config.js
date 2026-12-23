@@ -31,7 +31,9 @@ export default defineConfig(
     rules: {
       // Explicit, so a change in the plugin's preset cannot drop or soften them.
       'playwright/no-wait-for-timeout': 'error',
-      'playwright/no-skipped-test': 'error',
+      // By default the rule accepts test.fixme(), which skips a test just the same.
+      // https://github.com/mskelton/eslint-plugin-playwright/blob/main/docs/rules/no-skipped-test.md
+      'playwright/no-skipped-test': ['error', { disallowFixme: true }],
       'playwright/no-focused-test': 'error',
       // Not in the preset: bans page.locator('css or xpath').
       'playwright/no-raw-locators': 'error',
