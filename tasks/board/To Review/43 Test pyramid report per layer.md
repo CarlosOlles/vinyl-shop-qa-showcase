@@ -57,7 +57,7 @@ Snapshot taken on 2026-12-17 when the task was created, for comparison with the 
 **Files.** New: `.github/scripts/test-pyramid-report.mjs` and its `.test.mjs`. Changed: `.github/scripts/test-summary.mjs` (exports `LAYERS` and `readJavaSource`, which also looks in `api-tests`; same behaviour), `.github/workflows/nightly.yml`, `docs/test-strategy.md`, `README.md`, `CLAUDE.md`.
 
 **Tests and results.**
-- `node --test .github/scripts/*.test.mjs`: 59 passed, 0 failed.
+- `node --test .github/scripts/*.test.mjs`: 59 passed, 0 failed; 74 passed, 0 failed after merging `main` with Task 37.
 - Local reports from `./gradlew build` (which includes `npm test`; some of its tasks were up to date), `:api-tests:apiRegressionTest` and the full Playwright suite: 424 tests, 603 cases, all passed. The cases per layer equal those of `test-summary`. The test counts of the integration and API layers were compared with a separate count of the annotations in the sources, and those of the frontend unit layer with a count of the `it()` calls: equal.
 - Nightly on this branch through `workflow_dispatch`, so no temporary trigger was needed: https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51240622263 is green, and the downloaded page has the same numbers.
 - Page opened in Chromium at 1024 and 320 px, light and dark: no request to the network, no horizontal overflow of the page. No local path or user name in it, apart from the links to this repository.
@@ -88,6 +88,8 @@ Snapshot taken on 2026-12-17 when the task was created, for comparison with the 
 - The page shows a layer without results as zero and says so. Failing the run for it stays with `test-summary`.
 
 **What Task 36 must change.** Copy `build/test-pyramid/` next to the Allure report in the Pages site, add a link from the page to Allure (or add the page to Allure, after checking its docs), and point the README and the test strategy to the published address.
+
+**Merge of `main`.** Task 37 landed during this task. Two conflicts, in `nightly.yml` and `docs/test-strategy.md`, were additions at the same place: both sides kept, and one comment in `nightly.yml` now names both users of the results.
 
 **Remaining.**
 - Only the nightly checks that every test has a layer. Adding the script to the PR pipeline would catch it earlier; `pr.yml` was not in the scope of this task.

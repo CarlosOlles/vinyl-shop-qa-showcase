@@ -5,9 +5,9 @@
 #
 #   frontend ───┐
 #   backend ────┤
-#   contract ───┼──> test-summary
-#   e2e ────────┘
-#   mutation
+#   contract ───┼──> test-summary ──┬──> notify-slack
+#   e2e ────────┘                   │
+#   mutation ───────────────────────┘
 #
 # Unlike in pr.yml, no layer waits for another one. A pull request stops at the first
 # problem to answer fast; here nobody is waiting, and whoever does the triage needs to
@@ -366,7 +366,7 @@ jobs:
   # a skipped test and on a suite without results, which no test tool does by itself. It
   # also runs after failed jobs, to show what every layer said that night.
   #
-  # The pyramid page below reads the same results. Slack (Task 37) can use them too: the
+  # The pyramid page and the Slack message below use the same results: the
   # test-results-* artifacts, read with readLayers() and countResults() of the script.
   test-summary:
     name: test-summary
@@ -406,3 +406,55 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
           overwrite: true
+
+  # Tells the team how the night went, in Slack (decision D5). It needs every job, so that
+  # the message also covers mutation, which is in no layer of the table.
+  #
+  # SLACK_WEBHOOK_URL is a repository secret that only the owner creates. Without it the
+  # script posts nothing and the job passes. When Slack rejects the message the job fails:
+  # a deleted webhook would otherwise look like a quiet night.
+  notify-slack:
+    name: notify-slack
+    needs: [frontend, backend, contract, e2e, mutation, test-summary]
+    # always() and not !cancelled(): a cancelled night, or one job stopped by its time
+    # limit, must be reported too. The time limit below keeps it from hanging.
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # actions: read is for the start time of the run.
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      # The scripts, and the Java sources that tell unit from integration tests.
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: frontend/.nvmrc
+      - name: Download the test results
+        uses: actions/download-artifact@v8
+        with:
+          pattern: test-results-*
+          merge-multiple: true
+      # always(): without the results the message still says which jobs failed.
+      #
+      # The secret is only in this step, out of reach of the actions above. The rest also
+      # goes through env: a branch name inside `run` could be executed as a command.
+      - name: Post the result to Slack
+        if: always()
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          NEEDS: ${{ toJSON(needs) }}
+          BRANCH: ${{ github.ref_name }}
+          COMMIT_SHA: ${{ github.sha }}
+          REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          # The reports are artifacts of the run. The Allure page (Task 36) replaces this.
+          REPORT_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}#artifacts
+          GH_TOKEN: ${{ github.token }}
+        # GitHub gives a workflow no start time, only its API does. If the call fails, the
+        # message says that the duration is unknown.
+        run: |
+          RUN_STARTED_AT=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .run_started_at) || RUN_STARTED_AT=""
+          export RUN_STARTED_AT
+          node .github/scripts/slack-message.mjs
