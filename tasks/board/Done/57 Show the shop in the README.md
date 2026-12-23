@@ -1,3 +1,15 @@
+## Review report (reviewer, round 2, 2026-12-23): APPROVED
+
+Reviewed at `0d22b31`, the changes since round 1. No findings.
+
+- **The three required points are fixed.** `docs/triage-guide.md` names the same options as the bug report form. The row for the hosted instance is gone from `app/README.md`, and "the four flags below" matches `JAVA_TOOL_OPTIONS` in the `Dockerfile`. Card 58 now has a search it can pass.
+- **The two optional points are applied too:** "with Docker" in the README, and `app/src/main/java/**` in card 58.
+- A new search for Render, Neon and production in the READMEs, `docs/` and `tasks/plan.md` finds only the origin of the 512 MB limit and matches that are not about hosting.
+- The README's only change since round 1 is that wording, so its check on GitHub still holds.
+- `node .github/scripts/traceability-check.mjs` passes, and nothing changed outside the owned paths. The suites are left to `pr-gate`, which must be green before the merge.
+
+Skills: `documentation-and-adrs` (invoked in round 1, same review); preloaded `code-review-and-quality`.
+
 ## Review report (reviewer, round 1, 2026-12-23): CHANGES_REQUESTED
 
 Reviewed at `b0a64dd`. The screenshots and the README are right. Three texts still need a fix, all of them in the owned paths.
@@ -44,7 +56,7 @@ Skills invoked: `documentation-and-adrs`; preloaded: `code-review-and-quality`.
 **Verification:**
 - [x] Every relative link and image in the README exists.
 - [x] `node .github/scripts/traceability-check.mjs` passes.
-- [ ] The README is readable on GitHub, seen in the branch of the pull request.
+- [x] The README is readable on GitHub, seen in the branch of the pull request.
 
 **Dependencies:** C6
 
