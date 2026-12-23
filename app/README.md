@@ -111,7 +111,7 @@ Flyway owns the schema: on startup it applies the scripts in [`src/main/resource
 
 The image was sized for a small free server. The shop is not deployed (plan, D12), but the limit stays: Compose and CI run it with the same 512 MB, so a change that needs much more memory is noticed.
 
-Render's free web service gives the container **512 MB of RAM and less than one CPU** ([render.com/pricing](https://render.com/pricing), checked 2026-12-15). The JVM's defaults are sized for a bigger machine: it takes a quarter of the RAM as maximum heap and picks its garbage collector from the CPU count. The container image sets the first four flags below through `JAVA_TOOL_OPTIONS` (Task 08). Under the Compose 512 MB limit the JVM picks a 384 MB maximum heap, and the idle app used about 215 MB (measured 2026-12-15, Task 08):
+Render's free web service gives the container **512 MB of RAM and less than one CPU** ([render.com/pricing](https://render.com/pricing), checked 2026-12-15). The JVM's defaults are sized for a bigger machine: it takes a quarter of the RAM as maximum heap and picks its garbage collector from the CPU count. The container image sets the four flags below through `JAVA_TOOL_OPTIONS` (Task 08). Under the Compose 512 MB limit the JVM picks a 384 MB maximum heap, and the idle app used about 215 MB (measured 2026-12-15, Task 08):
 
 | Setting | Why |
 | --- | --- |
@@ -119,6 +119,5 @@ Render's free web service gives the container **512 MB of RAM and less than one 
 | `-XX:+UseSerialGC` | the cheapest collector in memory and threads; with a fraction of a CPU a parallel or concurrent collector only adds overhead |
 | `-XX:MaxMetaspaceSize=128m` | turns a class-loading leak into a clear `OutOfMemoryError: Metaspace` instead of the container being killed by the platform |
 | `-Xss512k` | halves the default 1 MB per-thread stack; Tomcat's thread pool is the main consumer |
-| `-XX:TieredStopAtLevel=1` (optional) | faster startup after the free instance wakes up from sleep, at the cost of peak throughput; only if wake-up time turns out to be a problem |
 
 If memory is still short, `spring.main.lazy-initialization=true` and a smaller Tomcat thread pool (`server.tomcat.threads.max`) are the next steps (plan section 1).

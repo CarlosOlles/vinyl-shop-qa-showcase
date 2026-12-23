@@ -69,3 +69,14 @@ Skills invoked: `documentation-and-adrs`; preloaded: `code-review-and-quality`.
 **Left out on purpose.** Comments in the code, the `Dockerfile` and `docker-compose.yml` still name Render and Neon: Task 58. The migrations that name Neon cannot change, because Flyway checks that an applied script is the same.
 
 **Skills used:** `using-agent-skills`; `documentation-and-adrs` (the decision goes where the project already keeps its own, D1 to D11, and the old ADRs are not rewritten).
+
+## Handoff (orchestrator, round 2, 2026-12-23)
+
+All five points of the review are applied.
+
+1. `docs/triage-guide.md`: "production" is gone from the fields of the bug report form.
+2. `app/README.md`: the row of `-XX:TieredStopAtLevel=1` is removed; the text above the table now says "the four flags", which are the ones the image sets.
+3. Card 58: its search asks that every match left is history or not about hosting, and lists them.
+4. Optional: `README.md` says "with Docker", and card 58 names `app/src/main/java/**`.
+
+**Skills used:** `documentation-and-adrs`, as in round 1.

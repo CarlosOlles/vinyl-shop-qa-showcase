@@ -12,7 +12,7 @@
 - [ ] The scripts in `app/src/main/resources/db/migration/` do not change: Flyway refuses an applied migration whose content is different. The ADRs do not change either.
 
 **Verification:**
-- [ ] A search for "Render", "Neon" and "deploy" in the tracked files finds only the plan, the ADRs, the migrations, the board and GitHub Pages.
+- [ ] A search for "Render", "Neon", "deploy" and "hosted" in the tracked files, outside the plan, the ADRs, the migrations and the board: every match says where a value came from, or is not about hosting the shop ("deployable", the `deploy:` key of Compose, GitHub Pages, "render" as a verb). The matches left are listed in the card.
 - [ ] `pr-gate` is green.
 
 **Dependencies:** 57
@@ -22,7 +22,7 @@
 **Children:** None
 
 **Files likely touched:**
-- `Dockerfile`, `docker-compose.yml`, `app/build.gradle.kts`, `app/src/main/resources/application.yml`
+- `Dockerfile`, `docker-compose.yml`, `app/build.gradle.kts`, `app/src/main/resources/application.yml`, `app/src/main/java/**` (`CatalogueService` names "the hosted database")
 - `api-tests/build.gradle.kts`, headers in `api-tests/src/test/java/**` and `app/src/test/java/**`
 - `e2e/playwright.config.ts`
 
