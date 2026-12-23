@@ -87,3 +87,32 @@ Then `publish-report` must be green and the address must show the report. For a 
 - **Pyramid page:** the copy in the site links to the Allure report; the separate artifact `test-pyramid` does not, because the link would lead nowhere. `build-report.mjs` now writes that copy itself, so `test-report` no longer waits for `test-summary`. The test of the link was seen failing first.
 - **Merged `main`** with Task 51, no conflicts.
 - **Tests:** `node --test .github/scripts/*.test.mjs allure/*.test.mjs`: 94 of 94. `actionlint` clean. The results of the pipelines on the final head are in the PR.
+
+## Review (round 1): APPROVED
+
+Reviewed `0d26847`. No blocking findings.
+
+**Open, so the card stays in In Review:** the owner has to enable GitHub Pages (command above); then a nightly on `main` must publish the report with its history.
+
+**Checks**
+
+- **Acceptance criteria:** the two that do not need Pages are met. All six layers are in the report, with three categories; Playwright's HTML report is still in `reports-e2e`. The history artifact of nightly [51249746663](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51249746663) has three runs (603, 603 and 626 tests).
+- **Public content:** the whole `test-report` artifact of that nightly was searched for runner and home paths, host and user names, tokens, keys, credentials, environment variables, IP addresses and Google Analytics. Nothing found. It has no attachments, links or environment data. All its tests passed, so failures were checked separately:
+- **Failed tests:** in a clone, with the results of that nightly, three Vitest tests that failed on purpose and one Java result edited to fail with local paths, a text attachment and an `environment.properties`. The report was built with the failures in the right categories; the text attachment, the file, the paths and the machine name were not in it.
+- **History:** the filter of the workflow, run on made-up data, ignores expired artifacts, forks and its own run; `main` uses only its own history, and a branch its own or else that of `main`. Without a history the report still builds and starts one.
+- **Pages check:** with a fake `gh`, only `main` with the source "GitHub Actions" publishes; off, another source or another branch give a notice; an API error fails the job. Pages is still off, and no environment was created.
+- **Permissions:** `test-report` can only read. The rights to publish are only in `publish-report`, which checks out nothing and installs nothing.
+- **Dependencies:** `allure`, `allure-vitest`, `allure-playwright` and the Java adapter. `npm audit` of `allure/`: 0; its registry signatures are valid; no new install scripts; permissive licences. The dependency scan of the PR is green.
+- **PR time:** 210 s on this head and 261 s on an earlier one, against 223 to 256 s for seven recent runs without Allure: no noticeable growth. Only the `contract` job looks slower: 114 and 120 s, against 78 to 99 s in three other runs.
+- **Skill record:** complete, with evidence.
+
+**Tests run by the reviewer:** `node --test .github/scripts/*.test.mjs allure/*.test.mjs`: 94 of 94. `./gradlew build contractTest` in a clean clone: successful, and it left no changed files. Lint of `frontend/` and `e2e/`, and type check of `e2e/`: clean. Ten mutations of `build-report.mjs`: all caught by its tests.
+
+**Not verified:** a real deployment, the history taken from the published site, and the Slack link to the published report. All need Pages.
+
+**Notes, no action needed**
+
+- FYI: the first nightly on `main` will show the warning "No test history". The three runs so far belong to this branch.
+- FYI: when a UI test fails, its screenshot and video become public. They show only the demo shop with test data.
+
+**Skills used:** code-review-and-quality, security-and-hardening, ci-cd-and-automation, test-driven-development.
