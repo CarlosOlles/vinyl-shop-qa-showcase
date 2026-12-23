@@ -366,7 +366,7 @@ jobs:
   # a skipped test and on a suite without results, which no test tool does by itself. It
   # also runs after failed jobs, to show what every layer said that night.
   #
-  # Slack (Task 37) and the pyramid page (Task 43) can use the same data: the
+  # The pyramid page and the Slack message below use the same results: the
   # test-results-* artifacts, read with readLayers() and countResults() of the script.
   test-summary:
     name: test-summary
@@ -388,6 +388,24 @@ jobs:
           merge-multiple: true
       - name: Tests per layer
         run: node .github/scripts/test-summary.mjs nightly
+
+      # The shape of the pyramid as a page to open, next to the table of this run. Also
+      # after the step above failed: the page has to show failed and skipped tests. The
+      # step itself fails on a test that belongs to no layer (docs/test-strategy.md, "Test
+      # pyramid report"), and then there is no page, because its numbers would be wrong.
+      - name: Test pyramid page
+        if: ${{ !cancelled() }}
+        run: node .github/scripts/test-pyramid-report.mjs
+      # An artifact until GitHub Pages is enabled (Task 36).
+      - name: Upload the test pyramid page
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-pyramid
+          path: build/test-pyramid/
+          if-no-files-found: ignore
+          retention-days: 30
+          overwrite: true
 
   # Tells the team how the night went, in Slack (decision D5). It needs every job, so that
   # the message also covers mutation, which is in no layer of the table.
