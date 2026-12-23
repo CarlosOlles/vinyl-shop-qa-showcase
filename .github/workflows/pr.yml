@@ -80,9 +80,10 @@ jobs:
           node-version-file: frontend/.nvmrc
 
       # The scripts decide whether the pipeline passes, so they have unit tests. They
-      # use Node's own test runner: there is nothing to install.
+      # use Node's own test runner: there is nothing to install. Those of allure/ build the
+      # public test report of the nightly, and check that nothing private gets into it.
       - name: Test the pipeline scripts
-        run: node --test .github/scripts/*.test.mjs
+        run: node --test .github/scripts/*.test.mjs allure/*.test.mjs
 
   # Fails on a known vulnerability rated high or critical in any Gradle or npm
   # dependency (CONSTRAINTS.md). It needs no other job, so its result is there early.
@@ -122,12 +123,14 @@ jobs:
             ghcr.io/google/osv-scanner@sha256:a70ffffc2bfd33482953e5d6b64c6fcdb30239717a07b0f0d3ab2859ce3e4cde \
             scan source --verbosity error --all-packages --format json \
             -L build/scan/gradle.lockfile -L frontend/package-lock.json -L e2e/package-lock.json \
+            -L allure/package-lock.json \
             > build/scan/osv.json || [ $? -eq 1 ]
 
       - name: Fail on high or critical vulnerabilities
         run: >-
           node .github/scripts/vulnerability-gate.mjs build/scan/osv.json
           build/scan/gradle.lockfile frontend/package-lock.json e2e/package-lock.json
+          allure/package-lock.json
 
   # Lint and unit tests of the frontend: the cheapest layer, in about a minute.
   frontend:

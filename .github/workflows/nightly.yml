@@ -5,9 +5,9 @@
 #
 #   frontend ───┐
 #   backend ────┤
-#   contract ───┼──> test-summary ──> test-report ──> publish-report ──┬──> notify-slack
-#   e2e ────────┘                                                      │
-#   mutation ──────────────────────────────────────────────────────────┘
+#   contract ───┼──┬──> test-summary ───────────────────┬──> notify-slack
+#   e2e ────────┘  └──> test-report ──> publish-report ─┤
+#   mutation ───────────────────────────────────────────┘
 #
 # Unlike in pr.yml, no layer waits for another one. A pull request stops at the first
 # problem to answer fast; here nobody is waiting, and whoever does the triage needs to
@@ -419,7 +419,7 @@ jobs:
       - name: Test pyramid page
         if: ${{ !cancelled() }}
         run: node .github/scripts/test-pyramid-report.mjs
-      # test-report puts it next to the Allure report.
+      # test-report has a copy next to the Allure report, with a link to it.
       - name: Upload the test pyramid page
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
@@ -435,8 +435,7 @@ jobs:
   # allure/README.md. Failed tests do not fail this job, that is for test-summary.
   test-report:
     name: test-report
-    # test-summary only for its pyramid page. When it fails, the report matters most.
-    needs: [frontend, backend, contract, e2e, test-summary]
+    needs: [frontend, backend, contract, e2e]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -460,21 +459,11 @@ jobs:
       - name: Install Allure
         run: npm ci --ignore-scripts
         working-directory: allure
-      - name: Test the report script
-        run: npm test
-        working-directory: allure
 
       - name: Download the test results
         uses: actions/download-artifact@v8
         with:
           pattern: test-results-*
-          merge-multiple: true
-      # A pattern and not a name: without the page, the report is built without it.
-      - name: Download the test pyramid page
-        uses: actions/download-artifact@v8
-        with:
-          pattern: test-pyramid
-          path: build/test-pyramid
           merge-multiple: true
 
       # Only the owner enables Pages, and only main is published: a run on another branch

@@ -1,8 +1,8 @@
 /**
  * Unit tests for the script that prepares and assembles the public test report.
  *
- * - Pyramid layer: unit, of the pipeline's own code (`node --test allure/*.test.mjs`, run by
- *   the nightly before it builds the report).
+ * - Pyramid layer: unit, of the pipeline's own code (`node --test allure/*.test.mjs`, run on
+ *   every pull request).
  * - Risk covered: the report is public. A path, a machine name or a trace that slips into it
  *   cannot be taken back. And a test under the wrong layer would tell the wrong story.
  * - Why this layer: it is pure logic on small JSON files. A real nightly has no failed test
@@ -166,7 +166,7 @@ describe('toIndexPage', () => {
     assert.match(html, /abcdef1/);
   });
 
-  // The pyramid page is not written when a test belongs to no layer.
+  // There is no pyramid page when a test belongs to no layer.
   it('says that the pyramid is missing instead of linking to nothing', () => {
     const html = toIndexPage({ ...run, hasPyramid: false });
 

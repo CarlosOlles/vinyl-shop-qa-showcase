@@ -201,7 +201,7 @@ Coverage finds code that no test runs. It does not say that the code is tested w
 
 The `dependency-scan` job fails a pull request when a Gradle or npm dependency has a known vulnerability rated high or critical ([`CONSTRAINTS.md`](../CONSTRAINTS.md)). It covers what the application ships, and also the test libraries and the Gradle plugins, because those run on every developer's machine and in CI. Lower ratings are listed in the job summary and handled through Dependabot alerts.
 
-- **How.** A Gradle init script lists every version the build resolves, [`osv-scanner`](https://google.github.io/osv-scanner/) checks that list and both `package-lock.json` files against [osv.dev](https://osv.dev), and `.github/scripts/vulnerability-gate.mjs` applies the severity limit, which the scanner does not have.
+- **How.** A Gradle init script lists every version the build resolves, [`osv-scanner`](https://google.github.io/osv-scanner/) checks that list and every `package-lock.json` file against [osv.dev](https://osv.dev), and `.github/scripts/vulnerability-gate.mjs` applies the severity limit, which the scanner does not have.
 - **Malicious packages** have no rating and always fail. Any other advisory without a rating is only listed.
 
 **Two checks.** The scan stops a pull request; the alerts keep watching `main` between pull requests.
@@ -230,8 +230,8 @@ The list of dependencies itself is under Insights, Dependency graph. The workflo
 
 ```sh
 ./gradlew -I .github/scripts/resolved-dependencies.init.gradle.kts resolvedDependencies
-docker run --rm -v "$PWD:/src:ro" -w /src ghcr.io/google/osv-scanner:v2.7.1 scan source --all-packages --format json -L build/scan/gradle.lockfile -L frontend/package-lock.json -L e2e/package-lock.json > build/scan/osv.json
-node .github/scripts/vulnerability-gate.mjs build/scan/osv.json build/scan/gradle.lockfile frontend/package-lock.json e2e/package-lock.json
+docker run --rm -v "$PWD:/src:ro" -w /src ghcr.io/google/osv-scanner:v2.7.1 scan source --all-packages --format json -L build/scan/gradle.lockfile -L frontend/package-lock.json -L e2e/package-lock.json -L allure/package-lock.json > build/scan/osv.json
+node .github/scripts/vulnerability-gate.mjs build/scan/osv.json build/scan/gradle.lockfile frontend/package-lock.json e2e/package-lock.json allure/package-lock.json
 ```
 
 **First result (Task 34).** The scan found high or critical vulnerabilities in four libraries: Tomcat in the application, Bouncy Castle, Guava and Jackson 2 in the tests, with an even older Jackson 2 in a Gradle plugin. Spring Boot 4.2.1 fixed Tomcat; the others are the security floors. The three findings with a lower rating, all in tools of the build and the tests, were fixed in Task 50.

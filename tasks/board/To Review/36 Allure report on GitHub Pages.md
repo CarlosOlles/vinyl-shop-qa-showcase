@@ -78,8 +78,12 @@ Then `publish-report` must be green and the address must show the report. For a 
 - incremental-implementation: adapters, then the script, then the workflow, then the docs.
 - documentation-and-adrs: `allure/README.md` and the changed docs.
 
-**Remaining, outside the owned files**
+**Remaining, outside the owned files:** done in the addition below.
 
-- The pyramid page has no link back to Allure: `.github/scripts/test-pyramid-report.mjs` was not in the owned paths. The entry page links to both.
-- `pr.yml` does not run the tests of `allure/`; only the nightly does. Adding `allure/*.test.mjs` to `pipeline-checks` fixes that.
-- `.github/dependabot.yml` does not list `/allure`, so its version is not updated automatically.
+### Addition before review
+
+- **Pull requests:** `pipeline-checks` runs the tests of `allure/`, so the nightly no longer does. There is no lint to run: like `.github/scripts`, `allure/` has none.
+- **Dependencies:** `dependency-scan` includes `allure/package-lock.json` (0 findings), and Dependabot lists `/allure`.
+- **Pyramid page:** the copy in the site links to the Allure report; the separate artifact `test-pyramid` does not, because the link would lead nowhere. `build-report.mjs` now writes that copy itself, so `test-report` no longer waits for `test-summary`. The test of the link was seen failing first.
+- **Merged `main`** with Task 51, no conflicts.
+- **Tests:** `node --test .github/scripts/*.test.mjs allure/*.test.mjs`: 94 of 94. `actionlint` clean. The results of the pipelines on the final head are in the PR.

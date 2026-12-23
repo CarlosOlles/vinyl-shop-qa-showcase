@@ -148,8 +148,10 @@ function describeOutcome(layers) {
 /**
  * The page. Everything it needs is in the file, because it is opened from a downloaded
  * artifact. It becomes public, so it shows numbers and never test output or file paths.
+ * `allure` is the address of the Allure report, for the copy that allure/build-report.mjs
+ * puts next to it.
  */
-export function toHtml(layers, { commit, date, repository, runId }) {
+export function toHtml(layers, { commit, date, repository, runId, allure }) {
   const tiers = [...Map.groupBy(layers, (layer) => layer.tier)].map(([name, parts]) => ({
     name,
     tests: sum(parts, 'tests'),
@@ -224,7 +226,7 @@ export function toHtml(layers, { commit, date, repository, runId }) {
 <main>
   <h1>Test pyramid</h1>
   <p class="muted">Vinyl Shop, commit ${link(`commit/${commit}`, `<code>${commit.slice(0, 7)}</code>`)}, <time datetime="${date.toISOString()}">${day}, ${date.toISOString().slice(11, 16)} UTC</time>${runId ? `, ${link(`actions/runs/${runId}`, 'pipeline run')}` : ''}</p>
-  <p class="outcome">${describeOutcome(layers)}</p>
+  <p class="outcome">${describeOutcome(layers)}</p>${allure ? `\n  <p><a href="${allure}">Every test, in the Allure report</a></p>` : ''}
 
   <h2>Tests per layer</h2>
   <p class="muted">The width of a bar is the number of tests. A test with several sets of data runs one case for each.</p>

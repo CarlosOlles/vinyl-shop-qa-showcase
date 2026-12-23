@@ -3,7 +3,8 @@
  *
  *   build/test-report/index.html    links to the two reports
  *   build/test-report/allure/       every test, with categories, history and trends
- *   build/test-report/pyramid/      the page of .github/scripts/test-pyramid-report.mjs
+ *   build/test-report/pyramid/      the page of .github/scripts/test-pyramid-report.mjs, with
+ *                                   a link to the Allure report
  *
  *   npm --prefix allure ci && node allure/build-report.mjs
  *
@@ -17,7 +18,6 @@
 import { execFileSync } from 'node:child_process';
 import {
   copyFileSync,
-  cpSync,
   existsSync,
   mkdirSync,
   readdirSync,
@@ -28,12 +28,12 @@ import {
 import { homedir } from 'node:os';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readPyramid, toHtml } from '../.github/scripts/test-pyramid-report.mjs';
 import { NIGHTLY_LAYERS, readLayers } from '../.github/scripts/test-summary.mjs';
 
 const RESULTS = 'build/allure-results';
 const SITE = 'build/test-report';
 const HISTORY = 'build/allure-history/history.jsonl';
-const PYRAMID = 'build/test-pyramid';
 
 /** Where the adapters write. The API smoke tests are left out: the regression repeats them. */
 const SOURCES = [
@@ -143,6 +143,19 @@ export function removeAnalytics(html) {
   return cleaned;
 }
 
+/**
+ * The numbers of the pyramid page, or nothing when a test belongs to no layer. test-summary
+ * fails the nightly for that; the Allure report is still worth publishing.
+ */
+function readPyramidOrWarn(root) {
+  try {
+    return readPyramid(root);
+  } catch (error) {
+    console.log(`::warning::The report has no test pyramid: ${error.message}`);
+    return undefined;
+  }
+}
+
 /** The entry page. No date of its own besides the run, no script and no external file. */
 export function toIndexPage({ commit, date, repository, runId, hasPyramid }) {
   const link = (path, text) => (repository ? `<a href="${repository}/${path}">${text}</a>` : text);
@@ -212,17 +225,17 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   // Published too: a second place to get the history from, which does not expire.
   copyFileSync(HISTORY, `${SITE}/allure/history.jsonl`);
 
-  const hasPyramid = existsSync(PYRAMID);
-  if (hasPyramid) cpSync(PYRAMID, `${SITE}/pyramid`, { recursive: true });
-  writeFileSync(
-    `${SITE}/index.html`,
-    toIndexPage({
-      commit: GITHUB_SHA || execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
-      date: new Date(),
-      repository: GITHUB_REPOSITORY && `${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}`,
-      runId: GITHUB_RUN_ID,
-      hasPyramid,
-    }),
-  );
+  const run = {
+    commit: GITHUB_SHA || execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
+    date: new Date(),
+    repository: GITHUB_REPOSITORY && `${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}`,
+    runId: GITHUB_RUN_ID,
+  };
+  const pyramid = readPyramidOrWarn(root);
+  if (pyramid) {
+    mkdirSync(`${SITE}/pyramid`);
+    writeFileSync(`${SITE}/pyramid/index.html`, toHtml(pyramid, { ...run, allure: '../allure/' }));
+  }
+  writeFileSync(`${SITE}/index.html`, toIndexPage({ ...run, hasPyramid: Boolean(pyramid) }));
   console.log(`Wrote ${SITE}/index.html`);
 }
