@@ -72,3 +72,27 @@
 - ci-cd-and-automation: the check went into the first and cheapest job, which `pr-gate` already requires.
 - documentation-and-adrs: the outdated sentence was replaced, and the limits of the check are stated. No ADR: the decision is small and easy to reverse.
 - Skipped: source-driven-development. No library or new action is used, only Node's built-in modules.
+
+## Review report (round 1): APPROVED
+
+Reviewed at `c3f91ab`, in a clean scratch clone. No blocking findings.
+
+**Evidence**
+
+- `node --test .github/scripts/*.test.mjs allure/*.test.mjs`: 121 of 121 passed. The check on the real document: 178 references, 45 scenarios, no problems, so no false failure today.
+- `pipeline-checks` passed on the pull request, with `actionlint` and the new step.
+- Each of the 160 distinct tests named in the document was renamed, one at a time: all 160 were reported with their name and file. They include nested, parameterised, `.test.ts` and `.spec.ts` tests.
+- Each of these also failed with a clear message: a deleted file, a changed count, an empty document, summary rows removed, detailed tables emptied, indented, padded or without outer pipes, story headings in another format, a test commented out, `it.skip`.
+- 13 mutations of the script: its unit tests caught 12 (the other is the third finding).
+- Size: 125 lines of script and 243 of tests, similar to the scripts next to it. No dependency, no secret, nothing outside the owned paths.
+- Documentation: `docs/traceability.md` and `CLAUDE.md` describe what the script does. The limits are stated.
+- Skill record: complete, with evidence. The reason for skipping source-driven-development is valid.
+
+**Findings, none blocking**
+
+1. **Optional:** a story whose heading changes format and whose summary row is also removed is no longer checked, and the check passes. If this happens to all five stories it prints "is right: 0 test references". Either edit alone fails. Failing on 0 references would close the worst case.
+2. **Optional:** `@Test void name()` on one line is not recognised, so a correct reference to it would fail. No test in the repository is written like that, and the failure is on the safe side.
+3. **Nit:** no unit test covers the unescaping of quotes in TypeScript titles (`\'`): removing it leaves the unit tests green.
+4. **FYI:** a test with `@Disabled` is accepted, unlike `it.skip`. `NoDisabledTestsTest` looks for those.
+
+**Skills invoked:** code-review-and-quality, test-driven-development, ci-cd-and-automation, code-simplification.
