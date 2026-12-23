@@ -79,7 +79,7 @@ The nightly also writes the pyramid as a page: tests and cases per layer, how th
 
 To add a kind of test, add its rule to `.github/scripts/test-pyramid-report.mjs` and to this table. The nightly runs this check; a pull request does not.
 
-**Tests and cases.** A parameterised test is one test and runs one case per set of data. The JUnit reports list only cases, so the script counts the tests in the source of the files that ran: `@Test` methods and their variants, and `it()` or `test()` calls. A file that ran cases but has no test the script recognises fails the report too. Playwright's report has both numbers. The provider verification is one test with a case per interaction.
+**Tests and cases.** A parameterised test is one test and runs one case per set of data. The JUnit reports list only cases, so the script counts the tests in the source of the files that ran: `@Test` methods and their variants, and `it()` or `test()` calls. Two more things fail the report, because the count would be wrong: a file that ran cases but has no test the script recognises, and a file with more tests than cases when none of them failed. With a failure the second is normal: a file that fails before its tests start (a broken import, an exception in `@BeforeAll`) reports one failed case for all of them. The page then shows that case and still counts every test in the file. Playwright's report has both numbers. The provider verification is one test with a case per interaction.
 
 **Locally.** `node .github/scripts/test-pyramid-report.mjs` writes `build/test-pyramid/index.html` from the reports in the working copy. A layer that has not run shows zero, and the page says that its results are missing.
 

@@ -87,9 +87,12 @@ function countWritten(root, file, cases) {
     ? readFileSync(join(root, 'frontend', file), 'utf8').match(VITEST_TEST)
     : readJavaSource(root, file).match(JAVA_TEST);
   const count = written?.length ?? 0;
-  // A test runs at least one case. Anything else means a form of test not known above.
-  if (count === 0 || count > cases) {
-    throw new Error(`${file} ran ${cases} cases, but ${count} tests were found in its source`);
+  // A test runs at least one case, unless its file failed before the tests started (an
+  // import, a @BeforeAll): the report then has one failed case for all of them. Anything
+  // else means a form of test not known above.
+  const failed = cases.some((test) => test.status === 'failed');
+  if (count === 0 || (count > cases.length && !failed)) {
+    throw new Error(`${file} ran ${cases.length} cases, but ${count} tests were found in its source`);
   }
   return count;
 }
@@ -105,7 +108,7 @@ function countTests(root, { from, tests }) {
   }
   // @Nested classes have reports of their own, but share the file of the outer class.
   const casesByFile = Map.groupBy(tests, (test) => test.suite.replace(/\$.*/, ''));
-  return [...casesByFile].reduce((sum, [file, cases]) => sum + countWritten(root, file, cases.length), 0);
+  return [...casesByFile].reduce((sum, [file, cases]) => sum + countWritten(root, file, cases), 0);
 }
 
 /** The numbers of every layer, top first. Throws when a test belongs to no layer. */

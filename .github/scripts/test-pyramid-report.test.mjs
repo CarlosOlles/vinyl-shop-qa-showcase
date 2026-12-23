@@ -174,6 +174,54 @@ class CartTest {
 
     assert.throws(() => readPyramid(root), /src\/cart\.test\.ts/);
   });
+
+  it('are refused when nothing failed but the source has more tests than cases ran', () => {
+    write('frontend/src/cart.test.ts', "it('a', () => {});\nit('b', () => {});");
+
+    assert.throws(() => readPyramid(root), /src\/cart\.test\.ts ran 1 cases, but 2 tests/);
+  });
+
+  // An import that fails: Vitest reports one failed case, named after the file.
+  it('keep a Vitest file that failed before its tests started', () => {
+    write('frontend/src/cart.test.ts', "it('a', () => {});\nit('b', () => {});");
+    write(
+      'app/build/test-results/frontendTest/a.xml',
+      '<testsuite><testcase classname="src/cart.test.ts" name="src/cart.test.ts"><failure/></testcase></testsuite>',
+    );
+
+    const { tests, run, failed } = layer('Unit, frontend');
+    assert.deepEqual({ tests, run, failed }, { tests: 2, run: 1, failed: 1 });
+  });
+
+  // An exception in @BeforeAll: Gradle reports one failed case for the whole class.
+  it('keep a JUnit class that failed before its tests started', () => {
+    write('app/src/test/java/shop/CartTest.java', 'class CartTest {\n  @Test\n  void a() {}\n  @Test\n  void b() {}\n}');
+    write(
+      'app/build/test-results/test/TEST-CartTest.xml',
+      '<testsuite><testcase name="initializationError" classname="shop.CartTest"><failure/></testcase></testsuite>',
+    );
+
+    const { tests, run, failed } = layer('Unit, backend');
+    assert.deepEqual({ tests, run, failed }, { tests: 3, run: 2, failed: 1 }); // DiffTest adds one of each
+  });
+
+  // Each has a report of its own, but the tests of both are in one source file.
+  it('count two @Nested classes of one file once each', () => {
+    const nested = (name) => `  @Nested\n  class ${name} {\n    @Test\n    void a() {}\n  }\n`;
+    write('app/src/test/java/shop/CartTest.java', `class CartTest {\n${nested('Adding')}${nested('Total')}}`);
+    write('app/build/test-results/test/TEST-CartTest.xml', cases('shop.CartTest$Adding', ''));
+    write('app/build/test-results/test/TEST-Total.xml', cases('shop.CartTest$Total', ''));
+
+    const { tests, run } = layer('Unit, backend');
+    assert.deepEqual({ tests, run }, { tests: 3, run: 3 }); // DiffTest adds one of each
+  });
+
+  it('are marked incomplete when one of the suites of the layer is missing', () => {
+    rmSync(join(root, 'app/build/test-results/contractTest'), { recursive: true });
+
+    const { tests, complete } = layer('Contract');
+    assert.deepEqual({ tests, complete }, { tests: 2, complete: false });
+  });
 });
 
 describe('toHtml', () => {
@@ -214,6 +262,8 @@ describe('toHtml', () => {
     const html = toHtml(layers(), run);
 
     assert.match(html, /1 failed, 1 skipped/);
+    // Highlighted in the row of its layer and in the total, for each of the two.
+    assert.equal(html.match(/<td class="attention">1<\/td>/g)?.length, 4);
     assert.match(html, /No complete results from: UI E2E/);
     assert.doesNotMatch(html, /cases passed/);
   });
@@ -248,6 +298,14 @@ describe('the command', () => {
     write('app/build/test-results/test/TEST-CartTest.xml', cases('shop.CartTest', '<failure/>'));
 
     assert.equal(execute().status, 0);
+  });
+
+  it('writes the page, with the failure, when a whole file failed before its tests started', () => {
+    write('frontend/src/cart.test.ts', "it('a', () => {});\nit('b', () => {});");
+    write('app/build/test-results/frontendTest/a.xml', cases('src/cart.test.ts', '<failure/>'));
+
+    assert.equal(execute().status, 0);
+    assert.match(readFileSync(page(), 'utf8'), /1 failed/);
   });
 
   it('fails and writes no page when a test has no layer', () => {

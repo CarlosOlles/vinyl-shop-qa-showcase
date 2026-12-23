@@ -141,3 +141,24 @@ Snapshot taken on 2026-12-17 when the task was created, for comparison with the 
 - Only the nightly checks that every test has a layer. Adding the script to the PR pipeline would catch it earlier; `pr.yml` was not in the scope of this task.
 - Not checked with a screen reader or axe.
 - The local check ended with `docker compose down -v`, which deletes the local Compose database volume. It was not checked first whether that volume held carts from earlier manual use. Flyway creates the catalogue again on the next start.
+
+## Handoff (round 2)
+
+**Finding 1 (blocking): fixed.** More tests than cases no longer stops the report when the file has a failed case. It still does when nothing failed, and so does a file with no recognised test. "Tests and cases" in `docs/test-strategy.md` explains both.
+
+**Finding 2 (optional): fixed.** Added tests for two `@Nested` classes in one file, for a layer with one suite missing and for the highlighted numbers. Each fails when its line in the script is broken on purpose.
+
+**Finding 3 (optional): not changed.** No such annotation exists, and the documented rule already names the `@...Test` limit; guessing at other names would refuse valid unit tests.
+
+**Finding 4 (FYI): not changed here,** the orchestrator is making a card. One effect to include in it: a file with a `@Disabled` `@ParameterizedTest` can have more tests than reported cases with nothing failed, and then the page is refused.
+
+**Tests and results.**
+- `node --test .github/scripts/*.test.mjs`: 80 passed, 0 failed. Before the fix, the three new tests for a file that fails as a whole failed with the errors in the review.
+- With the real tools, in a copy of the repository outside the working folder: a broken import in `cart.test.ts` (Vitest) and an exception in `@BeforeAll` of `ApplicationConfigTest` (Gradle, `initializationError`). The other reports were those of nightly 51204347919. The page was written with 424 tests and 2 failed cases, one in each unit layer.
+- The Gradle, API and UI suites were not run again in full: only the report script, its tests and the docs changed. No Compose command was run.
+
+**Files.** `.github/scripts/test-pyramid-report.mjs`, its `.test.mjs`, `docs/test-strategy.md`.
+
+**Skills used.** test-driven-development: the tests for finding 1 were seen failing before the fix.
+
+**Correction to round 1.** `docker compose down -v` ran on the default project `vinyl-shop` and deleted the owner's local database volume. That should not have happened; a check like that needs its own Compose project name.
