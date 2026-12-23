@@ -3,6 +3,9 @@
 # Weekly PRs keep dependencies current without flooding the board; each one
 # goes through the normal PR pipeline, so a breaking upgrade is caught by the
 # tests like any other change. Commit messages follow conventional commits.
+#
+# The `ignore` rules use `update-types`, never `versions`: `update-types` only stops
+# version updates, while `versions` would also hide security updates.
 version: 2
 updates:
   # Gradle: the root build (settings.gradle.kts) and the version catalog in
@@ -15,6 +18,22 @@ updates:
     commit-message:
       prefix: "build"
       include: "scope"
+    # Two security floors of the version catalog that repeat a version chosen elsewhere,
+    # so they are raised by hand together with it (see their comments there).
+    ignore:
+      # Follows the version Spring Boot manages.
+      - dependency-name: "org.apache.commons:commons-lang3"
+        update-types:
+          - "version-update:semver-major"
+          - "version-update:semver-minor"
+          - "version-update:semver-patch"
+      # Follows openapi-request-validator. The OpenAPI baseline check never
+      # loads Rhino for our spec, so its green result says nothing about a new version.
+      - dependency-name: "org.mozilla:rhino"
+        update-types:
+          - "version-update:semver-major"
+          - "version-update:semver-minor"
+          - "version-update:semver-patch"
 
   # npm: the frontend (Vite + Vitest + Pact JS), the Playwright suite (e2e/) and the test
   # report (allure/) each have their own package.json and lockfile.
@@ -29,6 +48,18 @@ updates:
     commit-message:
       prefix: "build"
       include: "scope"
+    ignore:
+      # The types must match the Node major in frontend/.nvmrc and `engines`: newer ones
+      # accept APIs that Node does not have. Raise both together.
+      - dependency-name: "@types/node"
+        update-types:
+          - "version-update:semver-major"
+      # typescript-eslint 8 only accepts TypeScript below 6.1, so `npm ci` fails with a
+      # newer one. Remove this rule once it supports TypeScript 7.
+      - dependency-name: "typescript"
+        update-types:
+          - "version-update:semver-major"
+          - "version-update:semver-minor"
 
   # GitHub Actions used in .github/workflows/*.yml. "/" is the documented
   # value: Dependabot looks in .github/workflows from there.
