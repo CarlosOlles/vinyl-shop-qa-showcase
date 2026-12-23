@@ -35,6 +35,8 @@
 
 ## Handoff (2026-12-23, round 1)
 
+**PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/93
+
 **Done**
 - ADR 0009: where the skills live, that they link to the rules instead of copying them, that a person decides, and how that is enforced. Added to the ADR index.
 - `docs/ai-in-qa.md`: workflow, parts of a skill, the frontmatter block to copy, evaluation, record of proposals, and one section per skill, marked "Not written yet".
