@@ -22,7 +22,7 @@ Each case is tested at the lowest layer that can catch it. Business rules are co
 | UI E2E | Playwright, TypeScript, page objects and fixtures |
 | API E2E | REST Assured, with every answer checked against the OpenAPI specification |
 | Contract | Pact between frontend and API, plus a check for breaking changes in the OpenAPI specification |
-| Integration | Spring Boot tests with real PostgreSQL in Testcontainers |
+| Integration | Spring Boot tests: services and queries with real PostgreSQL in Testcontainers, controllers with MockMvc |
 | Unit | JUnit, Mockito and AssertJ; Vitest on the frontend |
 | Quality of the tests | Mutation testing (PIT) and coverage (JaCoCo, Vitest) |
 
@@ -48,7 +48,7 @@ The pipelines enforce the [quality bar](CONSTRAINTS.md). Among other rules:
 
 ## Reporting
 
-One Allure report has every test of every layer, with its steps, its duration and its history over the last nightly runs. When something fails, the [triage guide](docs/triage-guide.md) describes how to get from the red test to its cause.
+One Allure report has every test of every layer, with its duration and its history over the last nightly runs. The UI E2E tests also show their steps. When something fails, the [triage guide](docs/triage-guide.md) describes how to get from the red test to its cause.
 
 | All the layers in one report | One test, step by step |
 |---|---|
@@ -69,7 +69,7 @@ Needs a JDK 17+ to start Gradle (it fetches the Java 25 toolchain) and a running
 
 ```sh
 cp .env.example .env                 # once: throwaway local database credentials (.env is git-ignored)
-docker compose up -d --wait postgres # PostgreSQL 18, same major version as production (Neon)
+docker compose up -d --wait postgres # PostgreSQL 18, same major version as the planned production database (Neon)
 ./gradlew :app:bootRun               # applies the Flyway migrations and starts on port 8080
 ```
 
@@ -82,7 +82,7 @@ cp .env.example .env                 # once
 docker compose up --build -d --wait  # builds the app image and starts PostgreSQL plus the app on port 8080
 ```
 
-That image (root [`Dockerfile`](Dockerfile)) is the same one CI and the deployment run. Details are in [`app/README.md`](app/README.md).
+That image (root [`Dockerfile`](Dockerfile)) is the same one CI runs, and the one the planned deployment will use. Details are in [`app/README.md`](app/README.md).
 
 ## How changes land
 

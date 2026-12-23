@@ -60,3 +60,13 @@ Done by the orchestrator directly, at the owner's request.
 - **Sources:** nightly [51289711063](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51289711063) and the site it published; pull request run [51281697492](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51281697492). Taken signed out, with Playwright, at double resolution and in the light theme.
 - **Not included:** the Slack message. The owner asked for the two websites.
 - **To renew the images:** take them again when the pipelines or the pyramid change noticeably. No script is kept, because the numbers in the live report are always current.
+
+## Handoff (round 2)
+
+- **Steps:** the README now says that only the UI E2E tests show their steps.
+- **Integration row:** real PostgreSQL for services and queries, MockMvc for controllers.
+- **Deployment:** both lines now say that it is planned.
+
+**Skills used**
+
+- documentation-and-adrs: invoked for round 2, not for round 1. Its prose review was applied to the four corrected lines: each was compared with `docs/test-strategy.md`, `allure/README.md` and the plan, and no qualifier was lost.
