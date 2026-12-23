@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Portfolio project: a small online record shop (Spring Boot + PostgreSQL + vanilla TypeScript frontend) whose real purpose is to show a complete QA automation setup. The full plan is in [`vinyl-shop-qa-showcase-plan.md`](vinyl-shop-qa-showcase-plan.md); decisions D1–D11 at the end of it are binding. The repo is public at `github.com/CarlosOlles/vinyl-shop-qa-showcase` (MIT) from the first push.
+Portfolio project: a small online record shop (Spring Boot + PostgreSQL + vanilla TypeScript frontend) whose real purpose is to show a complete QA automation setup. The full plan is in [`vinyl-shop-qa-showcase-plan.md`](vinyl-shop-qa-showcase-plan.md); decisions D1–D12 at the end of it are binding. The repo is public at `github.com/CarlosOlles/vinyl-shop-qa-showcase` (MIT) from the first push.
 
 ## Backlog
 - Tasks.md board in [`tasks/board/`](tasks/board/); ordered index in [`tasks/plan.md`](tasks/plan.md); workflow and the `docker run` command in [`tasks/README.md`](tasks/README.md).
@@ -46,7 +46,7 @@ Local database and app (needs a running Docker engine):
 - `docker build --build-arg JAR_SOURCE=prebuilt -t vinyl-shop-app .`: package the jar from `./gradlew :app:bootJar` instead of compiling inside the image (what CI does).
 
 API tests (`api-tests/`, REST Assured against an already running app; start it first with `docker compose up --build -d --wait`):
-- `./gradlew :api-tests:apiSmokeTest`: only the `@Tag("smoke")` tests (PR suite, post-deploy check).
+- `./gradlew :api-tests:apiSmokeTest`: only the `@Tag("smoke")` tests (PR suite).
 - `./gradlew :api-tests:apiRegressionTest`: every API test, smoke included (nightly regression).
 - Requests to `/api` start with `OpenApiValidation.requestSpec()`, which fails the test when an answer breaks `docs/openapi.yaml`; error answers are also checked with `ProblemDetails`. Tag classes `regression` and one happy path per area `smoke`.
 - Base URL: `-Dapi.baseUrl=https://...` on the Gradle command line, or the `API_BASE_URL` environment variable; default `http://localhost:8080`. Both tasks always run (never up to date).

@@ -42,7 +42,6 @@ Two pipelines split the work ([ADR 0002](adr/0002-fast-pr-suite-and-full-nightly
 |---|---|---|---|
 | **Fast suite** (`pr.yml`) | Every pull request to `main`; required check for merging | Build, unit, integration (Testcontainers), contract (Pact consumer, provider verification, pact drift check, `openapi-diff`), API smoke, UI `@smoke`, frontend coverage, dependency scan | Shift-left: a defect in anything this suite covers blocks the merge and never reaches `main` |
 | **Full regression** (`nightly.yml`) | Daily schedule + manual dispatch | Every layer in full: all API E2E, all UI `@regression`, mutation testing, coverage, unified report, Slack notification | Catches defects that live between pieces tested on their own: combined features, flows across services, frontend wiring across pages |
-| **Post-deploy smoke** (`deploy.yml`) | Push to `main` | Smoke checks against the deployed application | Confirms the deployment itself works |
 
 Because every rule is tested at the lowest layer that can catch it, a defect that breaks a single rule is caught on the pull request. A defect reaches the nightly only when it lives between pieces that each pass their own tests. The bug log records both outcomes.
 

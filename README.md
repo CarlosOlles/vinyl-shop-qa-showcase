@@ -7,9 +7,19 @@ A small online record shop (Spring Boot, PostgreSQL, REST API, vanilla TypeScrip
 
 **[Open the live test report](https://carlosolles.github.io/vinyl-shop-qa-showcase/)**, published by the nightly pipeline.
 
-> **Status:** the first version of the shop (catalogue, search, filters, cart) and everything on this page work today. Deployment and later features are still to come: see the [project plan](vinyl-shop-qa-showcase-plan.md).
+> **Status:** the first version of the shop (catalogue, search, filters, cart) and everything on this page work today. The shop is not hosted anywhere: it [runs locally](#running-it-locally) with one Docker command. Later features are in the [project plan](vinyl-shop-qa-showcase-plan.md).
 
 The screenshots below are from 23 December 2026. The live report and the pipelines have the current numbers.
+
+## The shop
+
+A visitor can browse the catalogue page by page, search and filter it, open a record and fill a cart. This is the shop running locally in Docker, with the same records the end-to-end tests use:
+
+<img src="docs/images/shop-catalogue.png" alt="Catalogue of the Vinyl Shop: a search box, filters by year, label, style and format, and the first of 66 records with their price, stock and an Add to cart button.">
+
+| Search ignores accents: `camaron` finds Camarón | The cart adds up the total |
+|---|---|
+| <img src="docs/images/shop-search.png" alt="Search for camaron, without the accent: two records by Camarón de la Isla, one in stock and one sold out."> | <img src="docs/images/shop-cart.png" alt="Cart with three records, one copy of each, at 24.90, 32.00 and 29.00 euros. Each has a quantity box and a Remove button. Total: 85.90 euros."> |
 
 ## The test pyramid
 
@@ -65,7 +75,7 @@ One Allure report has every test of every layer, with its duration and its histo
 - [Test strategy](docs/test-strategy.md): what is tested at each layer, when it runs and why.
 - [Architecture decisions](docs/adr/README.md): the reasons behind the main choices, such as Testcontainers instead of H2, or Pact in addition to OpenAPI checks.
 - [How the report is built](allure/README.md), and what is kept out of a public page.
-- [Project plan](vinyl-shop-qa-showcase-plan.md): scope, test pyramid, pipelines and the binding decisions (D1–D11).
+- [Project plan](vinyl-shop-qa-showcase-plan.md): scope, test pyramid, pipelines and the binding decisions (D1–D12).
 - [Backlog](tasks/README.md): the task board and its workflow; the ordered index is in [`tasks/plan.md`](tasks/plan.md).
 - [AI-assisted development](docs/ai-assisted-development.md): how Claude Code skills, the board and the orchestrator work together.
 
@@ -75,7 +85,7 @@ Needs a JDK 17+ to start Gradle (it fetches the Java 25 toolchain) and a running
 
 ```sh
 cp .env.example .env                 # once: throwaway local database credentials (.env is git-ignored)
-docker compose up -d --wait postgres # PostgreSQL 18, same major version as the planned production database (Neon)
+docker compose up -d --wait postgres # PostgreSQL 18, the same image the tests use
 ./gradlew :app:bootRun               # applies the Flyway migrations and starts on port 8080
 ```
 
@@ -88,7 +98,7 @@ cp .env.example .env                 # once
 docker compose up --build -d --wait  # builds the app image and starts PostgreSQL plus the app on port 8080
 ```
 
-That image (root [`Dockerfile`](Dockerfile)) is the same one CI runs, and the one the planned deployment will use. Details are in [`app/README.md`](app/README.md).
+That image (root [`Dockerfile`](Dockerfile)) is the same one CI runs. Details are in [`app/README.md`](app/README.md).
 
 ## How changes land
 

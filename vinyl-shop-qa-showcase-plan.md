@@ -7,6 +7,8 @@
 
 ## 1. Free hosting (research)
 
+> **Not used.** The owner decided on 2026-12-23 not to deploy the shop (D12). The research stays as the record of the options.
+
 Requirement: a Spring Boot (Java) app with frontend, backend and PostgreSQL connected through a REST API, deployed for free.
 
 | Option | What you get for free | Problems for us |
@@ -50,7 +52,7 @@ vinyl-shop-qa-showcase/
 │   └── pacts/                   # contracts (JSON), committed and verified by the backend (D11)
 ├── api-tests/                   # REST Assured + JUnit 5 against the running app
 ├── e2e/                         # Playwright + TypeScript (POM, fixtures)
-├── Dockerfile                   # one image for local, CI and Render
+├── Dockerfile                   # one image for local and CI
 ├── docker-compose.yml           # app + postgres for local and CI
 ├── CONSTRAINTS.md               # the quality bar (thresholds and how they are enforced)
 ├── docs/
@@ -65,7 +67,7 @@ vinyl-shop-qa-showcase/
 │   └── ai-assisted-development.md  # how the project is built: skills, folder board, orchestrator
 ├── tasks/                       # backlog: Tasks.md board (lanes = folders), plan index, orchestrator state
 ├── .github/
-│   ├── workflows/               # pr.yml, nightly.yml, deploy.yml
+│   ├── workflows/               # pr.yml, nightly.yml
 │   ├── ISSUE_TEMPLATE/          # user story, bug report
 │   └── pull_request_template.md
 └── .claude/skills/              # AI skills for QA (section 7)
@@ -164,7 +166,6 @@ The repo has to read as teaching material: anyone who opens it should understand
 |---|---|---|
 | `pr.yml` | Pull request to `main` | Build, unit, integration (Testcontainers), contracts (Pact consumer → provider verification + `openapi-diff`), API smoke, UI `@smoke`. **Required check for merging (branch protection)** |
 | `nightly.yml` | Daily `schedule` (e.g. 02:00 Madrid) + `workflow_dispatch` | Full regression at every layer, PIT, HTML report, Slack notification |
-| `deploy.yml` | Push to `main` | Deploy to Render + post-deploy smoke against the public URL |
 
 ### Which bugs are caught on the PR and which at night
 There are both kinds on purpose, because each one shows something different:
@@ -225,7 +226,7 @@ Skills in `.claude/skills/`, versioned in the repo and documented:
 | Skill | Phase | What it does |
 |---|---|---|
 | `story-to-test-cases` | Discovery | Generates test cases (positive, negative, boundary) from a user story and proposes the pyramid layer for each one |
-| `explore-feature` | Discovery | Uses the Playwright MCP to explore the deployed UI and suggest missing cases |
+| `explore-feature` | Discovery | Uses the Playwright MCP to explore the running UI and suggest missing cases |
 | `write-tests` | Development | Writes tests following the repo's conventions (POM, fixtures, tags, setup through the API) |
 | `review-test-pr` | Review | Reviews a test PR against a checklist: right layer, no sleeps, robust selectors, independence, no skips |
 | `triage-failure` | Failures | Reads the nightly report and logs, classifies the failure and drafts the bug issue |
@@ -252,7 +253,7 @@ Skills in `.claude/skills/`, versioned in the repo and documented:
 
 1. **Phase 0, foundation:** public repo (D8), Spring Boot skeleton, Postgres in Docker Compose, Flyway, `pr.yml` with a build and one test. Multi-project Gradle (`app`, `api-tests`) + frontend build integrated into Gradle. `test-strategy.md` v1.
 2. **Phase 1, v1 + tests:** v1 features with their full pyramid, Playwright project, API tests, contract tests (Pact consumer/provider + `openapi-diff`), nightly, Allure on Pages, Slack. Everything green.
-3. **Phase 2, deployment:** Render + Neon, post-deploy smoke.
+3. **Phase 2, deployment:** dropped (D12). The README shows screenshots of the shop running locally instead.
 4. **Phase 3, AI skills:** the six skills, used from here on.
 5. **Phases 4–6, v2/v3/v4:** new features + injected bugs + triage + fixes + bug log.
 6. **Phase 7, publication:** final README, a last audit for secrets in the history (the repo is public from day one), tagged release, link it from the CV and a LinkedIn post.
@@ -269,12 +270,12 @@ Skills in `.claude/skills/`, versioned in the repo and documented:
 
 **What it demonstrates**
 - **A defined test pyramid**, in docs and in code: unit tests, Spring slice tests, integration tests with Testcontainers, consumer-driven contract tests between the frontend and the API (Pact, plus OpenAPI breaking-change checks), API end-to-end tests with REST Assured, and UI end-to-end tests with Playwright + TypeScript for golden paths and critical edge cases.
-- **CI/CD with GitHub Actions**: a fast PR pipeline required for merging, a nightly full regression, and a post-deploy smoke test against the live environment.
+- **CI/CD with GitHub Actions**: a fast PR pipeline required for merging and a nightly full regression.
 - **Reporting**: a unified Allure report with history on GitHub Pages, plus Slack notifications with totals, failures and flaky tests.
 - **A simulated real team**: features ship in versions (v1–v4), and some PRs intentionally introduce bugs without updating tests. Some are blocked by the fast PR suite before merging; others slip through and the nightly regression catches them, each failure is triaged, reported and fixed. Every case is recorded in the [bug log](docs/bug-log.md).
 - **AI in the QA workflow**: Claude Code skills for test discovery, test writing, test review, failure triage and test fixing, always with human review.
 
-**Architecture.** One Spring Boot service exposes a REST API (documented with OpenAPI) and serves the frontend. Data lives in PostgreSQL with Flyway migrations and deterministic seed data. Deployed on Render with a Neon Postgres database.
+**Architecture.** One Spring Boot service exposes a REST API (documented with OpenAPI) and serves the frontend. Data lives in PostgreSQL with Flyway migrations and deterministic seed data. It runs locally and in CI with Docker Compose.
 
 **Test strategy.** See [docs/test-strategy.md](docs/test-strategy.md).
 
@@ -292,10 +293,10 @@ Ordered by their impact on how a recruiter or technical hiring manager will see 
 4. **Testcontainers instead of H2.** Integration tests against real Postgres avoid false positives (e.g. the `unaccent` used by accent-insensitive search does not behave the same in H2).
 5. **Documented triage (`triage-guide.md`) and a bug template.** This is your real strength from IriusRisk (nightlies + daily review + rich tickets); in the repo it should be as visible as the code.
 6. **Traceability matrix** from acceptance criterion → tests per layer. If it suits you, you can move the cases into **Qase** (you used it at IriusRisk; check whether its free plan supports the Playwright reporter).
-7. **Do not oversize it.** Better a polished v1 + v2 published early than a half-finished v4. The repo is already public, so the milestone to aim for is a finished phase 2 (deployed, with two or three injected bugs in the bug log) before announcing it, and iterating in public from there.
+7. **Do not oversize it.** Better a polished v1 + v2 published early than a half-finished v4. The repo is already public, so the milestone to aim for is a finished v2 (with two or three injected bugs in the bug log) before announcing it, and iterating in public from there.
 8. **Small non-functional extras**, only if there is time left: accessibility with `@axe-core/playwright` on the main pages and a performance smoke test with k6. I would not sell them as a speciality.
 9. **Contract testing:** already in the plan (decision D6). Since Pact is something you are learning, the README and the CV should say so, with an ADR explaining why Pact in addition to OpenAPI.
-10. **Watch the Git history.** The repo is public from the first push, so there must never be a secret (Slack webhook, Neon credentials) in any commit. Everything in GitHub Secrets from the first commit, with GitHub secret scanning and push protection switched on (Task 14a).
+10. **Watch the Git history.** The repo is public from the first push, so there must never be a secret (such as the Slack webhook) in any commit. Everything in GitHub Secrets from the first commit, with GitHub secret scanning and push protection switched on (Task 14a).
 
 ## 12. Decisions made (2026-12-12)
 
@@ -310,3 +311,4 @@ Ordered by their impact on how a recruiter or technical hiring manager will see 
 - **D9. Empty search (2026-12-15):** an empty or blank search term returns the whole catalogue (still combinable with filters and pagination).
 - **D10. Frontend pages (2026-12-15):** a multi-page app: one HTML file per screen (`index.html` catalogue, `record.html?id=…` detail, `cart.html` cart), with state in the query string. No client-side router and no server fallback: every URL is a real static file Spring Boot already serves, reloads and deep links work, and Playwright navigates real URLs. Shared code (API client, header with the cart count) is a TypeScript module imported by each page. See ADR 0005.
 - **D11. Contract files (2026-12-15):** Pact files are committed in `frontend/pacts/` and the PR pipeline fails if regenerating them changes anything. Contract tests are their own suite, separate from unit tests on both sides.
+- **D12. No deployment (2026-12-23):** the shop is not hosted. Phase 2 (Render + Neon, `deploy.yml`, post-deploy smoke) is dropped, and the README shows screenshots of the shop running locally in Docker. The test report stays public on GitHub Pages. The next phase is Phase 3.
