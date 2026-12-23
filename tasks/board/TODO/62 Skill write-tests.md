@@ -12,7 +12,7 @@
 - [ ] The skill follows the conventions of Task 59. The skill's section in `docs/ai-in-qa.md` says what it does, when to use it and what it must not do, and shows the real run below: what it proposed, what was right, what was wrong. The owner's decision on each proposal stays "pending" until C7.
 
 **Verification:**
-- [ ] Evaluated by writing again, in throwaway worktrees, at least one existing test each of a backend, an API and a UI scenario, after removing the original. The card compares both: assertions, layer, conventions broken. None of this is merged.
+- [ ] Evaluated by writing again, in throwaway worktrees, at least one existing test each of a backend, an API and a UI scenario, after removing the original. The card compares both: assertions, layer, conventions broken. None of this is merged. The skill's section in `docs/ai-in-qa.md` says which of the five kinds of test were not evaluated.
 - [ ] The lint and the tests of the module pass with what the skill wrote, with no correction by hand, or the card lists the corrections.
 - [ ] `pr-gate` is green.
 

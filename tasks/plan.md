@@ -122,7 +122,7 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - After C2: 15 and 16 in parallel, with the C2 follow-ups 40, 41 and 42 (independent of each other and of 15–20; 42 and Task 34 both edit `pr.yml`, so serialise them); then backend features (17–20) are mostly sequential because they share the record controller and service.
 - After C3: the cart backend (21→22, then 23 once 18, 20 and 22 are in) and the frontend pages (24→25→26) run in parallel; 27 joins them, serialised with 26 because both edit the catalogue page.
 - After C4: 28→29, 30, 31→32 and 33 run in parallel.
-- After 59: 60→62, 61, 63 and 64→65 run in parallel, each in its own worktree. They share `docs/ai-in-qa.md`, but each task edits only its skill's section, so the changes merge cleanly. 66 joins them.
+- After 59: 60→62, 61, 63 and 64→65 run in parallel, each in its own worktree. They share `docs/ai-in-qa.md`: this is the one exception to "no two agents edit the same file at the same time", because each task has its own copy of the file and edits only its skill's section, which Task 59 creates. The branches still merge one at a time. 66 joins them.
 
 ## Risks and Mitigations
 | Risk | Impact | Mitigation |

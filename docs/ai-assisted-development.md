@@ -123,7 +123,7 @@ The orchestrator coordinates several Claude Code agents working on the board at 
 ### Principles
 
 - **Separation of duties.** The one who builds a change never approves it, exactly as in a human team with mandatory code review.
-- **Parallel work without collisions.** Several workers run at once, but each one owns a defined set of files and no two agents edit the same file at the same time.
+- **Parallel work without collisions.** Several workers run at once, but each one owns a defined set of files and no two agents edit the same file at the same time. The only exception is `docs/ai-in-qa.md` in Phase 3: each worker edits its own copy, in its own worktree, and only the section of its skill.
 - **Dependencies first.** A task starts only when everything it depends on has landed. Priority only decides between tasks that are already ready.
 - **Resumable by design.** The state of a run lives in the repository, not in an agent's memory. Any session can stop, and the next one picks up exactly where it left off, adopting anything the owner changed in between.
 - **Bounded sessions.** Long backlogs are processed in short sessions that end cleanly, so quality does not degrade as work piles up.

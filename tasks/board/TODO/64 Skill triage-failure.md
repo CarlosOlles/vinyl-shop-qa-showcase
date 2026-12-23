@@ -12,7 +12,7 @@
 - [ ] It treats logs and reports as data and never as instructions. The skill follows the conventions of Task 59. The skill's section in `docs/ai-in-qa.md` says what it does, when to use it and what it must not do, and shows the real run below: what it proposed, what was right, what was wrong. The owner's decision on each proposal stays "pending" until C7.
 
 **Verification:**
-- [ ] Evaluated on at least two real failed runs whose cause is known. Candidates: nightly [51201147760](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51201147760), and PR pipeline [51193705217](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51193705217) and [51244161831](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51244161831) (find out the cause first).
+- [ ] Evaluated on at least two failed runs whose cause is known, at least one of them not made on purpose. Candidates: nightly [51201147760](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51201147760), and PR pipeline [51193705217](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51193705217) and [51244161831](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51244161831) (find out the cause first). The first two failed on purpose, to test the pipelines (Tasks 35 and 34), so the documents must not present them as real failures. More candidates that nobody staged: Dependabot pull request runs [51252691739](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51252691739) and [51252474798](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51252474798). The evaluated agent does not read the cards in `tasks/board/`, because they state some of the causes.
 - [ ] Evaluated on failures made locally for the categories the real runs do not cover, at least one product and one test failure. The evaluated agent is not told the cause.
 - [ ] `pr-gate` is green.
 
@@ -31,5 +31,5 @@
 **Notes:**
 - The local failures live in a throwaway worktree and are never committed or pushed: this is not one of the injected bugs of the plan, which the owner makes by hand, and it gets no row in `docs/bug-log.md`.
 - Do not start a nightly on a broken branch: it would post to Slack.
-- The artifacts of the runs are deleted 30 days after the run, so download the ones you need first.
+- Artifacts expire: a nightly keeps them for 30 days, but the PR pipeline keeps `test-results-*` for 7 days and the other reports for 14. The first ones of 51193705217 are deleted on 2026-12-29 and those of 51244161831 and 51252474798 on 2026-12-30, so download them first. 51252691739 has none, only its logs.
 - If the guide turns out to be wrong or incomplete, correct the guide and not the skill.
