@@ -105,7 +105,16 @@ The table shows how many scenarios of each story have a test at each layer.
 
 ## Keeping it up to date
 
-Update this document in the pull request that adds or changes an acceptance criterion, or that renames, moves or deletes a test listed here. The pull request template asks for it. Nothing checks it automatically.
+Update this document in the pull request that adds or changes an acceptance criterion, or that renames, moves or deletes a test listed here. The pull request template asks for it.
+
+Every pull request checks the references, in the `pipeline-checks` job. To run the check locally: `node .github/scripts/traceability-check.mjs`. It fails when:
+
+- a linked file does not exist;
+- a test named here is not in its file;
+- a row of a detailed table does not follow the format of the others, because its tests could not be checked;
+- the summary table does not match the detailed tables.
+
+It cannot tell whether a test proves its scenario, or whether a scenario or a test is missing here. That stays with the review.
 
 [CartApiTest]: ../api-tests/src/test/java/io/github/carlosolles/vinylshop/apitests/CartApiTest.java
 [CartControllerTest]: ../app/src/test/java/io/github/carlosolles/vinylshop/controller/CartControllerTest.java
