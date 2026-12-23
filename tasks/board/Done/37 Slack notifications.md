@@ -126,3 +126,14 @@ Reviewed at `fd25f39`. No blocking findings.
 **Worker's skill record:** complete, with evidence for each skill.
 
 **Skills used in the review:** `security-and-hardening`, `ci-cd-and-automation`, `test-driven-development`, `code-review-and-quality`.
+
+## Closing review: APPROVED
+
+Reviewed at `4c76075`; only this card changes. No findings.
+
+- Nightly [51289711063](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51289711063), read on GitHub: started by hand on `main` at `b07c0e3`, all nine jobs green. The log of `notify-slack` says "Posted to Slack." and shows the webhook only as `***`.
+- The message in the channel and its two links: confirmed by the owner on 2026-12-23. The reviewer has not seen the channel. Both addresses answer 200.
+- The unit tests of the pipeline scripts pass, 81 of 81. No webhook URL is in the repository.
+- A message for a failed night is still not seen in Slack, as the card says. Accepted: the unit tests cover its text, and the cancelled run of round 1 proved that the job runs when others do not succeed.
+
+**Skills used in the review:** `code-review-and-quality`, `documentation-and-adrs`.
