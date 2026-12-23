@@ -36,7 +36,7 @@ assertj = "3.27.7"
 
 # REST Assured 7 sends requests with the JDK HttpClient and no longer bundles
 # Groovy; JSON path support is the separate json-path-gpath module.
-rest-assured = "7.0.0"
+rest-assured = "7.0.1"
 # Atlassian's validator moved from swagger-request-validator-* to
 # openapi-request-validator-* in 3.0.0 (needs Java 21+). It validates OpenAPI 3.0.
 # Built against REST Assured 5.5, but works with the 7.0 above on Java 25 (Task 30).
