@@ -52,6 +52,35 @@ Because every rule is tested at the lowest layer that can catch it, a defect tha
 
 **Results per layer.** The summary page of each run shows how many tests were run, passed, failed, flaky and skipped in each layer. The script behind it (`.github/scripts/test-summary.mjs`) also fails the pipeline in two cases no test tool reports: a skipped test, and a suite that left no results. A layer can have several suites (the contract layer has the Pact consumer tests, the provider verification and the OpenAPI export), and each must have run at least one test, so one that stops running is not hidden by the others. The expected suites are the same in both pipelines except for the API: the nightly runs `apiRegressionTest` alone, which includes the smoke tests. A flaky test is listed but does not fail the run; it gets an issue and is fixed. Gradle runs unit and integration tests in the same task, so the script tells them apart by the class: one annotated with `@SpringBootTest`, `@WebMvcTest` or `@DataJpaTest` counts as integration, any other as unit.
 
+### Test pyramid report
+
+The nightly also writes the pyramid as a page: tests and cases per layer, how the cases ended, the commit and the date. It is the `test-pyramid` artifact of each [nightly run](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/workflows/nightly.yml). The numbers come from the reports of the run, so no document has to repeat them.
+
+**Which layer a test belongs to.** The suite that runs it decides. Only `./gradlew :app:test` runs more than one layer; there, the annotation on the class decides.
+
+| Layer on the page | Rule |
+|---|---|
+| Unit, frontend | Runs in `npm test` |
+| Unit, backend | Runs in `:app:openApiDiff`, or in `:app:test` without any sign of a Spring context or a container |
+| Integration slice, web | Runs in `:app:test`, class annotated with `@WebMvcTest` |
+| Integration slice, data | Runs in `:app:test`, class annotated with `@DataJpaTest` |
+| Service integration | Runs in `:app:test`, class annotated with `@SpringBootTest` |
+| Contract | Runs in the Pact consumer tests, `:app:contractTest` or `:app:openApiExport` |
+| API E2E | Runs in `:api-tests:apiRegressionTest`, which includes the smoke tests |
+| UI E2E | Runs in Playwright |
+
+**A test without a layer fails the report**, and no page is written. This happens when:
+
+- a class in `:app:test` has two of the three annotations;
+- a class has none of them but is more than a unit test: another `@...Test` annotation on the class (`@JsonTest`, or one of our own), an import of Spring's test context or of Testcontainers, or a base class, which could bring the annotation with it;
+- a Gradle test task writes its results to a folder that no layer reads.
+
+To add a kind of test, add its rule to `.github/scripts/test-pyramid-report.mjs` and to this table. The nightly runs this check; a pull request does not.
+
+**Tests and cases.** A parameterised test is one test and runs one case per set of data. The JUnit reports list only cases, so the script counts the tests in the source of the files that ran: `@Test` methods and their variants, and `it()` or `test()` calls. A file that ran cases but has no test the script recognises fails the report too. Playwright's report has both numbers. The provider verification is one test with a case per interaction.
+
+**Locally.** `node .github/scripts/test-pyramid-report.mjs` writes `build/test-pyramid/index.html` from the reports in the working copy. A layer that has not run shows zero, and the page says that its results are missing.
+
 ## API end-to-end tests
 
 The suite in `api-tests/` runs against an already running application and only talks HTTP to it.

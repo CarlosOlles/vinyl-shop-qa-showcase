@@ -67,6 +67,10 @@ UI E2E tests (`e2e/`, Playwright against an already running app; start it first 
 - Base URL: the `E2E_BASE_URL` environment variable; default `http://localhost:8080`.
 - `npm --prefix e2e run lint` / `run typecheck` / `run format`: as in the frontend; the lint also rejects `waitForTimeout`, CSS/XPath selectors and skipped or focused tests.
 
+Pipeline scripts (`.github/scripts/`, plain Node, no install):
+- `node --test .github/scripts/*.test.mjs`: their unit tests.
+- `node .github/scripts/test-pyramid-report.mjs`: write `build/test-pyramid/index.html`, the tests per layer, from the reports in the working copy. Fails when a test belongs to no layer; the rule is in `docs/test-strategy.md`, "Test pyramid report".
+
 CI (`.github/workflows/pr.yml`, runs on every pull request to `main` and again on every push to `main`, which saves the Gradle and npm caches that PR runs restore, Task 42). `gh pr checks <PR>` / `gh run watch` follow a run. Jobs, cheap ones first:
 - `pipeline-checks`: `actionlint` and the unit tests of the pipeline's scripts (`node --test .github/scripts/*.test.mjs`).
 - `dependency-scan`: fails on a high or critical vulnerability in the Gradle and npm dependencies (`docs/test-strategy.md`, "Dependency vulnerabilities", also for running it locally and fixing a finding).
