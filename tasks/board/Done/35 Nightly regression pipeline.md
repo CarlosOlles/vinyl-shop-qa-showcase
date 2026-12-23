@@ -14,7 +14,8 @@
 - [x] Job summary with the per-layer table (run/passed/failed/flaky/skipped), produced by the same `.github/scripts/test-summary.*` as the PR pipeline (Task 34); Slack (Task 37) reuses its data.
 
 **Verification:**
-- [ ] Manual `workflow_dispatch` run is green and uploads all reports.
+- [x] Manual `workflow_dispatch` run is green and uploads all reports.
+  - Done on `main` at `a102bf9` on 2026-12-23: all 6 jobs green, all 9 artifacts uploaded (https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51204347919).
 
 **Dependencies:** 32, 33, 34
 

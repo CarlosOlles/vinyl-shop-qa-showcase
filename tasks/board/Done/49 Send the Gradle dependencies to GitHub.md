@@ -13,7 +13,8 @@
 - [x] `docs/test-strategy.md` says what the scan of the pull request covers, what the alerts cover, and where to see each.
 
 **Verification:**
-- [ ] After the merge, the run on `main` is green and the dependency graph (`gh api repos/{owner}/{repo}/dependency-graph/sbom`) lists Maven packages, with the versions the build resolves.
+- [x] After the merge, the run on `main` is green and the dependency graph (`gh api repos/{owner}/{repo}/dependency-graph/sbom`) lists Maven packages, with the versions the build resolves.
+  - Done at `c9e8c69` on 2026-12-23: run green, 391 Maven packages listed, with the fixed versions of Task 34 (https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51202065282). Dependabot then opened three alerts below high: Task 50.
 
 **Dependencies:** 34
 

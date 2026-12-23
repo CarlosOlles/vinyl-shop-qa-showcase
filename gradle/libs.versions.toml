@@ -43,7 +43,7 @@ rest-assured = "7.0.0"
 openapi-request-validator = "3.0.0"
 # Detects breaking changes between the committed OpenAPI baseline and the
 # generated spec. Supports OpenAPI 3.0 only (3.1 support is still open upstream).
-openapi-diff = "2.1.7"
+openapi-diff = "2.1.8"
 
 # Pact JVM 4.7.x supports JDK 17+ (tested up to 27). Only its junit5 module is used:
 # spring7 adds Spring placeholders in the Pact annotations and a MockMvc target, and
@@ -67,9 +67,9 @@ allure-gradle = "4.3.1"
 # Runs the frontend's npm build from Gradle (Task 07).
 node-gradle = "7.1.0"
 
-# --- Security floors (Task 34) ---
+# --- Security floors (Tasks 34 and 50) ---
 # Libraries nobody here uses directly: tools of the build and the tests bring them, in
-# versions with a known high or critical vulnerability. Used as constraints, which only
+# versions with a known vulnerability. Used as constraints, which only
 # raise the version of what is there anyway. Remove one when the tool brings a fixed
 # version itself; the dependency scan of the pull request says if that was too early.
 #
@@ -79,6 +79,12 @@ jackson2 = "2.21.10"
 bouncycastle = "1.87"
 # Guava: openapi-diff and openapi-request-validator (32.1.3-android).
 guava = "33.7.2-jre"
+# Commons Lang: Commons Compress in the Spring Boot plugin (3.16.0). Same version as
+# Spring Boot manages for the application.
+commons-lang3 = "3.21.0"
+# Rhino: the JSON schema validator inside openapi-diff (1.7.7.2). Same version as
+# openapi-request-validator brings to :api-tests; 1.7.15 itself is vulnerable.
+rhino = "1.7.15.1"
 
 [libraries]
 # --- BOMs ---
@@ -128,6 +134,8 @@ bouncycastle-bcprov = { module = "org.bouncycastle:bcprov-jdk18on", version.ref 
 bouncycastle-bcpkix = { module = "org.bouncycastle:bcpkix-jdk18on", version.ref = "bouncycastle" }
 bouncycastle-bcutil = { module = "org.bouncycastle:bcutil-jdk18on", version.ref = "bouncycastle" }
 guava = { module = "com.google.guava:guava", version.ref = "guava" }
+commons-lang3 = { module = "org.apache.commons:commons-lang3", version.ref = "commons-lang3" }
+rhino = { module = "org.mozilla:rhino", version.ref = "rhino" }
 
 # --- Reporting ---
 allure-junit-platform = { module = "io.qameta.allure:allure-junit-platform" }

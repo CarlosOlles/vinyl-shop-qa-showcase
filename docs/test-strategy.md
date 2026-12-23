@@ -199,7 +199,7 @@ docker run --rm -v "$PWD:/src:ro" -w /src ghcr.io/google/osv-scanner:v2.7.1 scan
 node .github/scripts/vulnerability-gate.mjs build/scan/osv.json build/scan/gradle.lockfile frontend/package-lock.json e2e/package-lock.json
 ```
 
-**First result (Task 34).** The scan found high or critical vulnerabilities in four libraries: Tomcat in the application, Bouncy Castle, Guava and Jackson 2 in the tests, with an even older Jackson 2 in a Gradle plugin. Spring Boot 4.2.1 fixed Tomcat; the others are the security floors. Three findings with a lower rating remain.
+**First result (Task 34).** The scan found high or critical vulnerabilities in four libraries: Tomcat in the application, Bouncy Castle, Guava and Jackson 2 in the tests, with an even older Jackson 2 in a Gradle plugin. Spring Boot 4.2.1 fixed Tomcat; the others are the security floors. The three findings with a lower rating, all in tools of the build and the tests, were fixed in Task 50.
 
 ## Related documents
 
