@@ -118,3 +118,5 @@ Considered and not invoked: test-driven-development (no behaviour or test change
 **Files changed:** this card only. It stays in `In Progress` until the owner answers. **Documentation:** no other change; the outdated sentence is proposal A, because a checkpoint does not fix gaps.
 
 **Outside the repository:** the manual nightly posted one message to Slack and republished the public report. No setting or secret was changed.
+
+**PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/83 (do not merge before the owner answers).
