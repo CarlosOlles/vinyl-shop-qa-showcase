@@ -70,3 +70,14 @@ Done by the orchestrator directly, at the owner's request.
 **Skills used**
 
 - documentation-and-adrs: invoked for round 2, not for round 1. Its prose review was applied to the four corrected lines: each was compared with `docs/test-strategy.md`, `allure/README.md` and the plan, and no qualifier was lost.
+
+## Review, round 2: APPROVED
+
+Reviewed at `6bb857a`, up to date with `main` (`a856a7b`). No findings left.
+
+- The three statements of round 1 are corrected and now match the published report, `docs/test-strategy.md` and the plan. The images have not changed.
+- The whole README was read again for claims that are not true, and none was found. New checks: the merge settings, secret scanning and push protection match the repository settings read from GitHub, and the ADR and triage guide links lead to what the text promises.
+- The handoff now has "Skills used". It says openly that no skill was invoked in round 1; the gap that left was corrected in this round.
+- Only the owned paths changed. No code changed, so no test suite was run locally: `pr-gate` must be green on the final commit before the merge.
+
+**Skills used in the review:** `code-review-and-quality`, `documentation-and-adrs` (both invoked in round 1, applied again here).
