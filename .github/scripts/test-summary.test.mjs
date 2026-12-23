@@ -17,7 +17,15 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, it } from 'node:test';
-import { findProblems, parseJunit, parsePlaywright, readLayers, toMarkdown } from './test-summary.mjs';
+import {
+  countResults,
+  findProblems,
+  NIGHTLY_LAYERS,
+  parseJunit,
+  parsePlaywright,
+  readLayers,
+  toMarkdown,
+} from './test-summary.mjs';
 
 const statuses = (tests) => tests.map((test) => test.status);
 
@@ -158,12 +166,42 @@ describe('readLayers', () => {
     assert.deepEqual(layer('Contract').emptyReports, ['app/build/test-results/pactConsumerTest']);
   });
 
+  // The nightly runs the smoke tests as part of apiRegressionTest, never on their own.
+  it('expects only the regression report of the API in the nightly', () => {
+    write('api-tests/build/test-results/apiRegressionTest/TEST-1.xml', report('shop.CartApi'));
+    const api = readLayers(root, NIGHTLY_LAYERS).find(({ name }) => name === 'API E2E');
+
+    assert.equal(api.tests.length, 1);
+    assert.deepEqual(api.emptyReports, []);
+  });
+
+  it('expects the same layers in the nightly as on a pull request', () => {
+    const names = (layers) => layers.map(({ name }) => name);
+
+    assert.deepEqual(names(readLayers(root, NIGHTLY_LAYERS)), names(readLayers(root)));
+  });
+
   // The report is there, but every test in it belongs to the other layer.
   it('names the shared Gradle report for the layer that has no tests in it', () => {
     write('app/src/test/java/shop/CartTest.java', 'class CartTest {}');
     write('app/build/test-results/test/TEST-1.xml', report('shop.CartTest'));
 
     assert.deepEqual(layer('Integration').emptyReports, ['app/build/test-results/test']);
+  });
+});
+
+// The numbers the table, Slack (Task 37) and the pyramid page (Task 43) show.
+describe('countResults', () => {
+  it('counts every status of a layer; a skipped test did not run', () => {
+    const tests = ['passed', 'passed', 'failed', 'flaky', 'skipped'].map((status) => ({ status }));
+
+    assert.deepEqual(countResults({ name: 'UI E2E', tests }), {
+      run: 4,
+      passed: 2,
+      failed: 1,
+      flaky: 1,
+      skipped: 1,
+    });
   });
 });
 
@@ -233,7 +271,7 @@ describe('the command', () => {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     writeFileSync(join(root, path), content);
   };
-  const run = () => spawnSync(process.execPath, [script], {
+  const run = (...args) => spawnSync(process.execPath, [script, ...args], {
     cwd: root,
     encoding: 'utf8',
     env: { ...process.env, GITHUB_STEP_SUMMARY: '' },
@@ -272,5 +310,41 @@ describe('the command', () => {
 
     assert.equal(status, 1);
     assert.match(stderr, /Contract: no test results in app\/build\/test-results\/contractTest/);
+  });
+
+  it('accepts a nightly without a separate API smoke run, but not a pull request', () => {
+    rmSync(join(root, 'api-tests/build/test-results/apiSmokeTest'), { recursive: true });
+
+    assert.equal(run('nightly').status, 0);
+    assert.equal(run().status, 1);
+  });
+
+  it('fails when the API regression left no report in the nightly', () => {
+    rmSync(join(root, 'api-tests/build/test-results/apiRegressionTest'), { recursive: true });
+
+    const { status, stderr } = run('nightly');
+
+    assert.equal(status, 1);
+    assert.match(stderr, /API E2E: no test results in .*apiRegressionTest/);
+  });
+
+  it('fails on a skipped test in the nightly', () => {
+    write(
+      'api-tests/build/test-results/apiRegressionTest/a.xml',
+      '<testcase name="t" classname="Api"><skipped/></testcase>',
+    );
+
+    const { status, stderr } = run('nightly');
+
+    assert.equal(status, 1);
+    assert.match(stderr, /API E2E: skipped: Api: t/);
+  });
+
+  // A typing mistake in a workflow must not check the wrong list of reports.
+  it('rejects a pipeline it does not know', () => {
+    const { status, stderr } = run('nigthly');
+
+    assert.equal(status, 1);
+    assert.match(stderr, /Unknown pipeline "nigthly"/);
   });
 });

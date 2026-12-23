@@ -1,0 +1,390 @@
+# Nightly regression: every layer in full, plus the two quality gates that are too slow
+# or too noisy for a pull request, mutation testing and backend coverage (ADR 0002,
+# docs/adr/0002-fast-pr-suite-and-full-nightly-regression.md). It looks for the defects
+# that live between pieces that each pass their own tests.
+#
+#   frontend ───┐
+#   backend ────┤
+#   contract ───┼──> test-summary
+#   e2e ────────┘
+#   mutation
+#
+# Unlike in pr.yml, no layer waits for another one. A pull request stops at the first
+# problem to answer fast; here nobody is waiting, and whoever does the triage needs to
+# know which layers saw the defect and which did not (docs/triage-guide.md).
+#
+# Not repeated here: lint, the dependency scan and the check that the committed pact is
+# up to date. They judge a commit, and pr.yml already ran them again on main.
+name: Nightly
+
+on:
+  # 02:07 in Madrid in winter (CET, UTC+1). The cron is in UTC, which has no daylight
+  # saving time, so from the end of March to the end of October (CEST, UTC+2) the same
+  # line means 03:07. An hour of difference does not matter to a nightly.
+  #
+  # Minute 7 and not 0: GitHub delays, and can even drop, scheduled runs at the start of
+  # an hour, when most schedules fire. Schedules only run on the default branch.
+  #
+  # GitHub disables this schedule after 60 days without activity in a public repository.
+  # The nightly then stops without a failed run. To turn it on again: Actions tab, "Nightly",
+  # "Enable workflow", or `gh workflow enable nightly.yml`.
+  # https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule
+  schedule:
+    - cron: "7 1 * * *"
+  # On demand: "Run workflow" in the Actions tab, or `gh workflow run nightly.yml`. With
+  # --ref it runs on a branch, for example to check the fix of a nightly failure.
+  workflow_dispatch:
+
+# Read-only token: the jobs only check out code and upload artifacts.
+permissions:
+  contents: read
+
+# A run started by hand while another one is going on the same branch waits for it.
+# Cancelling would throw away a regression that is half done.
+concurrency:
+  group: nightly-${{ github.ref }}
+  cancel-in-progress: false
+
+# Artifacts. Two kinds, uploaded on green runs too, so a failure can be compared with the
+# last good night:
+#
+#   test-results-<job>  the raw results that test-summary reads. Every job lists the same
+#                       paths: an artifact starts at the deepest folder its paths share,
+#                       so with one list every file keeps its place in the repository.
+#   reports-<job>       what people open: HTML reports, traces, videos, logs.
+#
+# Retention: 30 days for both, instead of the 90 GitHub keeps by default. It leaves time to
+# triage a failure and to look back over a month of nightlies; what must last longer goes
+# into the issue (docs/triage-guide.md). overwrite: a re-run uploads the same names.
+#
+# Caches: the Gradle jobs only read the cache that pr.yml saves on main. If they saved
+# their own, four large entries for each new commit would push the pull requests' ones out
+# of the repository's limited cache space.
+# https://github.com/gradle/actions/blob/main/docs/setup-gradle.md
+
+jobs:
+  # Unit tests of the frontend. --coverage also applies its 80% line threshold.
+  frontend:
+    name: frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install frontend dependencies
+        run: npm ci
+        working-directory: frontend
+
+      # The report goes where Gradle's :app:frontendTest writes it (see pr.yml).
+      - name: Unit tests with coverage
+        run: >-
+          npm test -- --coverage --reporter=default --reporter=junit
+          --outputFile.junit=../app/build/test-results/frontendTest/vitest-junit.xml
+        working-directory: frontend
+
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-frontend
+          path: |
+            app/build/test-results/**/*.xml
+            api-tests/build/test-results/**/*.xml
+            e2e/test-results/results.json
+          if-no-files-found: ignore
+          retention-days: 30
+          overwrite: true
+      - name: Upload the coverage report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports-frontend
+          path: frontend/coverage/
+          if-no-files-found: ignore
+          retention-days: 30
+          overwrite: true
+
+  # Unit and integration tests of the backend, then its coverage gate.
+  backend:
+    name: backend
+    # The integration tests start PostgreSQL with Testcontainers (ADR 0001), which needs
+    # the Docker engine of ubuntu-latest.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      # The JDK the Gradle toolchain asks for (ADR 0006), so it is not downloaded.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: true
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # openApiDiff: the unit tests of the tool that compares the OpenAPI specs.
+      # --continue: a failure in one suite does not stop the other.
+      - name: Unit and integration tests
+        run: ./gradlew :app:test :app:openApiDiff --continue
+
+      # At least 80% of lines and 70% of branches (CONSTRAINTS.md). A step of its own, so
+      # that a red run says whether a test failed or the coverage dropped. It does not run
+      # the tests again: Gradle sees that they are up to date.
+      - name: Coverage gate
+        run: ./gradlew :app:jacocoTestCoverageVerification
+
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-backend
+          path: |
+            app/build/test-results/**/*.xml
+            api-tests/build/test-results/**/*.xml
+            e2e/test-results/results.json
+          if-no-files-found: ignore
+          retention-days: 30
+          overwrite: true
+      - name: Upload the test and coverage reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports-backend
+          path: app/build/reports/
+          if-no-files-found: ignore
+          retention-days: 30
+          overwrite: true
+
+  # The contract between frontend and API (D11, ADR 0004).
+  contract:
+    name: contract
+    # The provider verification and the OpenAPI export start PostgreSQL in Docker.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: true
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # Pact consumer tests, provider verification, and the live OpenAPI spec against
+      # docs/openapi.yaml.
+      - name: Contract tests and OpenAPI baseline
+        run: ./gradlew contractTest :app:openApiCheck --continue
+
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-contract
+          path: |
+            app/build/test-results/**/*.xml
+            api-tests/build/test-results/**/*.xml
+            e2e/test-results/results.json
+          if-no-files-found: ignore
+          retention-days: 30
+          overwrite: true
+      # The generated pact and the exported spec show what differs.
+      - name: Upload the contract reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports-contract
+          path: |
+            app/build/reports/
+            app/build/openapi/
+            frontend/pacts/
+          if-no-files-found: ignore
+          retention-days: 30
+          overwrite: true
+
+  # Every API test and every UI test, against one Compose stack. One job, because both
+  # need the same running shop.
+  e2e:
+    name: e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: true
+      # Two lock files: the jar contains the frontend, and Playwright has its own.
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            e2e/package-lock.json
+
+      # Throwaway values for the local database, never secrets (ADR 0007). First, because
+      # every Compose command below needs the file, also after a failed build.
+      - name: Create .env from the template
+        run: cp .env.example .env
+
+      # Only the jar: its tests run in the other jobs.
+      - name: Build the application
+        run: ./gradlew :app:bootJar
+
+      # JAR_SOURCE=prebuilt packages that jar instead of compiling inside the image.
+      # --wait returns once PostgreSQL and the app pass their healthchecks.
+      - name: Start the Compose stack from the built jar
+        id: stack
+        run: docker compose up --build -d --wait
+        env:
+          JAR_SOURCE: prebuilt
+
+      # Includes the smoke tests, so apiSmokeTest does not run on its own.
+      - name: API regression tests
+        run: ./gradlew :api-tests:apiRegressionTest
+
+      # From here to the UI tests: also after a failed API test, as long as the shop is
+      # running. Whether the UI shows the same defect is what the triage asks next.
+      - name: Install the UI test dependencies
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        run: npm ci
+        working-directory: e2e
+
+      # Same key as in pr.yml, which explains why the browser is cached at all.
+      - name: Cache the Playwright browser
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('e2e/package-lock.json') }}
+      - name: Install Chromium
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        run: npx playwright install --with-deps chromium
+        working-directory: e2e
+
+      # `npm test` has no tag filter: it runs @smoke, @regression and any test whose tag
+      # was forgotten. The json reporter is the only one that tells flaky tests apart.
+      - name: UI smoke and regression tests
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        run: npm test -- --reporter=list,html,json
+        working-directory: e2e
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/results.json
+          PLAYWRIGHT_HTML_OPEN: never
+
+      # Before the stack goes away. On green runs too, like the reports.
+      - name: Save Compose logs
+        if: ${{ !cancelled() }}
+        run: docker compose logs --no-color > compose-logs.txt
+
+      # always(): leave nothing running, even after a cancelled run.
+      - name: Stop the Compose stack
+        if: always()
+        run: docker compose down -v
+
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-e2e
+          path: |
+            app/build/test-results/**/*.xml
+            api-tests/build/test-results/**/*.xml
+            e2e/test-results/results.json
+          if-no-files-found: ignore
+          retention-days: 30
+          overwrite: true
+      # e2e/test-results holds the trace and the video of each test that failed, also of
+      # one that then passed on retry (playwright.config.ts).
+      - name: Upload the reports, traces and logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports-e2e
+          path: |
+            api-tests/build/reports/
+            e2e/playwright-report/
+            e2e/test-results/
+            compose-logs.txt
+          if-no-files-found: ignore
+          retention-days: 30
+          overwrite: true
+
+  # PIT changes the business code in small ways and checks that a unit test notices. It
+  # fails below 80% (CONSTRAINTS.md). It is not a layer of the pyramid but a check of the
+  # unit tests themselves, so it is not in the table of test-summary.
+  # docs/test-strategy.md, "Mutation testing"
+  mutation:
+    name: mutation
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: true
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Mutation testing
+        run: ./gradlew :app:pitest
+      - name: Upload the mutation report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports-mutation
+          path: app/build/reports/pitest/
+          if-no-files-found: ignore
+          retention-days: 30
+          overwrite: true
+
+  # One table with the results of every layer, on the summary page of the run. It fails on
+  # a skipped test and on a suite without results, which no test tool does by itself. It
+  # also runs after failed jobs, to show what every layer said that night.
+  #
+  # Slack (Task 37) and the pyramid page (Task 43) can use the same data: the
+  # test-results-* artifacts, read with readLayers() and countResults() of the script.
+  test-summary:
+    name: test-summary
+    needs: [frontend, backend, contract, e2e]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # The script, and the Java sources that tell unit from integration tests.
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: frontend/.nvmrc
+      # Puts every report back in the place where its job wrote it.
+      - name: Download the test results
+        uses: actions/download-artifact@v8
+        with:
+          pattern: test-results-*
+          merge-multiple: true
+      - name: Tests per layer
+        run: node .github/scripts/test-summary.mjs nightly
