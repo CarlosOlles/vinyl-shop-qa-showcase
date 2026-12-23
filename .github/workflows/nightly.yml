@@ -5,9 +5,9 @@
 #
 #   frontend ───┐
 #   backend ────┤
-#   contract ───┼──> test-summary ──┬──> notify-slack
-#   e2e ────────┘                   │
-#   mutation ───────────────────────┘
+#   contract ───┼──> test-summary ──> test-report ──> publish-report ──┬──> notify-slack
+#   e2e ────────┘                                                      │
+#   mutation ──────────────────────────────────────────────────────────┘
 #
 # Unlike in pr.yml, no layer waits for another one. A pull request stops at the first
 # problem to answer fast; here nobody is waiting, and whoever does the triage needs to
@@ -48,14 +48,16 @@ concurrency:
 # Artifacts. Two kinds, uploaded on green runs too, so a failure can be compared with the
 # last good night:
 #
-#   test-results-<job>  the raw results that test-summary reads. Every job lists the same
-#                       paths: an artifact starts at the deepest folder its paths share,
-#                       so with one list every file keeps its place in the repository.
+#   test-results-<job>  the raw results that test-summary and test-report read. Every job
+#                       lists the same paths: an artifact starts at the deepest folder its
+#                       paths share, so with one list every file keeps its place in the
+#                       repository.
 #   reports-<job>       what people open: HTML reports, traces, videos, logs.
 #
 # Retention: 30 days for both, instead of the 90 GitHub keeps by default. It leaves time to
 # triage a failure and to look back over a month of nightlies; what must last longer goes
-# into the issue (docs/triage-guide.md). overwrite: a re-run uploads the same names.
+# into the issue (docs/triage-guide.md). The one exception is allure-history, explained in
+# the job test-report. overwrite: a re-run uploads the same names.
 #
 # Caches: the Gradle jobs only read the cache that pr.yml saves on main. If they saved
 # their own, four large entries for each new commit would push the pull requests' ones out
@@ -79,11 +81,14 @@ jobs:
         run: npm ci
         working-directory: frontend
 
-      # The report goes where Gradle's :app:frontendTest writes it (see pr.yml).
+      # The JUnit report goes where Gradle's :app:frontendTest writes it (see pr.yml).
+      # allure-vitest writes frontend/allure-results for test-report. It is only here and
+      # not in vitest.config.ts, so that a pull request does not pay for it.
       - name: Unit tests with coverage
         run: >-
           npm test -- --coverage --reporter=default --reporter=junit
           --outputFile.junit=../app/build/test-results/frontendTest/vitest-junit.xml
+          --reporter=allure-vitest/reporter
         working-directory: frontend
 
       - name: Upload test results
@@ -95,6 +100,10 @@ jobs:
             app/build/test-results/**/*.xml
             api-tests/build/test-results/**/*.xml
             e2e/test-results/results.json
+            app/build/allure-results/
+            api-tests/build/allure-results/
+            frontend/allure-results/
+            e2e/allure-results/
           if-no-files-found: ignore
           retention-days: 30
           overwrite: true
@@ -151,6 +160,10 @@ jobs:
             app/build/test-results/**/*.xml
             api-tests/build/test-results/**/*.xml
             e2e/test-results/results.json
+            app/build/allure-results/
+            api-tests/build/allure-results/
+            frontend/allure-results/
+            e2e/allure-results/
           if-no-files-found: ignore
           retention-days: 30
           overwrite: true
@@ -199,6 +212,10 @@ jobs:
             app/build/test-results/**/*.xml
             api-tests/build/test-results/**/*.xml
             e2e/test-results/results.json
+            app/build/allure-results/
+            api-tests/build/allure-results/
+            frontend/allure-results/
+            e2e/allure-results/
           if-no-files-found: ignore
           retention-days: 30
           overwrite: true
@@ -281,10 +298,12 @@ jobs:
         working-directory: e2e
 
       # `npm test` has no tag filter: it runs @smoke, @regression and any test whose tag
-      # was forgotten. The json reporter is the only one that tells flaky tests apart.
+      # was forgotten. The json reporter is the only one that tells flaky tests apart, html
+      # writes the report of the artifact reports-e2e, and allure-playwright the results for
+      # test-report.
       - name: UI smoke and regression tests
         if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
-        run: npm test -- --reporter=list,html,json
+        run: npm test -- --reporter=list,html,json,allure-playwright
         working-directory: e2e
         env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/results.json
@@ -309,6 +328,10 @@ jobs:
             app/build/test-results/**/*.xml
             api-tests/build/test-results/**/*.xml
             e2e/test-results/results.json
+            app/build/allure-results/
+            api-tests/build/allure-results/
+            frontend/allure-results/
+            e2e/allure-results/
           if-no-files-found: ignore
           retention-days: 30
           overwrite: true
@@ -396,7 +419,7 @@ jobs:
       - name: Test pyramid page
         if: ${{ !cancelled() }}
         run: node .github/scripts/test-pyramid-report.mjs
-      # An artifact until GitHub Pages is enabled (Task 36).
+      # test-report puts it next to the Allure report.
       - name: Upload the test pyramid page
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
@@ -407,6 +430,167 @@ jobs:
           retention-days: 30
           overwrite: true
 
+  # The report for people: Allure with every test of the night, its history, and the
+  # pyramid page. What is in it, and what is kept out because it is public, is explained in
+  # allure/README.md. Failed tests do not fail this job, that is for test-summary.
+  test-report:
+    name: test-report
+    # test-summary only for its pyramid page. When it fails, the report matters most.
+    needs: [frontend, backend, contract, e2e, test-summary]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Both only to read: the history of earlier runs, and whether Pages is enabled.
+    permissions:
+      contents: read
+      actions: read
+      pages: read
+    outputs:
+      publish: ${{ steps.pages.outputs.publish }}
+      artifact: github-pages-${{ github.run_attempt }}
+    steps:
+      # The scripts, and the Java sources that tell unit from integration tests.
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: allure/package-lock.json
+      # No install scripts: Allure needs none, and its output becomes a public page.
+      - name: Install Allure
+        run: npm ci --ignore-scripts
+        working-directory: allure
+      - name: Test the report script
+        run: npm test
+        working-directory: allure
+
+      - name: Download the test results
+        uses: actions/download-artifact@v8
+        with:
+          pattern: test-results-*
+          merge-multiple: true
+      # A pattern and not a name: without the page, the report is built without it.
+      - name: Download the test pyramid page
+        uses: actions/download-artifact@v8
+        with:
+          pattern: test-pyramid
+          path: build/test-pyramid
+          merge-multiple: true
+
+      # Only the owner enables Pages, and only main is published: a run on another branch
+      # must not replace the public report. GitHub answers 404 while Pages is off; any other
+      # error fails the job, because it would hide that the report is no longer published.
+      - name: Can the report be published?
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if site=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq '"\(.build_type) \(.html_url)"' 2> pages-error.txt); then
+            read -r source url <<< "$site"
+            echo "url=$url" >> "$GITHUB_OUTPUT"
+            if [ "$source" != workflow ]; then
+              reason="the source of GitHub Pages is not 'GitHub Actions'"
+            elif [ "$GITHUB_REF" != refs/heads/main ]; then
+              reason="only runs on main are published"
+            fi
+          elif grep -q 'HTTP 404' pages-error.txt; then
+            reason="GitHub Pages is not enabled in this repository"
+          else
+            cat pages-error.txt >&2
+            exit 1
+          fi
+          if [ -n "${reason:-}" ]; then
+            echo "::notice title=Test report not published::$reason. The report is the artifact test-report of this run."
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # The history is one file that every run extends and uploads again (step below), so
+      # its expiry date moves with each night. It is lost only if no nightly runs for 90
+      # days; then the published site, which does not expire, still has a copy. If neither
+      # has it, the run says so instead of quietly starting from zero.
+      #
+      # A branch continues its own history, or else the one of main; main only its own. The
+      # repository is checked because a pull request from a fork can upload an artifact with
+      # this name from a branch called main. This run is left out: a re-run would count twice.
+      - name: Get the history of the earlier runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PAGES_URL: ${{ steps.pages.outputs.url }}
+        run: |
+          mkdir -p build/allure-history
+          run_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=allure-history&per_page=100" --jq '
+            [.artifacts[]
+              | select(.expired | not)
+              | .workflow_run
+              | select(.head_repository_id == .repository_id and (.id | tostring) != env.GITHUB_RUN_ID)]
+            | (map(select(.head_branch == env.GITHUB_REF_NAME)) + map(select(.head_branch == "main")))
+            | first | .id // empty')
+          if [ -n "$run_id" ]; then
+            gh run download "$run_id" --name allure-history --dir build/allure-history
+            echo "History of run $run_id"
+          elif [ -n "$PAGES_URL" ] && curl --fail --silent --show-error --location \
+              --output build/allure-history/history.jsonl "${PAGES_URL%/}/allure/history.jsonl"; then
+            echo "History of the published report"
+          else
+            echo "::warning title=No test history::No earlier run has a history, so the report starts a new one. Expected only in the first run."
+          fi
+
+      - name: Build the report
+        run: npm run build
+        working-directory: allure
+
+      # 90 days, the most GitHub allows here, and not 30: see the step that gets it.
+      - name: Upload the history for the next run
+        uses: actions/upload-artifact@v7
+        with:
+          name: allure-history
+          path: build/allure-history/history.jsonl
+          retention-days: 90
+          overwrite: true
+      - name: Upload the report
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-report
+          path: build/test-report/
+          retention-days: 30
+          overwrite: true
+      # The same files in the format that Pages needs. This action cannot overwrite, so each
+      # attempt of a re-run has its own name.
+      - name: Upload the report for GitHub Pages
+        if: steps.pages.outputs.publish == 'true'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          name: github-pages-${{ github.run_attempt }}
+          path: build/test-report/
+
+  # Publishes the report on GitHub Pages. A job of its own, so that the token that can
+  # publish is out of reach of the npm packages above. It is skipped while Pages is off;
+  # the notice of test-report says why.
+  # https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages
+  publish-report:
+    name: publish-report
+    needs: test-report
+    # !cancelled(): otherwise a failed test job would stop the publication, on the nights
+    # when the report is most useful.
+    if: ${{ !cancelled() && needs.test-report.result == 'success' && needs.test-report.outputs.publish == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: ${{ needs.test-report.outputs.artifact }}
+
   # Tells the team how the night went, in Slack (decision D5). It needs every job, so that
   # the message also covers mutation, which is in no layer of the table.
   #
@@ -415,7 +599,7 @@ jobs:
   # a deleted webhook would otherwise look like a quiet night.
   notify-slack:
     name: notify-slack
-    needs: [frontend, backend, contract, e2e, mutation, test-summary]
+    needs: [frontend, backend, contract, e2e, mutation, test-summary, test-report, publish-report]
     # always() and not !cancelled(): a cancelled night, or one job stopped by its time
     # limit, must be reported too. The time limit below keeps it from hanging.
     if: always()
@@ -449,12 +633,20 @@ jobs:
           COMMIT_SHA: ${{ github.sha }}
           REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          # The reports are artifacts of the run. The Allure page (Task 36) replaces this.
-          REPORT_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}#artifacts
+          # The published report, or the artifacts of the run when it was not published.
+          REPORT_URL: >-
+            ${{ needs.publish-report.outputs.url
+            || format('{0}/{1}/actions/runs/{2}#artifacts', github.server_url, github.repository, github.run_id) }}
           GH_TOKEN: ${{ github.token }}
         # GitHub gives a workflow no start time, only its API does. If the call fails, the
         # message says that the duration is unknown.
+        #
+        # The script counts a skipped job as a problem of the night. publish-report is the
+        # exception while Pages is off, so it is taken out when it was skipped on purpose.
         run: |
+          NEEDS=$(jq 'if .["publish-report"].result == "skipped" and .["test-report"].result == "success"
+            then del(.["publish-report"]) else . end' <<< "$NEEDS")
+          export NEEDS
           RUN_STARTED_AT=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .run_started_at) || RUN_STARTED_AT=""
           export RUN_STARTED_AT
           node .github/scripts/slack-message.mjs

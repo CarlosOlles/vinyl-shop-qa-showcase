@@ -54,9 +54,15 @@ Because every rule is tested at the lowest layer that can catch it, a defect tha
 
 **Slack message.** After every nightly run, also a failed or cancelled one, the `notify-slack` job posts the result to Slack (`.github/scripts/slack-message.mjs`): ✅ or ❌, branch and commit, duration, the jobs that did not succeed, the numbers of each layer and links to the reports and the run. The numbers come from the same functions as the summary page. A layer without a report says "no results" instead of showing zeros. The webhook is the repository secret `SLACK_WEBHOOK_URL`: without it nothing is posted and the job passes. If Slack rejects the message the job fails, so a broken webhook is noticed.
 
+### Test report
+
+The nightly puts every test of every layer in one Allure report, with failures by category and the history of the last 30 runs, and publishes it on GitHub Pages together with the pyramid page below. Only runs on `main` are published, also those with failed tests. While GitHub Pages is not enabled, the run says so in a notice and the report is only its `test-report` artifact. Playwright's own HTML report, with the traces, stays in the `reports-e2e` artifact.
+
+The categories, how the history survives, and what is kept out of a public page are in [`allure/README.md`](../allure/README.md).
+
 ### Test pyramid report
 
-The nightly also writes the pyramid as a page: tests and cases per layer, how the cases ended, the commit and the date. It is the `test-pyramid` artifact of each [nightly run](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/workflows/nightly.yml). The numbers come from the reports of the run, so no document has to repeat them.
+The nightly also writes the pyramid as a page: tests and cases per layer, how the cases ended, the commit and the date. It is part of the test report above, and also the `test-pyramid` artifact of each [nightly run](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/workflows/nightly.yml). The numbers come from the reports of the run, so no document has to repeat them.
 
 **Which layer a test belongs to.** The suite that runs it decides. Only `./gradlew :app:test` runs more than one layer; there, the annotation on the class decides.
 

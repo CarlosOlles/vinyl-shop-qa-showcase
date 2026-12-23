@@ -70,6 +70,9 @@ dependencies {
     // https://github.com/pact-foundation/pact-jvm/blob/4_7_7/provider/junit5/README.md
     testImplementation(libs.pact.provider.junit5)
     testRuntimeOnly(libs.junit.platform.launcher)
+    // Writes the results of the Allure report (Task 36). JUnit finds it on the classpath.
+    testRuntimeOnly(platform(libs.allure.bom))
+    testRuntimeOnly(libs.allure.junit.platform)
 
     constraints {
         // Security floor for libraries of pact-jvm (gradle/libs.versions.toml). All three,
@@ -170,6 +173,21 @@ pitest {
     // run, so the path is always the same.
     outputFormats = listOf("HTML", "XML")
     timestampedReports = false
+    // PIT repeats the tests for every mutant. Those runs are not results of the
+    // regression, so the Allure listener stays off here.
+    // https://docs.junit.org/current/user-guide/#launcher-api-listeners-custom-deactivation
+    jvmArgs = listOf("-Djunit.platform.execution.listeners.deactivate=io.qameta.allure.*")
+}
+
+// --- Allure results (Task 36) ---------------------------------------------------
+// Raw results for the report that the nightly builds (allure/README.md). One folder per
+// task, emptied first: Allure gives its files random names, so the results of older runs
+// would pile up. Declared as an output, so a deleted folder makes the task run again.
+tasks.withType<Test>().configureEach {
+    val allureResults = layout.buildDirectory.dir("allure-results/$name")
+    systemProperty("allure.results.directory", allureResults.get().asFile.path)
+    outputs.dir(allureResults).withPropertyName("allureResults")
+    doFirst { delete(allureResults) }
 }
 
 // --- OpenAPI baseline (Task 23, decision D6, ADR 0004) --------------------------
@@ -204,6 +222,8 @@ testing {
             dependencies {
                 implementation(libs.openapi.diff.core)
                 runtimeOnly(libs.slf4j.nop)
+                runtimeOnly(platform(libs.allure.bom))
+                runtimeOnly(libs.allure.junit.platform)
                 implementation(libs.assertj.core)
             }
         }
@@ -278,7 +298,7 @@ node {
 // Everything the frontend's tests and build read: sources, pages and config files.
 // Generated or installed folders are left out so they do not make the tasks rerun.
 val frontendSources = fileTree(frontendDir) {
-    exclude("node_modules/", "dist/", "coverage/", ".vite/", "pacts/")
+    exclude("node_modules/", "dist/", "coverage/", ".vite/", "pacts/", "allure-results/")
 }
 
 // Frontend unit tests (`npm test`: the Vitest `unit` project). The Pact consumer
@@ -316,7 +336,11 @@ val pactConsumerTest = tasks.register<NpmTask>("pactConsumerTest") {
     val report = layout.buildDirectory.file("test-results/pactConsumerTest/vitest-junit.xml")
     npmCommand = listOf("run", "test:pact")
     args = report.map {
-        listOf("--", "--reporter=default", "--reporter=junit", "--outputFile.junit=${it.asFile.absolutePath}")
+        listOf(
+            "--", "--reporter=default", "--reporter=junit", "--outputFile.junit=${it.asFile.absolutePath}",
+            // Writes frontend/allure-results, for the Allure report (allure/README.md).
+            "--reporter=allure-vitest/reporter",
+        )
     }
     inputs.files(frontendSources).withPathSensitivity(PathSensitivity.RELATIVE)
     outputs.file(report)
