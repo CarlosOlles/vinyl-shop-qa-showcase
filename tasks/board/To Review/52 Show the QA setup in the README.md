@@ -14,7 +14,7 @@
 
 **Verification:**
 - [x] Every relative link and image in the README exists; the external links answer.
-- [ ] The README is readable on GitHub, seen in the pull request's branch.
+- [x] The README is readable on GitHub, seen in the branch of the pull request.
 
 **Dependencies:** 36, 37
 
