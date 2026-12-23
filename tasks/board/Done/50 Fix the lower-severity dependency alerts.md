@@ -68,3 +68,40 @@
 **Remaining.** After the merge: the three alerts closed as fixed. None was dismissed and nothing is ignored.
 
 **PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/71
+
+
+## Review (round 1): APPROVED
+
+**Verdict.** No blocking findings. Reviewed at `8221dc3`; every check below was run by the reviewer at that commit.
+
+**Fixed versions against the advisories**
+
+| Alert | Advisory | Vulnerable | Resolved now |
+|---|---|---|---|
+| 1 `commons-lang3` | GHSA-j288-q9x7-2f5v | 3.0 to before 3.18.0 | 3.21.0 in every configuration, the plugin classpath included |
+| 2 `rhino` | GHSA-3w8q-xq97-5j7x | before 1.7.14.1; 1.7.15; 1.8.0 | 1.7.15.1 |
+| 3 `commons-configuration2` | GHSA-337m-mw94-2v6g | 2.2 to before 2.15.0 | 2.15.1 |
+
+The reachability reasons hold for the two that can be read from the bytecode: Commons Compress 1.27.1 refers to `ArrayFill`, `SystemProperties` and `FieldUtils`, not `ClassUtils`; in the JSON schema libraries only `RegexECMA262Helper` uses Rhino.
+
+**`openapi-diff` 2.1.8 (two days old)**
+- Origin: published on Maven Central from the project's own release, and its signature names the same key as 2.1.7 (`AE81EA0B…00E3AA0C`). The key ID was compared; the signature itself was not verified cryptographically.
+- The published sources of both versions were compared: the changes match the release notes (schema cycles, `allOf` arrays, discriminator aliases, mutual TLS, unresolved external references, examples in reports). The POM changes only its version.
+- Behaviour: `OpenApiBaselineCheck` was run on `docs/openapi.yaml` against nine variants, with 2.1.7 and with 2.1.8. Output identical in all nine: unchanged passes; renamed path, changed type, newly required parameter, removed enum value and removed status fail as breaking; a dropped `required` entry, a description and an example fail as non-breaking.
+
+**Tests**
+- `./gradlew build contractTest :app:pitest --rerun-tasks`: passed. 549 tests, 0 failed, 0 skipped; PIT 70 of 78 (90%).
+- API tests on an own Compose project (removed afterwards): regression 39 of 39, smoke 8 of 8.
+- The scan of `pr.yml`, run locally: 0 high or critical, 0 lower.
+- Pull request checks on `8221dc3`: all green, `pr-gate` included.
+
+**Scope and documentation.** Only owned paths changed. No ignore list, test or threshold changed. The new sentence in `docs/test-strategy.md` is accurate. The ticks on cards 35 and 49 match their runs (both green at the commits named; 6 jobs and 9 artifacts for the nightly).
+
+**Findings**
+- Nit: the "Documentation" paragraph of the handoff says `docs/test-strategy.md` was not changed. The orchestrator updated it afterwards (`8221dc3`), so that paragraph is out of date.
+
+**Worker's skill record.** Present, with evidence, and it covers the change type. Skipping `test-driven-development` is justified: no behaviour of ours changed, and the existing comparison tests cover the upgrade.
+
+**Skills invoked by the reviewer.** `security-and-hardening`, `source-driven-development`; `code-review-and-quality` was preloaded.
+
+**Remaining.** After the merge, the orchestrator checks that the three alerts are closed as fixed.
