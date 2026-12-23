@@ -86,3 +86,5 @@ Report  |  Run
 - `security-and-hardening`: the security decisions above, each with a test except the scope of the secret.
 
 **Remaining.** The owner steps above.
+
+**PR.** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/70
