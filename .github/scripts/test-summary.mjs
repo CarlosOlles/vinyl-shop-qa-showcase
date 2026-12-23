@@ -12,8 +12,8 @@
  * for example, Gradle runs 0 tests, writes no report and still succeeds.
  *
  * The functions are exported so Slack (Task 37) and the pyramid page (Task 43) read the
- * reports in the same way: readLayers() for the tests, countResults() for the numbers. No dependencies on purpose:
- * the script runs before, or without, any `npm ci`.
+ * reports in the same way: readLayers() for the tests, countResults() for the numbers.
+ * No dependencies on purpose: the script runs before, or without, any `npm ci`.
  */
 import { appendFileSync, existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -30,7 +30,7 @@ const SPRING_TEST = /^@(SpringBootTest|WebMvcTest|DataJpaTest)\b/m;
  * Gradle runs the unit and integration tests in one task, hence `spring`: which of the
  * two kinds in the reports belongs to the layer. Every report is mandatory.
  */
-const LAYERS = [
+export const LAYERS = [
   { name: 'Unit (frontend)', reports: ['app/build/test-results/frontendTest'] },
   {
     name: 'Unit (backend)',
@@ -64,7 +64,7 @@ export const NIGHTLY_LAYERS = LAYERS.map((layer) =>
     : layer,
 );
 
-const JAVA_TEST_SOURCES = ['app/src/test/java', 'app/src/openApiDiff/java'];
+const JAVA_TEST_SOURCES = ['app/src/test/java', 'app/src/openApiDiff/java', 'api-tests/src/test/java'];
 
 const ENTITIES = { lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' };
 
@@ -120,13 +120,16 @@ function readReports(path) {
     .flatMap((file) => parseJunit(readFileSync(join(path, file), 'utf8')));
 }
 
-function startsSpring(root, className) {
+/** The source of a test class named in a report. */
+export function readJavaSource(root, className) {
   // A @Nested class is reported as Outer$Inner and lives in Outer.java.
   const file = `${className.replace(/\$.*/, '').replaceAll('.', '/')}.java`;
   const source = JAVA_TEST_SOURCES.map((folder) => join(root, folder, file)).find(existsSync);
   if (!source) throw new Error(`No source file for the test class ${className}`);
-  return SPRING_TEST.test(readFileSync(source, 'utf8'));
+  return readFileSync(source, 'utf8');
 }
+
+const startsSpring = (root, className) => SPRING_TEST.test(readJavaSource(root, className));
 
 /** Every layer with its tests, and those of its reports that are missing or have none. */
 export function readLayers(root, layers = LAYERS) {

@@ -112,8 +112,8 @@ class NoDisabledTestsTest {
                 /** Never use {@code @Disabled}. */
                 class CartTest {
                     // @Disabled
-                    @Test void isDisabled() { String text = "@Disabled assumeTrue(false)"; }
-                    @Test void searchIgnoresCase() { statistics.setStatisticsEnabled(true); }
+                    void isDisabled() { String text = "@Disabled assumeTrue(false)"; }
+                    void searchIgnoresCase() { statistics.setStatisticsEnabled(true); }
                 }
                 """)).isEmpty();
     }

@@ -8,6 +8,8 @@ A small online record shop (Spring Boot, PostgreSQL, REST API, vanilla TypeScrip
 
 - [Project plan](vinyl-shop-qa-showcase-plan.md): scope, test pyramid, pipelines and the binding decisions (D1–D11).
 - [Backlog](tasks/README.md): the task board and its workflow; the ordered index is in [`tasks/plan.md`](tasks/plan.md).
+- [Test strategy](docs/test-strategy.md): what is tested at each layer, when it runs and why.
+- Test pyramid: tests per layer and their results, generated every night. Open the latest [nightly run](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/workflows/nightly.yml) and download its `test-pyramid` artifact (needs a GitHub login).
 - [AI-assisted development](docs/ai-assisted-development.md): how Claude Code skills, the board and the orchestrator work together.
 
 ## Running it locally

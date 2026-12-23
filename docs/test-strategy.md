@@ -54,6 +54,35 @@ Because every rule is tested at the lowest layer that can catch it, a defect tha
 
 **Slack message.** After every nightly run, also a failed or cancelled one, the `notify-slack` job posts the result to Slack (`.github/scripts/slack-message.mjs`): ✅ or ❌, branch and commit, duration, the jobs that did not succeed, the numbers of each layer and links to the reports and the run. The numbers come from the same functions as the summary page. A layer without a report says "no results" instead of showing zeros. The webhook is the repository secret `SLACK_WEBHOOK_URL`: without it nothing is posted and the job passes. If Slack rejects the message the job fails, so a broken webhook is noticed.
 
+### Test pyramid report
+
+The nightly also writes the pyramid as a page: tests and cases per layer, how the cases ended, the commit and the date. It is the `test-pyramid` artifact of each [nightly run](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/workflows/nightly.yml). The numbers come from the reports of the run, so no document has to repeat them.
+
+**Which layer a test belongs to.** The suite that runs it decides. Only `./gradlew :app:test` runs more than one layer; there, the annotation on the class decides.
+
+| Layer on the page | Rule |
+|---|---|
+| Unit, frontend | Runs in `npm test` |
+| Unit, backend | Runs in `:app:openApiDiff`, or in `:app:test` without any sign of a Spring context or a container |
+| Integration slice, web | Runs in `:app:test`, class annotated with `@WebMvcTest` |
+| Integration slice, data | Runs in `:app:test`, class annotated with `@DataJpaTest` |
+| Service integration | Runs in `:app:test`, class annotated with `@SpringBootTest` |
+| Contract | Runs in the Pact consumer tests, `:app:contractTest` or `:app:openApiExport` |
+| API E2E | Runs in `:api-tests:apiRegressionTest`, which includes the smoke tests |
+| UI E2E | Runs in Playwright |
+
+**A test without a layer fails the report**, and no page is written. This happens when:
+
+- a class in `:app:test` has two of the three annotations;
+- a class has none of them but is more than a unit test: another `@...Test` annotation on the class (`@JsonTest`, or one of our own), an import of Spring's test context or of Testcontainers, or a base class, which could bring the annotation with it;
+- a Gradle test task writes its results to a folder that no layer reads.
+
+To add a kind of test, add its rule to `.github/scripts/test-pyramid-report.mjs` and to this table. The nightly runs this check; a pull request does not.
+
+**Tests and cases.** A parameterised test is one test and runs one case per set of data. The JUnit reports list only cases, so the script counts the tests in the source of the files that ran: `@Test` methods and their variants, and `it()` or `test()` calls. Two more things fail the report, because the count would be wrong: a file that ran cases but has no test the script recognises, and a file with more tests than cases when none of them failed. With a failure the second is normal: a file that fails before its tests start (a broken import, an exception in `@BeforeAll`) reports one failed case for all of them. The page then shows that case and still counts every test in the file. Playwright's report has both numbers. The provider verification is one test with a case per interaction.
+
+**Locally.** `node .github/scripts/test-pyramid-report.mjs` writes `build/test-pyramid/index.html` from the reports in the working copy. A layer that has not run shows zero, and the page says that its results are missing.
+
 ## API end-to-end tests
 
 The suite in `api-tests/` runs against an already running application and only talks HTTP to it.
@@ -199,7 +228,7 @@ docker run --rm -v "$PWD:/src:ro" -w /src ghcr.io/google/osv-scanner:v2.7.1 scan
 node .github/scripts/vulnerability-gate.mjs build/scan/osv.json build/scan/gradle.lockfile frontend/package-lock.json e2e/package-lock.json
 ```
 
-**First result (Task 34).** The scan found high or critical vulnerabilities in four libraries: Tomcat in the application, Bouncy Castle, Guava and Jackson 2 in the tests, with an even older Jackson 2 in a Gradle plugin. Spring Boot 4.2.1 fixed Tomcat; the others are the security floors. Three findings with a lower rating remain.
+**First result (Task 34).** The scan found high or critical vulnerabilities in four libraries: Tomcat in the application, Bouncy Castle, Guava and Jackson 2 in the tests, with an even older Jackson 2 in a Gradle plugin. Spring Boot 4.2.1 fixed Tomcat; the others are the security floors. The three findings with a lower rating, all in tools of the build and the tests, were fixed in Task 50.
 
 ## Disabled tests
 

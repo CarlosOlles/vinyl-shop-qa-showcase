@@ -221,8 +221,9 @@ testing {
 
 dependencies {
     constraints {
-        // Security floor for a library of openapi-diff (gradle/libs.versions.toml).
+        // Security floors for libraries of openapi-diff (gradle/libs.versions.toml).
         "openApiDiffImplementation"(libs.guava)
+        "openApiDiffImplementation"(libs.rhino)
     }
 }
 
