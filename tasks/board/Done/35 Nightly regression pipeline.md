@@ -69,3 +69,35 @@ The red case and the trigger are TEMPORARY commits followed by their reverts; th
 **Remaining.** `CONSTRAINTS.md` and the strategy still mention the unified report and Slack as planned (Tasks 36 and 37).
 
 **PR.** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/69
+
+## Review, round 1: APPROVED
+
+Reviewed at `ed32342`, clean checkout, up to date with `main` (`c9e8c69`). No blocking findings.
+
+**Checked by the reviewer**
+
+| Question | Evidence |
+|---|---|
+| Script tests | `node --test .github/scripts/*.test.mjs`: 36 of 36 |
+| Do the new tests catch a regression? | Six conditions of `test-summary.mjs` broken one at a time, in a copy: the suite failed each time |
+| Workflow syntax | `actionlint` 1.7.12: clean |
+| Pull request summary unchanged | Without an argument the script still uses `LAYERS`, which did not change; a test pins that the smoke report is still required; `test-summary` passed on this pull request |
+| Green run | [51200627126](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51200627126): 603 tests in 6 layers, 0 failed, flaky or skipped. The log shows that every suite really ran; none came from a cache. PIT 90%. 9 artifacts, expiring after 30 days |
+| Red run | [51201147760](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51201147760): `test-summary` names the failed API test, the skipped one and the failed UI test. The UI tests ran after the API failure. `mutation` is red. Trace, video and Compose logs are in `reports-e2e` |
+| Temporary commits | `nightly.yml`, the scripts, `app`, `api-tests` and `e2e` are identical to the first commit, before the trigger and the red case. The pull request changes only the owned paths |
+| Secrets in artifacts | Artifacts of both runs downloaded, nested zips and the embedded Playwright report unpacked (899 files): no token, key, authorization header or `.env` value found |
+
+**Nothing goes missing in silence.** A failed or skipped step leaves its report out, and `test-summary` fails on a missing report. It runs after failed jobs too. `mutation` and the coverage gate fail their own job. A stopped schedule is the one silent case; GitHub offers no signal for it and the workflow comment says how to turn it on again.
+
+Not run by the reviewer: the test suites themselves, locally. The evidence for them is the two runs above and the pull request pipeline.
+
+**Not blocking**
+
+- Optional: if `e2e` reaches its 45 minute limit, the upload steps with `!cancelled()` may be skipped, and the logs and traces lost just when a hang needs them. The run would still be red. A `timeout-minutes` on the UI test step, below the job's limit, would keep them. Not tested, read from the workflow only.
+- Nit: one line of the header comment in `test-summary.mjs` ("reports in the same way: ...") was not wrapped again.
+
+**Skill record of the worker:** present, with evidence, and it covers the change (`ci-cd-and-automation`, `test-driven-development`, `source-driven-development`).
+
+**Skills used in the review:** `ci-cd-and-automation`, `test-driven-development`, `code-review-and-quality`.
+
+**Still open, on purpose:** the verification box. GitHub accepts `gh workflow run nightly.yml` only once the file is on `main`; the orchestrator runs it after the merge.
