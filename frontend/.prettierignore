@@ -1,6 +1,7 @@
 # Generated output: never formatted by hand.
 dist/
 coverage/
+allure-results/
 # Pact contracts are written by the tests (D11); reformatting them would make
 # the "regenerated pacts must not change" check fail.
 pacts/

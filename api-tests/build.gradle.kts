@@ -23,7 +23,6 @@ java {
 dependencies {
     // This module does not get the Spring Boot BOM, so JUnit's own BOM pins the
     // JUnit artifacts below (same version Boot manages in :app, see the catalog).
-    // The Allure BOM comes with the Allure adapter in Task 36, not before.
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
@@ -34,6 +33,9 @@ dependencies {
     testImplementation(libs.openapi.request.validator.restassured)
     // Readable failures when comparing whole lists (which record is missing or repeated).
     testImplementation(libs.assertj.core)
+    // Writes the results of the Allure report (Task 36). JUnit finds it on the classpath.
+    testRuntimeOnly(platform(libs.allure.bom))
+    testRuntimeOnly(libs.allure.junit.platform)
 
     // Security floors for libraries of the OpenAPI validator (gradle/libs.versions.toml).
     testImplementation(platform(libs.jackson2.bom))
@@ -77,6 +79,11 @@ fun Test.configureApiTests(taskDescription: String) {
     // The result depends on the running app, which Gradle cannot see as an input,
     // so the tasks are never up to date: every invocation hits the API again.
     outputs.upToDateWhen { false }
+    // Raw results for the Allure report (allure/README.md). Emptied first: Allure gives its
+    // files random names, so the results of older runs would pile up.
+    val allureResults = layout.buildDirectory.dir("allure-results/$name")
+    systemProperty("allure.results.directory", allureResults.get().asFile.path)
+    doFirst { delete(allureResults) }
 }
 
 tasks.register<Test>("apiSmokeTest") {

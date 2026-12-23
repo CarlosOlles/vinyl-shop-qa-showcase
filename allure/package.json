@@ -1,0 +1,18 @@
+{
+  "name": "vinyl-shop-allure-report",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Builds the public test report of the vinyl shop: Allure, its history and the test pyramid.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": "^24.0.0"
+  },
+  "scripts": {
+    "build": "node build-report.mjs",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "allure": "3.34.1"
+  }
+}

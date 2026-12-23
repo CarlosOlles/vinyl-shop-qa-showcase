@@ -16,12 +16,13 @@ updates:
       prefix: "build"
       include: "scope"
 
-  # npm: the frontend (Vite + Vitest + Pact JS) and the Playwright suite (e2e/)
-  # each have their own package.json and lockfile.
+  # npm: the frontend (Vite + Vitest + Pact JS), the Playwright suite (e2e/) and the test
+  # report (allure/) each have their own package.json and lockfile.
   - package-ecosystem: "npm"
     directories:
       - "/frontend"
       - "/e2e"
+      - "/allure"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5

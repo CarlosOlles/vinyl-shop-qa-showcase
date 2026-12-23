@@ -255,6 +255,12 @@ describe('toHtml', () => {
     assert.match(html, /href="https:\/\/github\.com\/o\/r\/actions\/runs\/7"/);
   });
 
+  // The page is also an artifact of its own, where that link would lead nowhere.
+  it('links to the Allure report only when it is next to it', () => {
+    assert.match(toHtml(layers(), { ...run, allure: '../allure/' }), /<a href="\.\.\/allure\/">/);
+    assert.doesNotMatch(toHtml(layers(), run), /Allure/);
+  });
+
   it('says in words what failed, was skipped or left no results', () => {
     write('app/build/test-results/test/TEST-CartTest.xml', cases('shop.CartTest', '<failure/>'));
     write('api-tests/build/test-results/apiRegressionTest/a.xml', cases('shop.ApiTest', '<skipped/>'));
