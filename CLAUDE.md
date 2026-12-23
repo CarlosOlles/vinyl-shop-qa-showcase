@@ -73,7 +73,7 @@ Pipeline scripts (`.github/scripts/`, plain Node, no install):
 - `node .github/scripts/test-pyramid-report.mjs`: write `build/test-pyramid/index.html`, the tests per layer, from the reports in the working copy. Fails when a test belongs to no layer; the rule is in `docs/test-strategy.md`, "Test pyramid report".
 
 Test report (`allure/`, run `npm --prefix allure ci --ignore-scripts` once; details in [`allure/README.md`](allure/README.md)):
-- `npm --prefix allure run build`: write `build/test-report/` (Allure with history, plus the pyramid page) from the results in the working copy. The Java suites always leave results; Vitest and Playwright only with their Allure reporter.
+- `npm --prefix allure run build`: write `build/test-report/` (Allure with history, plus the pyramid page) from the results in the working copy. The Java suites always leave results; Vitest and Playwright only with their Allure reporter. The entry page gets its screenshots with the Playwright of `e2e/`; without it the build warns and the page has only text links.
 - `npm --prefix allure test`: unit tests of the report script; `pipeline-checks` runs them on every pull request.
 
 CI (`.github/workflows/pr.yml`, runs on every pull request to `main` and again on every push to `main`, which saves the Gradle and npm caches that PR runs restore, Task 42). `gh pr checks <PR>` / `gh run watch` follow a run. Jobs, cheap ones first:

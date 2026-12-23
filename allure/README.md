@@ -28,10 +28,23 @@ Then:
 npm --prefix allure ci --ignore-scripts
 npm --prefix allure run build    # writes build/test-report/
 npx --prefix allure allure open build/test-report/allure
-npm --prefix allure test         # tests of build-report.mjs
+npm --prefix allure test         # tests of the scripts of this folder
 ```
 
 Delete `frontend/allure-results` and `e2e/allure-results` before running those suites again. Their reporters add files and never remove any, and Allure would show the old results as retries. A layer that has not run is missing from the report, and the script says which.
+
+## Entry page
+
+`index.html` shows both reports with a screenshot of their first screen. `screenshots.mjs` takes them from the report that has just been built, in the light and the dark theme, so they always belong to the run named on the page. They are part of the output and never committed.
+
+It uses the Playwright and the Chromium of the UI tests. To have the screenshots in a local build, install them once:
+
+```sh
+npm --prefix e2e ci
+cd e2e && npx playwright install chromium
+```
+
+Without them, or when a screenshot fails, the script prints a warning and the page keeps the text links. A missing image never stops the report.
 
 ## Categories
 
