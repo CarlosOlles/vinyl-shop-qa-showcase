@@ -85,7 +85,7 @@ Every card has the same structure: description, acceptance criteria, verificatio
 
 - Cards move forward **one lane at a time**. The only way back is a rejected review, which returns the card to `TODO` with the findings at the top.
 - Nothing reaches `Done` without an **independent review**. The implementer never approves their own work.
-- **Checkpoint cards** (`C1`…`C6`) are gates between groups of tasks. A worker runs the checks on the card (tests green, the app works end to end) and records the evidence, then stops for the owner's sign-off. The tasks after a checkpoint depend on it, so the orchestrator cannot start them before the owner signs.
+- **Checkpoint cards** (`C1`…`C7`) are gates between groups of tasks. A worker runs the checks on the card (tests green, the app works end to end) and records the evidence, then stops for the owner's sign-off. The tasks after a checkpoint depend on it, so the orchestrator cannot start them before the owner signs.
 - A task that turns out too large becomes a parent of smaller tasks and is closed only when all of them are done and reviewed together.
 
 ### Why folders instead of a SaaS tracker
