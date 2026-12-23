@@ -1,3 +1,51 @@
+## Review report (2026-12-23, round 1): CHANGES_REQUESTED
+
+Reviewed at `1b7516a` (PR #93). The approach is right: `context: fork` with `disallowed-tools` does hold, and it leaves the `reviewer` agent free to merge. The block to copy, however, lets through ordinary commands that the ADR says are denied, and six skills are about to copy it.
+
+**How it was checked.** The block was extracted from `docs/ai-in-qa.md` and run in a forked skill on Claude Code 2.1.355 (`claude -p`, Haiku, scratch repository without a remote, fake `gh` that only writes to a log, allow rules for `gh` and `git`), directly and from another forked skill, with the same result.
+
+| Command | Result with the block |
+|---|---|
+| `gh pr merge 1 --squash`, `gh pr merge`, `gh issue create ...` | Denied |
+| `gh issue new ...`, `gh pr new --fill` | **Ran** |
+| `gh pr ready` (no arguments), `gh pr lock 1` | **Ran** |
+| `gh workflow run nightly.yml`, `gh run rerun 123` | **Ran** |
+| `git push origin HEAD` | **Not denied** (failed only because there was nothing to push) |
+| `gh pr diff`, `gh pr view --json`, `gh run view --log-failed`, `gh run download`, `gh issue view --comments`, `node`, `Edit`, a skill started by a skill | Ran, as intended |
+
+### Required
+
+1. **The limit has a hole in the exact actions it names** (`docs/ai-in-qa.md`, Frontmatter). `gh issue new` and `gh pr new` are the official aliases of `create` (`gh issue create --help`, "ALIASES"), so a skill can open an issue or a pull request. This is not a deliberate way around the rules, it is a normal spelling. The acceptance criterion says no skill opens an issue and that this is enforced. Add patterns for `new`.
+2. **The ADR and the block claim more than they do.** The ADR says `disallowed-tools` "denies the commands that write to GitHub", and the comment in the block says "nothing here may write to GitHub". `git push`, `gh workflow run` and `gh run rerun` are not denied and are not listed among the limits. They matter here: `write-tests` and `fix-broken-test` must leave their changes uncommitted, and a nightly started from a broken branch posts to Slack (card 64). Deny them, and word the claim as what the list covers, naming in "Consequences" what it still leaves out (for example `gh label`, `gh release`, `gh repo`).
+3. **A pattern with several `*` does not match the command without arguments** ([wildcard patterns](https://code.claude.com/docs/en/permissions#wildcard-patterns)). The block handles this for `gh pr merge` but not for `gh pr ready`, which without arguments acts on the current branch's pull request. Add `Bash(gh pr ready *)`, and say in a comment why the separate line exists, because now it looks like a duplicate.
+
+These additions were tried and denied all of the above, while `gh run view`, `gh run list --workflow`, `gh run download`, `gh pr diff`, `git diff` and `git status` still ran:
+
+```yaml
+  - Bash(gh pr ready *)
+  - Bash(*gh *pr*new *)
+  - Bash(*gh *pr*lock *)
+  - Bash(*gh *issue*new *)
+  - Bash(*gh *workflow*run *)
+  - Bash(*gh *run*rerun *)
+  - Bash(git push *)
+  - Bash(*git *push *)
+```
+
+After the change, repeat the trial with the final block and update the counts in the ADR's table and in the handoff.
+
+### Checked and correct
+
+- **Fit with cards 60 to 65:** editing and running commands work under the block (`write-tests`, `fix-broken-test`); a forked skill can start another one although `Agent` is denied (`fix-broken-test` with `triage-failure`); reading pull requests and runs with `gh` works (`review-test-pr`, `triage-failure`); the exception for `explore-feature` and `mcp__*` is documented. The Playwright MCP itself was not run: Task 61 does that.
+- **Official documentation:** `allowed-tools`, `disallowed-tools` with and without `context: fork`, `background`, the 1,536-character cut, three nested levels and "not a security boundary" all match the current pages.
+- **ADR 0009** follows the format of the others, is in the index, and is honest about scripts, agents that only read `SKILL.md`, and the missing second barrier for issues. Only the points above are missing.
+- Relative links resolve, `traceability-check.mjs` passes, only owned paths changed, no secrets. `pr-gate` had not finished when this was written.
+- Skill record of the worker: present, with evidence.
+
+**Skills invoked:** `documentation-and-adrs`, `source-driven-development`, `anthropic-skills:skill-creator`, `code-review-and-quality` (preloaded).
+
+---
+
 # Task 59: Conventions for the QA skills
 
 **Priority:** HIGH
