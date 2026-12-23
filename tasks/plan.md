@@ -1,7 +1,7 @@
-# Implementation Plan: Vinyl Shop QA showcase — Phases 0 and 1
+# Implementation Plan: Vinyl Shop QA showcase — Phases 0 to 2
 
 ## Overview
-Build the foundation (Phase 0) and the v1 shop with its full test pyramid, CI pipelines and reporting (Phase 1), as described in [`vinyl-shop-qa-showcase-plan.md`](../vinyl-shop-qa-showcase-plan.md). Phases 2–7 (deployment, AI skills, v2–v4 with injected bugs, publication) are planned in that document and will be broken down into tasks when Phase 1 is done.
+Build the foundation (Phase 0) and the v1 shop with its full test pyramid, CI pipelines and reporting (Phase 1), as described in [`vinyl-shop-qa-showcase-plan.md`](../vinyl-shop-qa-showcase-plan.md). Then deploy it (Phase 2). Phases 3–7 (AI skills, v2–v4 with injected bugs, publication) are planned in that document and will be broken down into tasks when Phase 2 is done.
 
 ## Architecture Decisions
 - One Spring Boot service serves the REST API and the built frontend: one deployable, no CORS (ADR 0003).
@@ -17,6 +17,9 @@ Build the foundation (Phase 0) and the v1 shop with its full test pyramid, CI pi
 - **Contract files are committed** in `frontend/pacts/` and contract tests are their own suite on both sides (D11): `npm test` and `./gradlew test` are unit/integration only; `npm run test:pact` and `./gradlew contractTest` are the contract layer.
 - **Branches and PRs from the second commit on.** The repo already exists on GitHub (public, MIT, created by the owner; D8). Only the bootstrap commit (Task 01) goes to `main` directly; every later task is its own branch (`<type>/<ID>-<slug>`, e.g. `feat/17-catalogue-pagination`) and squash-merged PR. Branch protection with the `pr-gate` job as the required check starts at 14b, as soon as that check exists (Task 10).
 - Fast suite on every PR, full regression at night (ADR 0002). API and UI E2E tests run against the Docker Compose stack in CI, not against Render.
+- **Render runs a published image** (Phase 2): `deploy.yml` builds the image once, publishes it to GHCR with the commit as its tag, and tells Render to run it. Render does not build. Going back is deploying an earlier tag. Task 58 records it in ADR 0009.
+- **The deploy waits for its own commit** before the smoke tests, because Render serves the old version until the new one is healthy (Tasks 57 and 60).
+- **The deployed shop gets only the smoke tests.** The nightly regression stays on the Compose stack, and nothing pings the shop to keep it awake.
 - Decisions D1–D11 in the plan document apply.
 
 ## Task List
@@ -91,6 +94,17 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - [ ] 56 Improve the test reports landing page *(owner request, LOW; not a C6 prerequisite)*
 - [ ] C6 Checkpoint: Phase 1 complete *(owner sign-off)*
 
+### Phase 2: Deployment
+- [ ] 57 The app says which commit it runs
+- [ ] 58 Publish the app image from main *(owner makes the package public)*
+- [ ] 59 Create the Neon database and the Render service *(owner creates the accounts and enters the credentials)*
+- [ ] 60 Deploy every change and smoke test it *(owner saves the deploy hook)*
+- [ ] 61 Roll back a deployment *(owner agrees to the rehearsal)*
+- [ ] 62 Measure memory and wake-up time on Render
+- [ ] 63 Show the live shop in the documents
+- [ ] C7 Checkpoint: Phase 2 complete *(owner sign-off)*
+- [ ] 64 Release v1.0.0 *(owner confirms)*
+
 ### Gates
 | Checkpoint | Waits for | Blocks |
 |---|---|---|
@@ -99,13 +113,15 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 | C3 | 15–20 | 21, 24 |
 | C4 | C3, 21–27, 45 | 28, 30, 31, 33 |
 | C5 | C4, 28–33, 47 | 34, 38 |
-| C6 | C5, 34–38 | Phase 2 |
+| C6 | C5, 34–38 | 57, 58 |
+| C7 | C6, 57–63 | 64, Phase 3 |
 
 ### Parallelization
 - After 01 and 14a: tracks **02→05** (backend), **06** (frontend), **11→39**, **12**, **13** can run in parallel.
 - After C2: 15 and 16 in parallel, with the C2 follow-ups 40, 41 and 42 (independent of each other and of 15–20; 42 and Task 34 both edit `pr.yml`, so serialise them); then backend features (17–20) are mostly sequential because they share the record controller and service.
 - After C3: the cart backend (21→22, then 23 once 18, 20 and 22 are in) and the frontend pages (24→25→26) run in parallel; 27 joins them, serialised with 26 because both edit the catalogue page.
 - After C4: 28→29, 30, 31→32 and 33 run in parallel.
+- Phase 2 is a chain: 57→58→59→60. Then 61 and 62 run in parallel, and 63 closes it.
 
 ## Risks and Mitigations
 | Risk | Impact | Mitigation |
@@ -119,6 +135,9 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 | Scope creep in Phase 1 | Medium | Plan suggestion 7: polish v1 before adding anything; extras (a11y, k6, PactFlow) stay out of Phase 1. |
 | A Phase 1 library (Pact, openapi-diff, the OpenAPI validator) turns out incompatible with Java 25 or the Spring Boot version late | Medium | Task 02 checks the whole Phase 1 toolchain up front. |
 | Branch protection requires PRs to be up to date, so parallel PRs are rebased and re-run after every merge (no merge queue on a user-owned repo) | Low | Accepted as the cost of a strict gate; Task 34 orders cheap layers first to keep `pr.yml` fast. |
+| Free limits of Render or Neon change, or run out | Medium | Task 59 checks them again before creating anything; the shop is a demo, and no test before the merge depends on it. |
+| The app does not fit in 512 MB on the real server | Medium | Compose has had the same limit since Task 08; Task 59 shows it at the first deploy and Task 62 measures it. |
+| A migration works on the new version but breaks the one before, so there is no way back | Medium | Task 61 writes the rule: each migration works with the previous version. |
 
 ## Resolved Questions (2026-12-15)
 - **Java version:** Java 25 LTS (D7).

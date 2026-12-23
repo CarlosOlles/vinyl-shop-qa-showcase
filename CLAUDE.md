@@ -5,7 +5,7 @@ Portfolio project: a small online record shop (Spring Boot + PostgreSQL + vanill
 ## Backlog
 - Tasks.md board in [`tasks/board/`](tasks/board/); ordered index in [`tasks/plan.md`](tasks/plan.md); workflow and the `docker run` command in [`tasks/README.md`](tasks/README.md).
 - Move cards one lane at a time (`TODO` → `In Progress` → `To Review` → `In Review` → `Done`). Never mark your own work `Done`.
-- Checkpoint cards (`C1`…`C6`) are verification tasks: collect the evidence, then stop with a `NEEDS-OWNER` question. Only the owner signs them off, and the tasks after a checkpoint depend on it.
+- Checkpoint cards (`C1`…`C7`) are verification tasks: collect the evidence, then stop with a `NEEDS-OWNER` question. Only the owner signs them off, and the tasks after a checkpoint depend on it.
 - How skills, the board and the orchestrator work together is documented in [`docs/ai-assisted-development.md`](docs/ai-assisted-development.md). Update it in the same change whenever that workflow changes.
 
 ## Rules
