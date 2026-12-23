@@ -1,3 +1,21 @@
+## Review (round 2): APPROVED
+
+Reviewed at `25c6bd7`, then merged `main` with Task 50 (`894767d`, no conflicts). No blocking findings.
+
+- **Finding 1 (whole file fails): fixed.** Repeated with real reports in a copy of the repository, the other reports being those of run 51241837372. The import failure in `cart.test.ts` was produced again with Vitest: the page is written and says "1 failed", in "Unit, frontend". For the `@BeforeAll` exception, the Gradle report from round 1 was reused: the page is written with the failure in "Unit, backend". Both pages still count 424 tests.
+- **Finding 2 (changes that no test noticed): fixed.** All of them now make a test fail: no `count > cases` check, no `$Nested` removal, no `emptyReports` condition, no `attention` class. So do removing the new `!failed` condition and the `count === 0` check.
+- **Finding 3: left as it is.** The reason given is sound, and the docs state the limit.
+- **Finding 4: for its own card.** The handoff is right about the side effect: a `@Disabled` `@ParameterizedTest` can also make the script refuse the page when nothing failed. Rule F1 forbids skipped tests, so it does not block this task.
+- **Docs:** "Tests and cases" in `docs/test-strategy.md` matches the behaviour.
+- **Unchanged reports:** the reports of that nightly still give 424 tests and 603 cases.
+- **Scope:** only owned paths changed.
+
+**Tests:** `node --test .github/scripts/*.test.mjs` after the merge of `main`: 80 passed, 0 failed. The other suites were not run locally; `pr-gate` runs on the final head before the merge.
+
+**Skills used in the review:** code-review-and-quality, test-driven-development.
+
+---
+
 ## Review (round 1): CHANGES_REQUESTED
 
 Reviewed at `8ddfb91`, up to date with `main`, `pr-gate` green. One blocking finding. Everything else asked for is in place.
