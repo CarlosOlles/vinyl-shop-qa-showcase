@@ -83,6 +83,7 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - [ ] 49 Send the Gradle dependencies to GitHub *(found after 34; not a C6 prerequisite)*
 - [ ] 50 Fix the lower-severity dependency alerts *(found by 49, LOW; not a C6 prerequisite)*
 - [ ] 51 Fail on every disabled JUnit test *(found by the review of 43; not a C6 prerequisite)*
+- [ ] 52 Show the pyramid, the pipelines and the report in the README *(owner request; not a C6 prerequisite)*
 - [ ] 44 Fix backtracking regex in the Postgres version test *(SonarCloud bugfix, LOW; no dependencies, not a C6 prerequisite)*
 - [ ] C6 Checkpoint: Phase 1 complete *(owner sign-off)*
 
