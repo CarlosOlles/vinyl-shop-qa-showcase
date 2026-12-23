@@ -1,19 +1,19 @@
 # Application configuration. The first document holds the defaults, which are
-# also what production (Render + Neon) runs with: no profile active.
+# also what the container image runs with: no profile active.
 # Profiles:
 #   local - a developer machine against the Docker Compose database (Task 04).
 #   test  - automated tests (Testcontainers replaces the datasource, Task 05).
 #
 # Secrets never live in this file. Database credentials come only from environment
-# variables (a git-ignored .env locally, GitHub Secrets in CI, Render's environment
-# in production). ApplicationConfigTest fails the build if a username or password
-# gets a literal value or a fallback default here.
+# variables (a git-ignored .env, locally and in CI, ADR 0007). ApplicationConfigTest
+# fails the build if a username or password gets a literal value or a fallback
+# default here.
 
 spring:
   application:
     name: vinyl-shop
   datasource:
-    # Required in production: no default, so a missing variable stops the app at
+    # Required without a profile: no default, so a missing variable stops the app at
     # startup instead of silently pointing at the wrong database.
     url: ${DB_URL}
     username: ${DB_USERNAME}
@@ -28,7 +28,7 @@ spring:
     open-in-view: false
   flyway:
     # Migrations run on startup from classpath:db/migration (the default, stated
-    # here so it is easy to find); production, CI and local databases are all
+    # here so it is easy to find); local, test and CI databases are all
     # built by the same scripts. https://docs.spring.io/spring-boot/how-to/data-initialization.html
     locations: classpath:db/migration
     # Flyway silently skips a file whose name does not follow V<n>__<name>.sql
@@ -50,17 +50,17 @@ management:
   endpoints:
     web:
       # Only health is reachable over HTTP; the other endpoints (env, beans,
-      # heapdump...) would leak configuration on a public URL.
+      # heapdump...) would leak configuration to anyone who can reach the port.
       exposure:
         include: health
   endpoint:
     health:
-      # Public instance: report UP/DOWN only, not which component failed.
+      # Open to anyone, so report UP/DOWN only, not which component failed.
       show-details: never
 
 springdoc:
   # Defaults, stated here so they are easy to find: the spec is served at
-  # /v3/api-docs and Swagger UI at /swagger-ui.html. They stay on in production
+  # /v3/api-docs and Swagger UI at /swagger-ui.html. They stay on by default
   # on purpose: the documented API is part of the showcase.
   api-docs:
     path: /v3/api-docs

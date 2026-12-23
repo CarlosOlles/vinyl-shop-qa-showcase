@@ -90,7 +90,7 @@ class ApplicationIntegrationTest {
     @Test
     void runsOnThePinnedPostgresVersion() {
         // Guards against the container silently using a different server than
-        // Compose and production (e.g. a moving tag): the version comes from the
+        // Compose (e.g. a moving tag): the version comes from the
         // running server, not from the image string.
         // The variant suffix (-alpine) is optional in a tag and the server never
         // reports it, so only the part before it can be compared.

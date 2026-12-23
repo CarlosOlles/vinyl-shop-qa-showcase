@@ -236,7 +236,7 @@ class CartRepositoryTest {
         UUID id = repository.saveAndFlush(cart).getId();
         flushAndClear();
 
-        // A cleanup job for abandoned carts (or someone in Neon's SQL editor) will
+        // A cleanup job for abandoned carts (or someone in a SQL client) will
         // delete carts without going through JPA; ON DELETE CASCADE covers that.
         jdbc.update("DELETE FROM cart WHERE id = ?", id);
 

@@ -20,8 +20,8 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
  * <p><b>Layer:</b> integration (full Spring context, MockMvc instead of a real port).
  *
  * <p><b>Risk covered:</b> a broken configuration or dependency that stops the
- * context from starting; {@code /actuator/health} not exposed (Compose, CI and
- * Render use it as the liveness check); springdoc not serving {@code /v3/api-docs}
+ * context from starting; {@code /actuator/health} not exposed (Compose and
+ * CI use it as the liveness check); springdoc not serving {@code /v3/api-docs}
  * or Swagger UI (the OpenAPI checks of Tasks 23 and 30 read that spec).
  *
  * <p><b>Why this layer:</b> exposure of these endpoints is decided by

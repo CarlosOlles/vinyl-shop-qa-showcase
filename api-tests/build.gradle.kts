@@ -1,10 +1,10 @@
 // API end-to-end tests (REST Assured + JUnit) that run against an already running
-// app: the Compose stack locally and in CI, the public URL after a deploy. This
-// module deliberately has no dependency on :app: it can only reach the service
+// app: the Compose stack locally and in CI, or any other base URL. This module
+// deliberately has no dependency on :app: it can only reach the service
 // through HTTP, exactly like a real client.
 //
 // The suite is split by JUnit tags and run by two dedicated tasks:
-//   ./gradlew :api-tests:apiSmokeTest       only @Tag("smoke"): PR suite and post-deploy check
+//   ./gradlew :api-tests:apiSmokeTest       only @Tag("smoke"): PR suite
 //   ./gradlew :api-tests:apiRegressionTest  every test in the module: nightly regression
 // The base URL comes from -Dapi.baseUrl or API_BASE_URL (default http://localhost:8080),
 // see src/test/java/.../support/ApiConfig.java.

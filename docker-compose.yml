@@ -13,11 +13,11 @@ name: vinyl-shop
 
 services:
   postgres:
-    # Same major version as the production database: Neon's default for new
-    # projects is PostgreSQL 18 (checked 2026-12-15,
-    # https://neon.com/docs/postgresql/postgres-version-policy). The minor version
-    # is pinned too, so every machine and CI run uses the identical server;
-    # bump it on purpose, never by a moving tag.
+    # PostgreSQL 18 was chosen to match the hosted database the shop was first
+    # planned for. The shop is not deployed, but the version stays: the migrations
+    # and the tests are written and checked against it. The minor version is pinned
+    # too, so every machine and CI run uses the identical server; bump it on
+    # purpose, never by a moving tag.
     image: postgres:18.7-alpine
     environment:
       # The image creates this user (as superuser) and database on first start
@@ -45,8 +45,8 @@ services:
       start_period: 10s
 
   app:
-    # The same image that CI's end-to-end jobs and Render run (Dockerfile). Built
-    # from source by default; CI builds it from its already-tested jar instead
+    # The same image that CI's end-to-end jobs run (Dockerfile). Built from source
+    # by default; CI builds it from its already-tested jar instead
     # (JAR_SOURCE=prebuilt, see the Dockerfile).
     build:
       context: .
@@ -59,7 +59,7 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      # No Spring profile: the container runs with the production defaults of
+      # No Spring profile: the container runs with the defaults of
       # application.yml, only pointed at the Compose database. The host is the
       # service name on the Compose network, so DB_URL from .env (which points
       # at localhost for bootRun) is deliberately not used here.
@@ -72,8 +72,9 @@ services:
     deploy:
       resources:
         limits:
-          # Same memory as Render's free web service, so a JVM that does not fit
-          # there fails here first (JVM flags in the Dockerfile).
+          # The size of the free server the shop was first planned for. It is
+          # not deployed, but the limit stays so that a change that needs much more
+          # memory fails here and in CI (JVM flags in the Dockerfile).
           memory: 512M
     healthcheck:
       # Healthy when Actuator reports UP: wget exits non-zero on the 503 that
