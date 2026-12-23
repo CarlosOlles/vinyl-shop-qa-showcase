@@ -156,21 +156,80 @@ describe('removeAnalytics', () => {
 });
 
 describe('toIndexPage', () => {
-  const run = { commit: 'abcdef1234567', date: new Date('2026-12-23T01:07:00Z') };
+  const run = {
+    commit: 'abcdef1234567',
+    date: new Date('2026-12-23T01:07:00Z'),
+    repository: 'https://github.com/owner/shop',
+    runId: '42',
+    hasPyramid: true,
+    screenshots: ['allure', 'pyramid'],
+  };
+  const linkTo = (html, page) =>
+    html.match(new RegExp(`<a href="${page}/">(?:(?!</a>)[^])*</a>`))?.[0] ?? '';
 
-  it('links to both reports', () => {
-    const html = toIndexPage({ ...run, hasPyramid: true });
+  it('names the commit, the date and the pipeline run', () => {
+    const html = toIndexPage(run);
 
-    assert.match(html, /href="allure\/"/);
-    assert.match(html, /href="pyramid\/"/);
-    assert.match(html, /abcdef1/);
+    assert.match(html, /href="https:\/\/github\.com\/owner\/shop\/commit\/abcdef1234567"/);
+    assert.match(html, /2026-12-23 01:07 UTC/);
+    assert.match(html, /href="https:\/\/github\.com\/owner\/shop\/actions\/runs\/42"/);
+  });
+
+  it('shows each report with its name and its screenshot in one link', () => {
+    const html = toIndexPage(run);
+
+    for (const [page, name] of [
+      ['allure', 'Allure report'],
+      ['pyramid', 'Test pyramid'],
+    ]) {
+      const link = linkTo(html, page);
+      assert.ok(link.includes(name), `${name} is in the link`);
+      assert.ok(link.includes(`src="screenshots/${page}-light.png"`));
+      assert.ok(link.includes(`srcset="screenshots/${page}-dark.png"`));
+    }
+  });
+
+  // Without the size the text jumps when the image arrives.
+  it('gives every image an alternative text and its size', () => {
+    const images = toIndexPage(run).match(/<img\b[^>]*>/g) ?? [];
+
+    assert.equal(images.length, 2);
+    for (const image of images) {
+      assert.match(image, / alt="[^"]+"/);
+      assert.match(image, / width="\d+" height="\d+"/);
+    }
+  });
+
+  // A local build without a browser, or a browser that failed in the nightly.
+  it('keeps the links without the screenshots', () => {
+    const html = toIndexPage({ ...run, screenshots: [] });
+
+    assert.match(linkTo(html, 'allure'), /Allure report/);
+    assert.match(linkTo(html, 'pyramid'), /Test pyramid/);
+    assert.doesNotMatch(html, /<img|<source|screenshots\//);
+  });
+
+  it('leaves out only the screenshot that is missing', () => {
+    const html = toIndexPage({ ...run, screenshots: ['pyramid'] });
+
+    assert.doesNotMatch(linkTo(html, 'allure'), /<img/);
+    assert.match(linkTo(html, 'pyramid'), /<img/);
   });
 
   // There is no pyramid page when a test belongs to no layer.
   it('says that the pyramid is missing instead of linking to nothing', () => {
-    const html = toIndexPage({ ...run, hasPyramid: false });
+    const html = toIndexPage({ ...run, hasPyramid: false, screenshots: ['allure'] });
 
-    assert.doesNotMatch(html, /href="pyramid\/"/);
+    assert.match(html, /Test pyramid/);
     assert.match(html, /not available for this run/);
+    assert.doesNotMatch(html, /pyramid\/|pyramid-(light|dark)/);
+    assert.match(linkTo(html, 'allure'), /<img/);
+  });
+
+  it('has no script and loads nothing from another site', () => {
+    const html = toIndexPage(run);
+
+    assert.doesNotMatch(html, /<script|<link|@import|url\(/);
+    assert.doesNotMatch(html, /(?:src|srcset)="(?:https?:)?\/\//);
   });
 });

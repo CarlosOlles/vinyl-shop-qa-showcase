@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Portfolio project: a small online record shop (Spring Boot + PostgreSQL + vanilla TypeScript frontend) whose real purpose is to show a complete QA automation setup. The full plan is in [`vinyl-shop-qa-showcase-plan.md`](vinyl-shop-qa-showcase-plan.md); decisions D1–D11 at the end of it are binding. The repo is public at `github.com/CarlosOlles/vinyl-shop-qa-showcase` (MIT) from the first push.
+Portfolio project: a small online record shop (Spring Boot + PostgreSQL + vanilla TypeScript frontend) whose real purpose is to show a complete QA automation setup. The full plan is in [`vinyl-shop-qa-showcase-plan.md`](vinyl-shop-qa-showcase-plan.md); decisions D1–D12 at the end of it are binding. The repo is public at `github.com/CarlosOlles/vinyl-shop-qa-showcase` (MIT) from the first push.
 
 ## Backlog
 - Tasks.md board in [`tasks/board/`](tasks/board/); ordered index in [`tasks/plan.md`](tasks/plan.md); workflow and the `docker run` command in [`tasks/README.md`](tasks/README.md).
@@ -46,7 +46,7 @@ Local database and app (needs a running Docker engine):
 - `docker build --build-arg JAR_SOURCE=prebuilt -t vinyl-shop-app .`: package the jar from `./gradlew :app:bootJar` instead of compiling inside the image (what CI does).
 
 API tests (`api-tests/`, REST Assured against an already running app; start it first with `docker compose up --build -d --wait`):
-- `./gradlew :api-tests:apiSmokeTest`: only the `@Tag("smoke")` tests (PR suite, post-deploy check).
+- `./gradlew :api-tests:apiSmokeTest`: only the `@Tag("smoke")` tests (PR suite).
 - `./gradlew :api-tests:apiRegressionTest`: every API test, smoke included (nightly regression).
 - Requests to `/api` start with `OpenApiValidation.requestSpec()`, which fails the test when an answer breaks `docs/openapi.yaml`; error answers are also checked with `ProblemDetails`. Tag classes `regression` and one happy path per area `smoke`.
 - Base URL: `-Dapi.baseUrl=https://...` on the Gradle command line, or the `API_BASE_URL` environment variable; default `http://localhost:8080`. Both tasks always run (never up to date).
@@ -69,14 +69,15 @@ UI E2E tests (`e2e/`, Playwright against an already running app; start it first 
 
 Pipeline scripts (`.github/scripts/`, plain Node, no install):
 - `node --test .github/scripts/*.test.mjs`: their unit tests.
+- `node .github/scripts/traceability-check.mjs`: check that the files and tests named in `docs/traceability.md` exist and that its summary table is right. Run it after renaming, moving or deleting a test.
 - `node .github/scripts/test-pyramid-report.mjs`: write `build/test-pyramid/index.html`, the tests per layer, from the reports in the working copy. Fails when a test belongs to no layer; the rule is in `docs/test-strategy.md`, "Test pyramid report".
 
 Test report (`allure/`, run `npm --prefix allure ci --ignore-scripts` once; details in [`allure/README.md`](allure/README.md)):
-- `npm --prefix allure run build`: write `build/test-report/` (Allure with history, plus the pyramid page) from the results in the working copy. The Java suites always leave results; Vitest and Playwright only with their Allure reporter.
+- `npm --prefix allure run build`: write `build/test-report/` (Allure with history, plus the pyramid page) from the results in the working copy. The Java suites always leave results; Vitest and Playwright only with their Allure reporter. The entry page gets its screenshots with the Playwright of `e2e/`; without it the build warns and the page has only text links.
 - `npm --prefix allure test`: unit tests of the report script; `pipeline-checks` runs them on every pull request.
 
 CI (`.github/workflows/pr.yml`, runs on every pull request to `main` and again on every push to `main`, which saves the Gradle and npm caches that PR runs restore, Task 42). `gh pr checks <PR>` / `gh run watch` follow a run. Jobs, cheap ones first:
-- `pipeline-checks`: `actionlint` and the unit tests of the pipeline's scripts (`node --test .github/scripts/*.test.mjs allure/*.test.mjs`).
+- `pipeline-checks`: `actionlint` and the unit tests of the pipeline's scripts (`node --test .github/scripts/*.test.mjs allure/*.test.mjs`), and the check of `docs/traceability.md`.
 - `dependency-scan`: fails on a high or critical vulnerability in the Gradle and npm dependencies (`docs/test-strategy.md`, "Dependency vulnerabilities", also for running it locally and fixing a finding).
 - `frontend`: lint, then the unit tests with `-- --coverage`. `e2e-lint`: lint and type check of `e2e/`.
 - `contract`: `./gradlew contractTest :app:openApiCheck`, then fails if that changed `frontend/pacts/`. After changing the frontend's API client, run `./gradlew contractTest` and commit the pact.

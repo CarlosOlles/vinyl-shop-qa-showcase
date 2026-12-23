@@ -438,7 +438,7 @@ jobs:
     needs: [frontend, backend, contract, e2e]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     # Both only to read: the history of earlier runs, and whether Pages is enabled.
     permissions:
       contents: read
@@ -454,7 +454,9 @@ jobs:
         with:
           node-version-file: frontend/.nvmrc
           cache: npm
-          cache-dependency-path: allure/package-lock.json
+          cache-dependency-path: |
+            allure/package-lock.json
+            e2e/package-lock.json
       # No install scripts: Allure needs none, and its output becomes a public page.
       - name: Install Allure
         run: npm ci --ignore-scripts
@@ -524,6 +526,28 @@ jobs:
           else
             echo "::warning title=No test history::No earlier run has a history, so the report starts a new one. Expected only in the first run."
           fi
+
+      # A browser for the screenshots of the entry page: the Playwright of the UI tests, with
+      # the cache that the job e2e has just used. Without it the page only has text links, so
+      # a failure or a slow download here must not stop the report: continue-on-error, and
+      # time limits well below the one of the job.
+      - name: Install Playwright for the screenshots
+        continue-on-error: true
+        timeout-minutes: 2
+        run: npm ci --ignore-scripts
+        working-directory: e2e
+      - name: Cache the Playwright browser
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('e2e/package-lock.json') }}
+      - name: Install Chromium
+        continue-on-error: true
+        timeout-minutes: 3
+        run: npx playwright install --with-deps chromium
+        working-directory: e2e
 
       - name: Build the report
         run: npm run build

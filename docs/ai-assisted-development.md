@@ -26,18 +26,20 @@ The owner (a human) writes the plan, takes every product and architecture decisi
 
 A **skill** is a packaged set of instructions that Claude Code loads when a piece of work matches it: a process, a checklist and the mistakes to avoid. Skills make the agent's behaviour repeatable: the same kind of task is done the same way every time, and the rules can be improved like any other file.
 
-The skills and agent definitions are maintained privately, outside this repository; overviews of the custom pieces are in [`tooling/`](tooling/). Each agent chooses the skills a task needs and records them in the task card, so every card shows which skills were used for it. To make that choice the same in every task, every agent (worker, documenter and reviewer) starts with `using-agent-skills` loaded: the meta-skill that decides which other skills apply. When no installed skill fits, the agent searches for one with `find-skills` but never installs it on its own: it lists the candidates in the task card for the owner to approve and carries on with the installed skills. The reviewer also always starts with `code-review-and-quality` loaded: every review needs that checklist, so it is not left to a choice made per task. It can still add other skills (security, testing) when a task calls for them.
+The skills and agent definitions are maintained privately, outside this repository; overviews of the custom pieces are in [`tooling/`](tooling/). Each agent chooses the skills a task needs and records them in the task card, so every card shows which skills were used for it. To make that choice the same in every task, every agent (worker, documenter and reviewer) starts with `using-agent-skills` loaded: the meta-skill that decides which other skills apply. Skills that are not installed yet are looked for once per run, by the orchestrator (see "Skill gap check" below). An agent searches with `find-skills` itself only when its task turns up a need that check did not cover; it never installs a skill on its own: it lists the candidates in the task card for the owner to approve and carries on with the closest installed skill. The reviewer also always starts with `code-review-and-quality` loaded: every review needs that checklist, so it is not left to a choice made per task. It can still add other skills (security, testing) when a task calls for them.
 
 **Loaded is not used.** An audit on 2026-12-17 of the agent transcripts showed that preloading the meta-skill was not enough: 66 of the 68 agents run so far had never invoked a skill, yet their task cards listed skills as "used". Three changes close that gap:
 
 - **The dispatch names the skills.** The orchestrator adds a `Skills:` line to each worker's assignment, picked from the card (behaviour change: `test-driven-development` and `incremental-implementation`; library APIs: `source-driven-development`; and so on), and checks the worker's report covers it before asking for review.
-- **A hook enforces the gate.** The worker and documenter definitions carry a `PreToolUse` hook that refuses file edits until the agent has invoked at least one skill with the `Skill` tool, and tells it which skills fit which work. It cannot see edits made through the shell, so the next two points still matter.
+- **A hook enforces the gate.** The worker and documenter definitions carry a `PreToolUse` hook that refuses file edits until the agent has invoked at least one skill with the `Skill` tool (`find-skills` does not count, because it only searches for skills to install), and tells it which skills fit which work. It cannot see edits made through the shell, so the next two points still matter.
 - **The record must be honest and is checked.** "Skills used" lists only skills actually invoked, each with evidence (for example the test that was written and seen failing first). The reviewer treats a missing or unsupported record as a finding.
+
+**Skill gap check.** Up to 2026-12-23 no agent had ever used `find-skills`: a general skill such as `test-driven-development` always fits well enough, so nobody asked whether a dedicated one existed. The orchestrator now asks once per run. It compares the technologies of the pending tasks with the installed skills, searches online for the ones no skill covers, and records the result in its ledger. Candidates are proposed to the owner in the session report; they never hold up a task, and nothing is installed without the owner's approval.
 
 | Stage | Skill | Why it is used here |
 |---|---|---|
 | Every stage | `using-agent-skills` | Picks the skills that apply to each piece of work. Always loaded into the worker, documenter and reviewer agents at startup. |
-| Every stage | `find-skills` | Searches for a skill when none of the installed ones fits; candidates are only proposed, and the owner decides what gets installed. |
+| Orchestration | `find-skills` | Searches online, once per run, for skills covering technologies that no installed skill covers; candidates are only proposed, and the owner decides what gets installed. |
 | Planning | `planning-and-task-breakdown` | Turns the project plan into small, ordered tasks with acceptance criteria and verification, and creates the board. |
 | Planning | `constraint-driven-development` | Writes the quality bar (`CONSTRAINTS.md`) as a contract and watches for anything that lowers it: skipped tests, weakened assertions, lowered thresholds. For a QA portfolio this is the most important guard-rail. |
 | Planning | `context-engineering` | Keeps `CLAUDE.md` short and useful, so every session and every agent starts with the project's rules. |
@@ -46,11 +48,12 @@ The skills and agent definitions are maintained privately, outside this reposito
 | Implementation | `api-and-interface-design` | The REST API's shared rules (errors, pagination, money) are settled before any endpoint, because Pact contracts and the OpenAPI baseline freeze them. |
 | Implementation | `source-driven-development` | Library usage (Spring Boot, Testcontainers, Pact, Playwright, PIT) is checked against official documentation instead of memory, because these APIs change between versions. |
 | Implementation | `frontend-ui-engineering`, `fixing-accessibility` | Framework-free TypeScript frontend with semantic, accessible markup, which also gives Playwright robust role-based selectors. |
+| Implementation | `frontend-design` | The visual direction, layout and typography of a page people see first, such as the entry page of the test reports. The two skills above then make it responsive and accessible. |
 | Implementation | `security-and-hardening` | JWT, roles and secrets handling (v3 and v4). |
 | Implementation | `debugging-and-error-recovery` | Root-cause analysis when something fails, instead of retrying or guessing. |
-| Delivery | `ci-cd-and-automation` | The PR, nightly and deploy workflows, Allure and Slack. |
+| Delivery | `ci-cd-and-automation` | The PR and nightly workflows, Allure and Slack. |
 | Delivery | `git-workflow-and-versioning` | Branches, conventional commits, releases and changelog. |
-| Delivery | `shipping-and-launch` | Deployment to Render + Neon and the final publication. |
+| Delivery | `shipping-and-launch` | The final publication. |
 | Documentation | `documentation-and-adrs` | Test strategy, ADRs and the triage guide. |
 | Review | `code-review-and-quality` | The reviewer's checklist: correctness, tests, architecture, security, documentation. Always loaded into the reviewer agent at startup. |
 | QA skills (Phase 3) | `skill-creator` | Creates and evaluates the project's own QA skills in `.claude/skills/`. |
@@ -156,7 +159,7 @@ sequenceDiagram
 
 ## 4. Where the human stays in the loop
 
-- The **plan** and decisions D1–D11 are the owner's; agents propose and the owner decides.
+- The **plan** and decisions D1–D12 are the owner's; agents propose and the owner decides.
 - **Checkpoint cards** stop the flow until the owner signs off the evidence collected for them.
 - **Owner questions** are never answered by an agent.
 - **Outward-facing actions** need explicit confirmation: the first push, repository settings, creating issues, secrets, Slack. The repository is public, so everything pushed is published.

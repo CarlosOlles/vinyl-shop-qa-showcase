@@ -93,7 +93,7 @@ Someone who has not seen the failure must be able to reproduce it from the issue
 | Field | What to write | Required |
 |---|---|---|
 | Triage category | The category from this guide | Yes |
-| Where it was detected | PR pipeline, nightly regression, manual testing or production | Yes |
+| Where it was detected | PR pipeline, nightly regression or manual testing | Yes |
 | Version / commit | The commit that was tested, not the latest one on `main` | Yes |
 | Steps to reproduce | The command and the name of the test, or numbered steps | Yes |
 | Expected result | What the requirement says, with a link to the story | Yes |

@@ -2,7 +2,7 @@
 
 - **Status:** Proposed | Accepted | Superseded by [ADR NNNN](NNNN-title.md) | Deprecated
 - **Date:** YYYY-MM-DD
-- **Related:** plan decisions (D1–D11), tasks, other ADRs
+- **Related:** plan decisions (D1–D12), tasks, other ADRs
 
 ## Context
 

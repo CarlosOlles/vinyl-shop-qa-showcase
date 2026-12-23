@@ -1,7 +1,7 @@
 # Implementation Plan: Vinyl Shop QA showcase — Phases 0 and 1
 
 ## Overview
-Build the foundation (Phase 0) and the v1 shop with its full test pyramid, CI pipelines and reporting (Phase 1), as described in [`vinyl-shop-qa-showcase-plan.md`](../vinyl-shop-qa-showcase-plan.md). Phases 2–7 (deployment, AI skills, v2–v4 with injected bugs, publication) are planned in that document and will be broken down into tasks when Phase 1 is done.
+Build the foundation (Phase 0) and the v1 shop with its full test pyramid, CI pipelines and reporting (Phase 1), as described in [`vinyl-shop-qa-showcase-plan.md`](../vinyl-shop-qa-showcase-plan.md). Phase 2 (deployment) was dropped by the owner on 2026-12-23 (D12). Phases 3–7 (AI skills, v2–v4 with injected bugs, publication) are planned in that document and are not broken down into tasks yet.
 
 ## Architecture Decisions
 - One Spring Boot service serves the REST API and the built frontend: one deployable, no CORS (ADR 0003).
@@ -16,8 +16,8 @@ Build the foundation (Phase 0) and the v1 shop with its full test pyramid, CI pi
 - **Flyway versions are assigned in the cards** so parallel tasks never collide: V1 baseline with the `unaccent` extension (04), V2 `record` table and V3 seed (16), V4 cart (21). A task that needs an unplanned migration takes the next free number when its PR is rebased onto `main`.
 - **Contract files are committed** in `frontend/pacts/` and contract tests are their own suite on both sides (D11): `npm test` and `./gradlew test` are unit/integration only; `npm run test:pact` and `./gradlew contractTest` are the contract layer.
 - **Branches and PRs from the second commit on.** The repo already exists on GitHub (public, MIT, created by the owner; D8). Only the bootstrap commit (Task 01) goes to `main` directly; every later task is its own branch (`<type>/<ID>-<slug>`, e.g. `feat/17-catalogue-pagination`) and squash-merged PR. Branch protection with the `pr-gate` job as the required check starts at 14b, as soon as that check exists (Task 10).
-- Fast suite on every PR, full regression at night (ADR 0002). API and UI E2E tests run against the Docker Compose stack in CI, not against Render.
-- Decisions D1–D11 in the plan document apply.
+- Fast suite on every PR, full regression at night (ADR 0002). API and UI E2E tests run against the Docker Compose stack in CI.
+- Decisions D1–D12 in the plan document apply.
 
 ## Task List
 
@@ -83,8 +83,15 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - [ ] 49 Send the Gradle dependencies to GitHub *(found after 34; not a C6 prerequisite)*
 - [ ] 50 Fix the lower-severity dependency alerts *(found by 49, LOW; not a C6 prerequisite)*
 - [ ] 51 Fail on every disabled JUnit test *(found by the review of 43; not a C6 prerequisite)*
+- [ ] 52 Show the pyramid, the pipelines and the report in the README *(owner request; not a C6 prerequisite)*
+- [ ] 53 Check when the nightly really starts *(found by C6, LOW; not a C6 prerequisite)*
+- [ ] 54 Check the traceability references automatically *(found by C6, LOW; not a C6 prerequisite)*
+- [ ] 55 Show the Slack messages in the README *(owner request; not a C6 prerequisite)*
 - [ ] 44 Fix backtracking regex in the Postgres version test *(SonarCloud bugfix, LOW; no dependencies, not a C6 prerequisite)*
+- [ ] 56 Improve the test reports landing page *(owner request, LOW; not a C6 prerequisite)*
 - [ ] C6 Checkpoint: Phase 1 complete *(owner sign-off)*
+- [ ] 57 Show the shop in the README *(owner request, instead of Phase 2)*
+- [ ] 58 Remove the deployment from the code comments *(found by 57, LOW)*
 
 ### Gates
 | Checkpoint | Waits for | Blocks |
@@ -94,7 +101,7 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 | C3 | 15–20 | 21, 24 |
 | C4 | C3, 21–27, 45 | 28, 30, 31, 33 |
 | C5 | C4, 28–33, 47 | 34, 38 |
-| C6 | C5, 34–38 | Phase 2 |
+| C6 | C5, 34–38 | Phase 3 |
 
 ### Parallelization
 - After 01 and 14a: tracks **02→05** (backend), **06** (frontend), **11→39**, **12**, **13** can run in parallel.

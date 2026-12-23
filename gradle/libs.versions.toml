@@ -36,7 +36,7 @@ assertj = "3.27.7"
 
 # REST Assured 7 sends requests with the JDK HttpClient and no longer bundles
 # Groovy; JSON path support is the separate json-path-gpath module.
-rest-assured = "7.0.0"
+rest-assured = "7.0.1"
 # Atlassian's validator moved from swagger-request-validator-* to
 # openapi-request-validator-* in 3.0.0 (needs Java 21+). It validates OpenAPI 3.0.
 # Built against REST Assured 5.5, but works with the 7.0 above on Java 25 (Task 30).
@@ -74,11 +74,11 @@ node-gradle = "7.1.0"
 # version itself; the dependency scan of the pull request says if that was too early.
 #
 # Jackson 2: the node-gradle plugin (2.14.2) and openapi-request-validator (2.21.3).
-jackson2 = "2.21.10"
+jackson2 = "2.23.1"
 # Bouncy Castle: the plugin driver of pact-jvm (1.81).
 bouncycastle = "1.87"
 # Guava: openapi-diff and openapi-request-validator (32.1.3-android).
-guava = "33.7.2-jre"
+guava = "33.8.0-jre"
 # Commons Lang: Commons Compress in the Spring Boot plugin (3.16.0). Same version as
 # Spring Boot manages for the application.
 commons-lang3 = "3.21.0"
