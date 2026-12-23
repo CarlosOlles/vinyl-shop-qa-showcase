@@ -90,10 +90,10 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - [ ] 54 Check the traceability references automatically *(found by C6, LOW; not a C6 prerequisite)*
 - [ ] 55 Show the Slack messages in the README *(owner request; not a C6 prerequisite)*
 - [ ] 44 Fix backtracking regex in the Postgres version test *(SonarCloud bugfix, LOW; no dependencies, not a C6 prerequisite)*
-- [ ] 56 Improve the test reports landing page *(owner request, LOW; not a C6 prerequisite)*
+- [x] 56 Improve the test reports landing page *(owner request, LOW; not a C6 prerequisite)*
 - [ ] C6 Checkpoint: Phase 1 complete *(owner sign-off)*
-- [ ] 57 Show the shop in the README *(owner request, instead of Phase 2)*
-- [ ] 58 Remove the deployment from the code comments *(found by 57, LOW)*
+- [x] 57 Show the shop in the README *(owner request, instead of Phase 2)*
+- [x] 58 Remove the deployment from the code comments *(found by 57, LOW)*
 
 ### Phase 3: AI skills for QA
 - [ ] 59 Conventions for the QA skills
