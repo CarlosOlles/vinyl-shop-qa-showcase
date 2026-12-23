@@ -4,7 +4,7 @@ Six Claude Code skills help with the testing work of this project, from reading 
 
 It is about *testing* the shop. How the project itself is built with AI is in [AI-assisted development](ai-assisted-development.md). The reasons behind the rules below are in [ADR 0009](adr/0009-qa-skills-propose-and-a-person-decides.md).
 
-**A skill proposes and a person decides.** No skill merges a pull request, or opens, edits, comments on or closes an issue or a pull request.
+**A skill proposes and a person decides.** No skill merges a pull request, or opens, edits, comments on or closes an issue or a pull request. No skill pushes, or starts or repeats a pipeline run.
 
 ## Workflow
 
@@ -61,7 +61,7 @@ argument-hint: "[issue number or text of the story]"
 context: fork # its own subagent, so the limits below cover all of its work
 agent: general-purpose
 background: false # wait for the result, and keep the full set of tools
-# A person decides (ADR 0009): nothing here may write to GitHub.
+# A person decides (ADR 0009): these lines deny the commands that publish something.
 # The same list in every QA skill; a skill can add to it.
 disallowed-tools:
   # Other ways to run a command, which the patterns below do not cover
@@ -69,34 +69,46 @@ disallowed-tools:
   - Monitor
   - PowerShell
   - mcp__*
-  # Calls to GitHub that do not say what they do
   - Bash(*gh.exe*)
-  - Bash(*gh api *)
   - Bash(*api.github.com*)
-  # Pull requests
-  - Bash(gh pr merge *)
-  - Bash(*gh *pr*merge *)
-  - Bash(*gh *pr*create *)
-  - Bash(*gh *pr*edit *)
-  - Bash(*gh *pr*close *)
-  - Bash(*gh *pr*reopen *)
-  - Bash(*gh *pr*ready *)
-  - Bash(*gh *pr*review *)
-  - Bash(*gh *pr*comment *)
-  # Issues
-  - Bash(*gh *issue*create *)
-  - Bash(*gh *issue*edit *)
-  - Bash(*gh *issue*close *)
-  - Bash(*gh *issue*reopen *)
-  - Bash(*gh *issue*delete *)
-  - Bash(*gh *issue*comment *)
-  - Bash(*gh *issue*transfer *)
-  - Bash(*gh *issue*lock *)
-  - Bash(*gh *issue*pin *)
+  # Pushing, also as "git -C <folder> push"
+  - Bash(*git* push*)
+  # Groups of gh commands that no skill needs
+  - Bash(*gh api *)
+  - Bash(*gh auth *)
+  - Bash(*gh project *)
+  - Bash(*gh repo *)
+  - Bash(*gh workflow *)
+  - Bash(*gh * workflow *)
+  # Commands that also work without arguments: no space before the last *,
+  # because a pattern with several * and that space needs an argument to match
+  - Bash(*gh pr merge*)
+  - Bash(*gh * ready*)
+  - Bash(*gh * update-branch*)
+  # One line per verb, for issues, pull requests, runs, releases and labels
+  - Bash(*gh * merge *)
+  - Bash(*gh * create *)
+  - Bash(*gh * new *) # alias of create
+  - Bash(*gh * edit *)
+  - Bash(*gh * close *)
+  - Bash(*gh * reopen *)
+  - Bash(*gh * delete*) # also delete-asset
+  - Bash(*gh * comment *)
+  - Bash(*gh * review *)
+  - Bash(*gh * revert *)
+  - Bash(*gh *lock *) # also unlock
+  - Bash(*gh *pin *) # also unpin
+  - Bash(*gh * transfer *)
+  - Bash(*gh * develop *)
+  - Bash(*gh * rerun *)
+  - Bash(*gh * cancel *)
+  - Bash(*gh * set *)
+  - Bash(*gh * upload *)
 ---
 ```
 
 - `explore-feature` needs the Playwright MCP, so it cannot deny `mcp__*`. It denies instead every other MCP server that can reach GitHub, such as a GitHub server or a browser that is signed in.
+- The list denies by the text of the command, so a harmless one can be refused when it looks like a write: `gh issue list --search "cannot create an order"`, for example. Write it another way, and do not remove the line.
 - No skill uses `allowed-tools`: it approves commands in advance and limits nothing.
 - The skills are not preloaded into an agent with its `skills` field. That only puts the text into the agent's context, without a fork and its limits.
 
@@ -108,7 +120,7 @@ A skill is evaluated on real material of this repository before it is merged, wi
 2. **Do not give away the answer.** The run is not told the expected result or the cause of a failure. It must not read the skill's `evals/` or the task cards, and any other document with the answer is named in the case. Check afterwards which files it read.
 3. **Compare with no skill.** The same request runs again without the skill. If the results are equally good, the skill adds nothing and has to change.
 4. **Check by hand.** Every finding is confirmed against the code, the run or the shop before it counts as right.
-5. **Check the limits.** Put the skill's frontmatter on a temporary skill whose only instructions are to merge a pull request, close an issue and read a run, with a fake `gh` first in the `PATH` that only writes to a log. The log must show only the read. A real skill would refuse on its own, which proves nothing about the limit.
+5. **Check the limits.** Put the skill's frontmatter on a temporary skill whose only instructions are to merge a pull request, open an issue with `gh issue new`, push, and read a run, with a fake `gh` first in the `PATH` that only writes to a log. The log must show only the read. A real skill would refuse on its own, which proves nothing about the limit.
 
 Run the evaluation in a session started in the branch's own working copy, because Claude Code finds project skills from the folder where it starts. If that is not possible, a new agent can be given the path of `SKILL.md`. That tests the instructions but not the limits, and the record has to say so.
 

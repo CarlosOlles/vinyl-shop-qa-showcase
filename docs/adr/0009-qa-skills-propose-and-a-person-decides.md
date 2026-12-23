@@ -16,10 +16,10 @@ Phase 3 adds six Claude Code skills for QA work: `story-to-test-cases`, `explore
 
 1. **Each skill is a folder `.claude/skills/<name>/` with a `SKILL.md`**, versioned with the code it is about.
 2. **A skill links to the project's documents and does not repeat their rules.** It says which document to read for which step. If a rule is wrong, the document is corrected, not the skill.
-3. **A skill proposes and a person decides.** No skill merges a pull request, or opens, edits, comments on or closes an issue or a pull request. It returns a proposal or, for `write-tests` and `fix-broken-test`, uncommitted changes in the working copy.
+3. **A skill proposes and a person decides.** No skill merges a pull request, or opens, edits, comments on or closes an issue or a pull request. No skill pushes, or starts or repeats a pipeline run. It returns a proposal or, for `write-tests` and `fix-broken-test`, uncommitted changes in the working copy.
 4. **Claude Code enforces that limit through two frontmatter fields, used together in every QA skill:**
    - `context: fork` runs the skill in its own subagent.
-   - `disallowed-tools` denies the commands that write to GitHub, and the tools that could be used to go around that list.
+   - `disallowed-tools` denies a list of commands and tools. The list covers every `gh` command (2.106.1) that changes an issue, a pull request, a run, a workflow, a release or a repository, plus `git push`, `gh api`, and the tools that could run any of them another way. "Consequences" says what it leaves out.
 
 The exact block to copy, the other fields and the format of the output are in [AI in QA](../ai-in-qa.md#how-a-skill-is-written).
 
@@ -30,14 +30,14 @@ The official documentation ([frontmatter reference](https://code.claude.com/docs
 - `allowed-tools` only approves tools in advance. Claude can still call the ones that are not listed, so it limits nothing. The QA skills do not use it.
 - `disallowed-tools` denies calls while the skill is active. Without `context: fork` that lasts for the rest of the turn; with it, it applies to the calls of the skill's subagent, so it covers all of the skill's work and nothing after it.
 
-The documentation does not say whether `disallowed-tools` accepts patterns such as `Bash(gh pr merge *)`, so this was tried on Claude Code 2.1.355 on Windows, with a fake `gh` that only wrote to a log and an allow rule for every `gh` command:
+The documentation does not say whether `disallowed-tools` accepts patterns such as `Bash(gh pr merge *)`, so this was tried on Claude Code 2.1.355 on Windows, with a fake `gh` that only wrote to a log and allow rules for `gh` and `git`:
 
 | What was tried | Result |
 |---|---|
-| 13 commands that write, from a skill with the block (also with `-R`, after `&&`, inside `sh -c`, as `gh.exe` and through `gh api`) | All denied, although the allow rule matched |
-| 6 commands that read (`gh run view`, `gh pr diff`, `gh issue view --comments` and similar) | All ran |
+| 31 commands that write, from a skill with the block: merge, `create` and its alias `new`, `ready` and `merge` without arguments, `lock`, `review`, `workflow run`, `run rerun`, `git push` and others, also with `-R`, after `&&`, inside `sh -c` and as `gh.exe` | All denied, although allow rules matched most of them |
+| 14 commands that are harmless: 10 that read with `gh` (such as `gh run view`, `gh run download`, `gh pr diff` and `gh pr list --state merged`), `git status`, `git diff`, `git log` and an `echo` whose text looks like a write | All ran |
 | The `Agent`, `Monitor` and `PowerShell` tools and a tool of an MCP server, from a skill with the block | Denied, although allow rules matched `PowerShell` and the MCP tool |
-| A skill started by a subagent, and by another skill inside that subagent | Its merge was denied |
+| A skill started by a subagent, and by another skill inside that subagent | Its merge, `gh pr lock` and `gh issue new` were denied |
 | `gh pr merge` from the agent that had just used the skill | Ran, so the `reviewer` agent can use a skill and then merge |
 
 ## Alternatives considered
@@ -53,6 +53,7 @@ The documentation does not say whether `disallowed-tools` accepts patterns such 
 
 - The limit does not depend on the permission settings of whoever clones the repository, and it does not change how the project is built.
 - **It stops mistakes, not an attacker.** The rules match the text of a command, and the documentation says they [are not a security boundary](https://code.claude.com/docs/en/permissions#bash-rule-limits): a script written to a file and then run could still call GitHub. For merges there is a second barrier: the ruleset on `main` accepts only pull requests with a green `pr-gate`. For issues there is none.
+- **The list names what is denied, so it is not complete.** It leaves out `gh label clone`, and the commands for the user's own account and machine, such as `gh gist rename`, `gh ssh-key add`, `gh codespace` and `gh extension install`. It does not deny `git commit`, which stays local: that the changes are left uncommitted is an instruction, not a limit. A new `gh` command is not covered until somebody adds it.
 - The limit exists only when Claude Code runs the skill. An agent that is given the path of `SKILL.md` to read gets the instructions without the limit.
 - A forked skill does not see the conversation, so everything it needs has to be in its arguments, and it cannot ask a question halfway: it returns its open questions with the result.
 - A few harmless commands are denied too, when their text looks like a write. The cost is one refused call.

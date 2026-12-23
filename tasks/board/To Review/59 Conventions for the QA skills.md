@@ -116,3 +116,24 @@ After the change, repeat the trial with the final block and update the counts in
 - `docs/ai-assisted-development.md` still names `docs/ai-in-qa.md` without a link. It is a shared file, and Task 66 updates it.
 
 **Remaining limits:** the patterns stop mistakes, not a deliberate way around them (ADR 0009, "Consequences"). A read-only GitHub token would be stronger, and needs the owner.
+
+## Handoff (2026-12-23, round 2)
+
+Replaces the trial counts and the list of round 1.
+
+**Findings**
+1. **`new`:** denied, for every group.
+2. **Claim and limits:** `git push`, `gh workflow` and `gh run rerun`/`cancel` are denied. The ADR and the comment in the block now say what the list covers, and "Consequences" names what it leaves out.
+3. **Commands without arguments:** `gh pr merge`, `gh pr ready` and `gh pr update-branch` have a pattern without the last space, and a comment says why.
+
+**The list has a different shape.** Round 1 named each verb for each group and missed some. Now one pattern per verb covers every `gh` group, and the groups that no skill needs (`api`, `auth`, `project`, `repo`, `workflow`) are denied whole: 30 `Bash` patterns.
+
+**How it was checked**
+- A script applied the 30 patterns to the 208 commands in `gh reference` (2.106.1). In the groups `issue`, `pr`, `run`, `workflow`, `release`, `repo`, `project` and `label`, the only command left that writes to GitHub is `gh label clone`.
+- The live trial was repeated with the block extracted from the final `docs/ai-in-qa.md` (same setup as round 1): 31 of 31 writes denied, including `gh pr lock`, `gh issue new`, `gh pr new`, bare `gh pr ready` and `git push`; 14 of 14 harmless commands ran. `Agent`, `Monitor`, `PowerShell` and the MCP tool were denied. The log of the fake `gh` has only the 10 reads.
+- A skill started by a skill inside a subagent: `gh pr lock`, `gh pr merge` and `gh issue new` denied, `gh run view` ran. Afterwards `gh pr merge` ran from that subagent and from the main conversation, this time with the final list.
+- Relative links and `traceability-check.mjs` checked again.
+
+**`pr-gate`:** the failure on `1b7516a` was a run cancelled by the next push. It passed on `752c784`.
+
+**Skills used in this round:** none invoked again. The three of round 1 were still loaded and were followed: ADR format, documentation checked first (wildcard patterns), and trial with the real block.
