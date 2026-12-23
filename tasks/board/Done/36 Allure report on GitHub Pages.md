@@ -126,3 +126,28 @@ Reviewed `0d26847`. No blocking findings.
 - FYI: when a UI test fails, its screenshot and video become public. They show only the demo shop with test data.
 
 **Skills used:** code-review-and-quality, security-and-hardening, ci-cd-and-automation, test-driven-development.
+
+## Closing review: APPROVED
+
+Reviewed `021393e` ([PR 80](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/80)), documentation only. No blocking findings.
+
+**Checks**
+
+- **Pages settings:** read with `gh api`: source GitHub Actions, HTTPS enforced, and `main` is the only branch in the policy of the `github-pages` environment.
+- **Nightlies:** 51280151407 ran on `main` at `8e8206c` with every job green, `publish-report` included. 51273134268 is the only run started by the schedule so far. It was green, with `publish-report` skipped because Pages was still off.
+- **Live site:** all 1319 files of the `test-report` artifact of 51280151407 were downloaded from the site, and they are identical. The entry page has the right commit and run.
+- **Reports in a browser:** the Allure report shows 626 of 626 passed. The pyramid page shows 433 tests and 626 cases.
+- **History:** `history.jsonl` has three runs of 626 passed tests, at the times of the three nightlies on the card. A test opened in the live report lists its two earlier runs.
+- **Public content:** all the published files were searched for runner and home paths, user and host names, tokens, keys, passwords, database addresses, private IP addresses and Google Analytics. Nothing found. The only email addresses are those of library authors in licence notices. There are no attachments.
+- **README:** the link works without a login, and the text about Pages being off is gone. The other documents describe that case as a condition, so they are still right.
+
+**Tests run by the reviewer:** `node --test .github/scripts/*.test.mjs allure/*.test.mjs`: 94 of 94. The application suites were not run locally, because no code changed; the pipeline of the PR ran them.
+
+**Not verified:** the two points listed under "Publication".
+
+**Notes, no action needed**
+
+- FYI: `tasks/plan.md` is unchanged. No finished task is ticked there: the lane of the card is the record.
+- FYI: the Allure page asks for `widgets/metrics.json`, which the report does not contain (404 in the browser console). The page works without it.
+
+**Skills used:** code-review-and-quality, documentation-and-adrs.
