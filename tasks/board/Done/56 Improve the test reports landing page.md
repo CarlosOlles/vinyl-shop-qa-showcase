@@ -89,3 +89,26 @@ PR: https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/88
 **Remaining.**
 - The screenshots of the page are not in the pull request. `gh` cannot upload images, and committing them was not an option. They can be added by hand, or seen in the artifact `test-report`.
 - After the merge: check the published page (orchestrator or owner).
+
+---
+
+## Review report (round 1, 2026-12-23): APPROVED
+
+Reviewed `cf69311`. The nightly artifact was built from `c50a091`, which differs from it only in the task card.
+
+**Findings.** None is blocking.
+- **Optional:** `fileFor()` in `allure/screenshots.mjs` decodes the path before joining it, so `/..%2fx` resolves to a file outside the site. The practical risk is low: the only pages loaded are the report just built, the route answers every other site with a 404, and Allure already runs in Node in the same job. Checking that the resolved path stays under `site` would close it.
+- **Optional:** the screenshots of the page are still missing from the pull request, and the published page can only be checked after the merge. Both boxes are open and recorded as such.
+
+**Checks run.**
+- `npm --prefix allure test`: 23 of 23.
+- Seven mutations in a scratch copy, each caught by at least one test: the pyramid condition, the missing screenshot, the dark image, the removal of half a pair, the origin check, the one-line warning, closing the browser.
+- Artifact `test-report` of [nightly 51320026294](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51320026294) (every job passed, `publish-report` skipped), opened in Chromium at 320 and 1280 px, light and dark: no horizontal scroll; the image of the right theme, 1000 x 750 as declared; clicking each image opens its report; a 3 px focus outline on the four links; no script; no request to another site. The only missing file is `allure/widgets/metrics.json`, as the handoff says. The images name the commit and the totals of that run.
+- Failures, with the real script: no Chromium and no `e2e` packages each give one warning, an empty list and exit code 0. The browser killed or closed at 11 moments between 60 and 2500 ms (22 runs) never stopped the script, and a report already captured was kept.
+- Not repeated: the build with a failed test (the scroll fix) and the full build without a pyramid page. The second is covered by a unit test.
+- Pipeline: the three new steps have `continue-on-error` and add up to 7 minutes at most, inside the job's 15. Same cache key as `e2e`. No new permission or secret.
+- Documentation: `allure/README.md`, `CLAUDE.md` and `docs/ai-assisted-development.md` match the behaviour. The changes stay inside the owned paths.
+
+**Skill record of the worker.** Present, with evidence for each skill, including the three the owner required.
+
+**Skills invoked in this review.** `fixing-accessibility`, `test-driven-development`, `security-and-hardening`, `source-driven-development` (Playwright `route.fulfill`, GitHub `continue-on-error` and `timeout-minutes`), `ci-cd-and-automation`; `code-review-and-quality` was preloaded.
