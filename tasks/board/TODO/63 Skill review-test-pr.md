@@ -1,3 +1,37 @@
+## Review, round 1 (2026-12-24): CHANGES_REQUESTED
+
+Reviewed at `d2ade80`. The skill and its evaluation cases are good and can stay as they are. Two statements in `docs/ai-in-qa.md` are wrong or incomplete, and the owner decides at C7 from that text. No new evaluation run is needed.
+
+### Required
+
+1. **Proposal 2 (headers of #67): "None of the three mentions what its new tests protect or depend on" is false.** #67 itself extended the header of `filters.dom.test.ts` (lines 8-9 and 17-18 at `886ad8e`): it added the risk "the page and the API know different formats, so choosing one of them filters nothing", and that the formats "are read from docs/openapi.yaml". What is missing there is smaller: the risk of "goes back to the first page when a filter changes", that the page's own list is read from the source of `query.ts`, and a reason for the layer that fits the comparison of formats. `e2e/tests/filters.spec.ts` already names "the controls stop showing the filters that apply", but not losing the page on a reload. The statement is true only of `catalogue.dom.test.ts`. Correct the row, and the "both right: headers that leave out the new risks" in the card if it needs the same precision.
+2. **"What it missed" leaves out a gap in #67.** Both runs without the skill (`without1` and `without2/traceability-gaps-pr.md`) saw that "knows exactly the formats of the API contract" needs no DOM and is in `filters.dom.test.ts`. That is right: the test strategy puts logic in `*.test.ts`, in plain Node ("Frontend tests with an emulated DOM"). The final skill did not report it, although where a test belongs is one of its checks. Add it to the document, and to the paragraph "Without the skill" in the handoff, which names only the gap in #58.
+
+### Optional
+
+- Say what "without the skill" was: those runs loaded the owner's general `code-review-and-quality` skill (it is in every log). So the comparison is with Claude and a general review skill, and "because `CONSTRAINTS.md` already says what to look for" is only part of the explanation.
+- "No test protects the search box and the years when going back": say "when Back reloads the page". `filters.dom.test.ts` does check "Year from" when the page is restored from memory.
+
+### Verified
+
+- **Detection is equal, and the document says so plainly:** 19 of 19 with and without the skill, read in the four answers for the two prepared diffs.
+- **The claimed gain is in the logs.** The answers without the skill have no line numbers, and several findings have no rule. Without it, Claude read the task card of #58 and #67 and, for #58, the reviews and comments. With it, neither was read. So the results are not equally good, and the skill meets the conventions.
+- **The scores match the graders:** 7/7 and 5/7, 5/5 and 4/5, 6/6 and 4/6, 6/6 and 4/6.
+- **The unplanned finding is right:** the old cart had 3 + 1 copies and the new one has 3, and the run without the skill called the smaller cart "not weaker".
+- **Lines:** with both diffs applied, the lines of the blocking findings that were checked (16) point to the right code. Both diffs apply to this branch.
+- **Proposal 1: right.** "Chet Baker Sings" is the 21st record of the seed, and the test checks only that it is visible.
+- **Proposal 3: right.** With `BOX-SET` added, the pattern returned `LP`, `EP`, `SINGLE`.
+- **Checklist:** one row for each rule F1 to F9, plus selectors, independence and tests that cannot fail. Each links to its rule, and no relative link is broken.
+- **Conventions:** the frontmatter is the shared block plus `Write`, `Edit` and `NotebookEdit`; the description has about 1,050 characters; there are four cases.
+- **Limits:** the probe has the same `disallowed-tools`. Its six writes were denied, and the fake `gh` log has only the three reads.
+- **Scope:** only owned paths, no secrets. The skill record is complete and has evidence.
+
+**Tests:** `node .github/scripts/traceability-check.mjs` passes; `pr-gate` is green on `d2ade80`. The branch is behind `main` (#94, #95) and has to be updated before the merge.
+
+**Skills invoked:** `code-review-and-quality` (preloaded), `anthropic-skills:skill-creator`, `documentation-and-adrs`, `security-and-hardening`.
+
+---
+
 # Task 63: Skill review-test-pr
 
 **Priority:** MEDIUM
