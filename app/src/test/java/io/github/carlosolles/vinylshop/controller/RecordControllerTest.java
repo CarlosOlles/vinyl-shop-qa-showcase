@@ -52,7 +52,8 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
  * conventions do not promise (a price as a number or without its trailing zero, a
  * missing total, Spring Data's own {@code Page} JSON); an invalid {@code page} or
  * {@code size} that reaches the service or answers something other than a 400
- * Problem Details naming the parameter (the invalid rows of issue #8); defaults
+ * Problem Details naming the parameter (the invalid rows of issue #8); the
+ * smallest valid {@code size}, 1, rejected with them; defaults
  * that are not applied when the parameters are left out; a filter not bound or
  * bound to the wrong field, an empty form value turned into a filter or a 400, an
  * unknown format or a non-integer year that reaches the service or is not a 400
@@ -270,6 +271,18 @@ class RecordControllerTest {
         assertThat(mvc.get().uri("/api/records?page=1&size=5")).hasStatusOk();
 
         verify(catalogue).listRecords(RecordFilter.NONE, 1, 5);
+    }
+
+    @Test
+    void sizeOfOneIsAcceptedAndPassedToTheService() {
+        // Edge case: the lower limit of size. The rejected side of the limit, 0, is
+        // in invalidPageOrSizeIsA400NamingTheParameter.
+        when(catalogue.listRecords(RecordFilter.NONE, 0, 1))
+                .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 1), 66));
+
+        assertThat(mvc.get().uri("/api/records?size=1")).hasStatusOk();
+
+        verify(catalogue).listRecords(RecordFilter.NONE, 0, 1);
     }
 
     @Test
