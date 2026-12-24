@@ -1,3 +1,21 @@
+## Review, round 2 (2026-12-24): APPROVED
+
+Reviewed at `edbcfdb`. The three required corrections of round 1 are in the document and in the card, and match the code and the evaluation logs:
+
+1. **Proposal 3** now says that no unit test checks the header count on the record page, and that two browser tests do, one of them on every pull request. The missed smoke test is also listed under "What it got wrong".
+2. **Proposal 2** now names `docs/openapi.yaml` ("Current price of one copy").
+3. **"What it does not add"** now lists the three small gaps that only the runs without the skill found.
+
+The optional note on proposal 6 was added, and the new wording of proposal 4 is right: no backend test repeats a change of quantity.
+
+**Nothing else changed** since round 1: `SKILL.md` and `evals/` are the same, `main` (#94) was merged, and only owned paths differ from it. No open findings.
+
+**Tests:** `traceability-check.mjs` passes. `pr-gate` has to be green on the final commit before the merge.
+
+**Skills invoked:** those of round 1; none was needed again for these text corrections.
+
+---
+
 ## Review, round 1 (2026-12-24): CHANGES_REQUESTED
 
 Reviewed at `68516db`. The skill is good and can stay as it is. Three statements in `docs/ai-in-qa.md` are wrong, and the owner decides at C7 from that text. No new evaluation run is needed.
