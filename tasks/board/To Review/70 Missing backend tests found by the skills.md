@@ -36,7 +36,7 @@
 
 ## Handoff (2026-12-24, round 1)
 
-**PR:** PR_URL
+**PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/107
 
 **Done:** three tests, and no change in `app/src/main`.
 - `CartServiceTest.addItemAcceptsARecordWithStock0` (unit). In the service test and not in `CartTest`, because a stock check could be added to the service or to the domain, and this test runs both.
