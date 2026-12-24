@@ -114,7 +114,7 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - [x] 74 Deny the connectors in explore-feature *(LOW; found by C7, not a C7 prerequisite)*
 - [x] 75 Cart count is right after leaving the page quickly *(MEDIUM; found by 68, not a C7 prerequisite)*
 - [x] 76 Test the message of a refused cart change *(LOW; found by 68, not a C7 prerequisite)*
-- [ ] 77 Pin the limit of the cart wait *(LOW; found by 75, not a C7 prerequisite)*
+- [x] 77 Pin the limit of the cart wait *(LOW; found by 75, not a C7 prerequisite)*
 - [ ] C7 Checkpoint: Phase 3 complete *(owner sign-off)*
 
 ### Gates
