@@ -1,3 +1,28 @@
+## Review report (2026-12-24, round 1): APPROVED
+
+Reviewed at `059643d`, then merged with `main` (Task 67 had landed). No blocking findings.
+
+**Checked by running it**
+- `npm --prefix frontend test`: 196 of 196. Lint and type check pass in `frontend` and `e2e`. `traceability-check.mjs` passes.
+- `npx playwright test` against a stack built from the branch: 16 of 16. The new test with `--repeat-each=60`: 60 of 60, without retries.
+- In a real Chromium: a quantity, a removal and an add whose answer is lost, with the cart readable and not; and a quantity and a removal that never arrived. Every message agreed with what the API held. Leaving with a second change waiting showed the browser's question, and after staying the server had the last quantity.
+- Six mutations of the change. Five were caught by a test. The sixth is finding 1.
+
+**Points of the dispatch**
+- `['add']` to `['add', 'get']` is still an exact list with one `add`, so a repeated add fails it. Not weaker.
+- **Old count on the next page: it was there before.** A probe with the same steps against `main` and against this branch, alternating: one at a time, 0 of 60 on both; six in parallel, 13 of 120 on `main` and 7 of 120 on the branch. No change was lost in the 360 runs. The branch does not cause it, and nothing suggests that it makes it worse. The new E2E test does not depend on it, because it opens the cart again until the change appears, and a lost change would never appear.
+
+**Findings, none blocking**
+1. **Optional:** no test checks "The cart could not be changed. Check your connection and try again." any more (`cart.ts`, `changeErrorMessage`). With the text emptied, all 196 tests pass. It is still shown when a change is refused with a 404 and the cart then cannot be read. A case in `cart.dom.test.ts` would cover it.
+2. **Optional:** `cart-store.test.ts`, the older test of the last confirmed cart, now also passes because the cart is read again after the `TypeError`. An `ApiError(500)` there would make it prove its own point again. Two other tests catch that bug today.
+3. **Optional, limit in the handoff:** the "not certain" message is replaced when an overlapping second change fails with an error of the API. It needs a lost answer, a failed read and an API error in a row.
+4. **FYI, follow-up:** the old count on the next page needs its own card. While it is decided, consider `keepalive: true` for changes: without it, a request that is on its way when the page closes is not guaranteed to arrive on a slow connection. No loss was seen locally.
+5. **FYI, follow-up:** `README.md` line 86 still says that the owner decides about the first bug. It is a shared file, outside this task.
+
+**Skill record of the worker:** present, with evidence, and covers the change type.
+**Skills invoked for the review:** `review-test-pr` (0 blocking, 2 not blocking: findings 1 and 2), `playwright-best-practices`, `test-driven-development`, `fixing-accessibility` (the messages use the existing status elements; focus does not move), with `code-review-and-quality` preloaded.
+**Cleaned up:** the Compose projects `r68` and `r68main`, their volumes and images.
+
 # Task 68: Cart is right when the connection fails
 
 **Priority:** MEDIUM
@@ -19,7 +44,7 @@
 
 **Verification:**
 - [x] By hand, against the Compose stack: lose the answer of a quantity and of an add (wrap `fetch` in the console), then reload. The page had not said anything false.
-- [ ] `npm --prefix frontend test`, `run lint` and `run typecheck` pass, `npm --prefix e2e test` passes against the stack, and `pr-gate` is green.
+- [x] `npm --prefix frontend test`, `run lint` and `run typecheck` pass, `npm --prefix e2e test` passes against the stack, and `pr-gate` is green.
 
 **Dependencies:** 27, 32, 47
 
