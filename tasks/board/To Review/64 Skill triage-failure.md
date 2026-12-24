@@ -36,7 +36,7 @@
 
 ## Handoff (2026-12-24, round 1)
 
-**PR:** PRURL
+**PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/99
 
 **Done**
 - `.claude/skills/triage-failure/SKILL.md`: the frontmatter block of `docs/ai-in-qa.md`, plus `Edit`, `Write` and `NotebookEdit` denied. It links to the triage guide and the issue form instead of repeating them.
