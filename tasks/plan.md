@@ -97,7 +97,7 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 
 ### Phase 3: AI skills for QA
 - [x] 59 Conventions for the QA skills
-- [ ] 60 Skill story-to-test-cases
+- [x] 60 Skill story-to-test-cases
 - [ ] 64 Skill triage-failure
 - [ ] 63 Skill review-test-pr
 - [ ] 61 Skill explore-feature with the Playwright MCP *(the owner approves the MCP server)*
