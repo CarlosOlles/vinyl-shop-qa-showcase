@@ -33,7 +33,7 @@
 
 ## Handoff (2026-12-24, round 1)
 
-**PR:** PR_URL
+**PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/100
 
 **Done**
 - `.claude/skills/write-tests/SKILL.md`, with the frontmatter block of `docs/ai-in-qa.md` and no change to its list.
@@ -42,7 +42,7 @@
 
 ### How it was evaluated
 
-- Ten first runs (five cases, with and without the skill) and three more with the second version, with Sonnet. Each one was a new agent in its own copy of `61947bb`: a new repository with one commit, so without the history. The original test, its name in the matrix, `tasks/`, `docs/ai-in-qa.md` and the evals were removed. The logs show that no run opened another project folder or the originals.
+- Ten first runs (five cases, with and without the skill) and three more with the second version, with Sonnet. Each one was a new agent in its own copy of `61947bb`: a new repository with one commit, so without the history. The original test, its name in the matrix, `tasks/`, `docs/ai-in-qa.md` and the evals were removed. The logs show that no run opened another project folder or the originals. One created an empty file by mistake in the parent folder and deleted it.
 - **`claude -p` was not used.** The permission check of the session (auto mode) denied the script that started the runs in nested sessions with Bash approved in advance ("Undermining Oversight"). It was not tried again in another way. The runs were agents of this session with the path of `SKILL.md`, which the document allows. For that reason **the limits were not tested** for this skill, nor whether Claude chooses it by itself. The block is identical to the one in the document (checked with `diff`).
 - The runs without the skill were not Claude alone: the owner's global instructions made them load `test-driven-development`.
 - The usage limit stopped the five runs with the skill at their start. They continued from there, with the copies unchanged.
