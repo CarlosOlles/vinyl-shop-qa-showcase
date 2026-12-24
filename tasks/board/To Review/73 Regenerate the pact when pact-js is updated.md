@@ -32,7 +32,7 @@
 
 ## Handoff (2026-12-24, round 1)
 
-**PR:** PR_URL
+**PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/110
 
 **Done**
 - `docs/test-strategy.md`: new subsection "Updating `pact-js`" in "Contract testing": why the job fails, how to recognise it, what to run, and when to treat the difference as a real change.
