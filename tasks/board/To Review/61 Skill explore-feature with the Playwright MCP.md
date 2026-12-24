@@ -37,7 +37,7 @@
 
 ## Handoff (2026-12-24, round 1)
 
-**PR:** PR_URL
+**PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/98
 
 **Done**
 - `.mcp.json`: the Playwright MCP at 0.0.88, isolated, headless, only `http://localhost:*`, output in `.playwright-mcp/` (added to `.gitignore`).
