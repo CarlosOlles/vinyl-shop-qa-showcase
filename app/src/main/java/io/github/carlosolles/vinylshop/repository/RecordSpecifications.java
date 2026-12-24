@@ -3,7 +3,6 @@ package io.github.carlosolles.vinylshop.repository;
 import io.github.carlosolles.vinylshop.domain.Format;
 import io.github.carlosolles.vinylshop.domain.Record;
 import io.github.carlosolles.vinylshop.domain.RecordFilter;
-import io.github.carlosolles.vinylshop.domain.SearchTermNormaliser;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.Expression;
 import org.hibernate.query.criteria.HibernateCriteriaBuilder;
@@ -40,8 +39,13 @@ public final class RecordSpecifications {
 
     /**
      * Artist or title contains {@code term}, ignoring case and accents:
-     * {@code lower(unaccent(column)) LIKE lower(unaccent(pattern)) ESCAPE '\'} on
+     * {@code position(lower(unaccent(term)) in lower(unaccent(column))) > 0} on
      * both columns, joined with OR.
+     *
+     * <p>A substring search and not {@code LIKE}, so that no character is a wildcard.
+     * Escaping the term for {@code LIKE} in Java is not enough: {@code unaccent} runs
+     * later, in the query, and turns the full-width {@code \uFF05} and {@code \uFF3F}
+     * into a plain {@code %} and {@code _} that nobody escaped (Task 67).
      *
      * <p>Both sides go through the same PostgreSQL functions, so {@code camaron},
      * {@code CAMARÓN} and {@code Camarón} all match {@code Camarón}; folding only
@@ -49,13 +53,12 @@ public final class RecordSpecifications {
      * v2). {@code unaccent} is the extension enabled in {@code V1__baseline.sql};
      * it is not in Hibernate's function registry, so it is called by name.
      *
-     * <p>The pattern, whose wildcards are escaped by
-     * {@link SearchTermNormaliser#containsPattern(String)}, is a bound JDBC
-     * parameter. JPA's {@code cb.literal(...)} would be inlined into the SQL text
-     * (escaped by Hibernate, but still the user's text inside the statement), and
-     * standard JPA has no other way to pass a plain value to a function, hence
-     * Hibernate's {@link HibernateCriteriaBuilder#value(Object)}. Hibernate is the
-     * JPA provider of this app, so the builder Spring Data passes in is always one.
+     * <p>The term is a bound JDBC parameter. JPA's {@code cb.literal(...)} would be
+     * inlined into the SQL text (escaped by Hibernate, but still the user's text
+     * inside the statement), and standard JPA has no other way to pass a plain value
+     * to a function, hence Hibernate's {@link HibernateCriteriaBuilder#value(Object)}.
+     * Hibernate is the JPA provider of this app, so the builder Spring Data passes in
+     * is always one.
      *
      * @param term a normalised term, or {@code null} for no search
      */
@@ -64,11 +67,14 @@ public final class RecordSpecifications {
             if (term == null) {
                 return null;
             }
-            String like = SearchTermNormaliser.containsPattern(term);
-            Expression<String> pattern = folded(cb, ((HibernateCriteriaBuilder) cb).value(like));
+            if (hasNullCharacter(term)) {
+                return cb.disjunction();
+            }
+            Expression<String> foldedTerm = folded(cb, ((HibernateCriteriaBuilder) cb).value(term));
+            // locate is 1-based; 0 means "not found".
             return cb.or(
-                    cb.like(folded(cb, root.get("artist")), pattern, SearchTermNormaliser.LIKE_ESCAPE),
-                    cb.like(folded(cb, root.get("title")), pattern, SearchTermNormaliser.LIKE_ESCAPE));
+                    cb.greaterThan(cb.locate(folded(cb, root.get("artist")), foldedTerm), 0),
+                    cb.greaterThan(cb.locate(folded(cb, root.get("title")), foldedTerm), 0));
         };
     }
 
@@ -88,14 +94,34 @@ public final class RecordSpecifications {
     }
 
     static Specification<Record> label(@Nullable String label) {
-        return (root, query, cb) -> label == null ? null : cb.equal(root.get("label"), label);
+        return equalTo("label", label);
     }
 
     static Specification<Record> style(@Nullable String style) {
-        return (root, query, cb) -> style == null ? null : cb.equal(root.get("style"), style);
+        return equalTo("style", style);
     }
 
     static Specification<Record> format(@Nullable Format format) {
         return (root, query, cb) -> format == null ? null : cb.equal(root.get("format"), format);
+    }
+
+    /** The text column {@code attribute} is exactly {@code value}. */
+    private static Specification<Record> equalTo(String attribute, @Nullable String value) {
+        return (root, query, cb) -> {
+            if (value == null) {
+                return null;
+            }
+            return hasNullCharacter(value) ? cb.disjunction() : cb.equal(root.get(attribute), value);
+        };
+    }
+
+    /**
+     * Whether {@code value} contains U+0000. PostgreSQL cannot store that character
+     * and fails the whole query when a parameter has it, a 500 for the client. No
+     * record can contain it, so such a value matches nothing
+     * ({@code cb.disjunction()}, an always-false predicate) and is never sent.
+     */
+    private static boolean hasNullCharacter(String value) {
+        return value.indexOf('\0') >= 0;
     }
 }
