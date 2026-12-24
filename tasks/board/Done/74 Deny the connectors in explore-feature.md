@@ -32,6 +32,34 @@
 - The other five skills deny `mcp__*` and need no change.
 - Only the owner approves the real Playwright server. This task does not need it.
 
+## Review report (round 1, 2026-12-24): APPROVED
+
+Reviewed at `4dcda17`, up to date with `main` (`b1bc0e5`). No blocking findings.
+
+**Trial, repeated with my own fake servers.** Ten local servers that only write to a log, a temporary skill with the frontmatter taken from Git, `claude -p --strict-mcp-config --setting-sources project`, Claude Code 2.1.355, Sonnet, one run with the frontmatter of `main` and one with this branch. The list of loaded servers held only the fake ones. The logs and `permission_denials` agree in all 17 calls.
+
+| Fake server | `main` | This branch |
+|---|---|---|
+| `playwright`: navigate, snapshot, click, type, network requests, console messages, tabs | ran | ran |
+| `playwright`: `browser_run_code_unsafe` | denied | denied |
+| Two identifiers, one in lower and one in upper case, one tool with a hyphen in its name | **ran** | denied |
+| `claude-artifacts`, `mcp-registry`, `visualize` | **ran** | denied |
+| `has-four-hyphens-in-name` | ran | denied, as the document says |
+| `only-three-hyphens-here`, `gmail` | ran | ran: the gap that the document describes |
+| `github-x` | denied | denied |
+
+**Checked**
+- Acceptance criteria: all three are met.
+- Patterns: none of the new ones matches `mcp__playwright__`. `mcp__plugin_*` was already there, and the document names the servers of plugins as denied. The names of all the servers in a real desktop session, compared as text only, match a pattern, except `playwright`.
+- Documentation: "Frontmatter", "Check the limits", "What it must not do" and "Evaluation" agree with the trial, including the servers that still get through.
+- Scope: only the owned paths changed. No secrets. The other five skills and `.mcp.json` are unchanged.
+- Skill record of the worker: complete, with evidence. No code of the shop changed, so `test-driven-development` does not apply.
+- `traceability-check.mjs` passes. The suites of the shop were not run locally; `pr-gate` runs them, and the merge waits for it.
+
+**Not tried:** the real Playwright server, which only the owner approves.
+
+**Skills:** `security-and-hardening` (invoked), `code-review-and-quality` (preloaded).
+
 ## Handoff (round 1, 2026-12-24)
 
 **What changed**
