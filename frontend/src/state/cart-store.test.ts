@@ -626,9 +626,17 @@ describe('cart store: the page after one that was left with a change on its way'
     void store.setQuantity(1, 4);
     await settle();
 
-    const loading = newStore().load();
-    await vi.advanceTimersByTimeAsync(SENT_CHANGE_LIMIT_MS + 1_000);
-    expect(quantities(await loading)).toEqual([[1, 1]]);
+    let shown: ReturnType<typeof quantities> | undefined;
+    void newStore()
+      .load()
+      .then((cart) => {
+        shown = quantities(cart);
+      });
+    // Written out, not taken from the constant: a longer limit must fail here, because the
+    // page shows no cart while it waits. Half a second is left for the last read.
+    await vi.advanceTimersByTimeAsync(5_500);
+
+    expect(shown).toEqual([[1, 1]]);
   });
 
   // Edge case: another tab changes the cart right after the wait. The change that was waited
