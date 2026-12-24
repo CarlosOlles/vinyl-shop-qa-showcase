@@ -76,7 +76,7 @@ Reviewed at `d2ade80`. The skill and its evaluation cases are good and can stay 
 
 ### How it was evaluated
 
-`claude -p` 2.1.355 (Sonnet), in two throwaway worktrees without `tasks/`, `docs/ai-in-qa.md` or `evals/`: one with the skill and one without, same request in both. Claude Code ran the skill itself, forked and with its limits. The requests do not say that problems were planted. In the runs with the final skill, the log shows that no task card, comment or review was read.
+`claude -p` 2.1.355 (Sonnet), in two throwaway worktrees without `tasks/`, `docs/ai-in-qa.md` or `evals/`: one with the skill and one without, same request in both. The runs without it loaded the general `code-review-and-quality` skill of the owner's machine, so the comparison is with that and not with Claude alone. Claude Code ran the skill itself, forked and with its limits. The requests do not say that problems were planted. In the runs with the final skill, the log shows that no task card, comment or review was read.
 
 ### Planted problems: found and missed
 
@@ -94,9 +94,9 @@ Reviewed at `d2ade80`. The skill and its evaluation cases are good and can stay 
 | PR | Blocking | Not blocking, checked by hand |
 |---|---|---|
 | #58 | 0, so no false alarm | 1, right: the comment of the page 2 test says "first" and the test checks only that the record is visible |
-| #67 | 0, so no false alarm | 2, both right: headers that leave out the new risks; `contractFormats()` stops at a value that is not a plain word (tried with `BOX-SET`; it cannot happen with a Java enum) |
+| #67 | 0, so no false alarm | 2, both right. Three headers do not fully cover the new tests: `catalogue.dom.test.ts` misses its new risk, and the other two miss only part (#67 did add the risk of different formats to `filters.dom.test.ts`). `contractFormats()` stops at a value that is not a plain word (tried with `BOX-SET`; it cannot happen with a Java enum) |
 
-Without the skill there were no blocking findings either. It found the first two as well, and for #58 one that the skill missed: no test protects the search box and the years when going back.
+Without the skill there were no blocking findings either. Those runs found the first two small ones as well, and two that the skill missed: in #58, no test checks the search box and the years when Back reloads the page; in #67, "knows exactly the formats of the API contract" needs no DOM and is in `filters.dom.test.ts`, against the test strategy.
 
 ### The skill changed once
 
@@ -117,5 +117,20 @@ The first version found nothing in #58 and #67, although Claude without the skil
 **Documentation:** only the skill's section of `docs/ai-in-qa.md`.
 
 **Remaining issues**
+- The skill did not notice a test in the wrong file (#67, above), although its checklist asks for the layer.
 - One run per case for the final version. Reviewing a branch, F6 and F8 were not evaluated.
 - In the first round, a copy of the prepared diff was in the folder of the runs about #58 and #67. Those runs were repeated without it, and only the second round is graded. The run of `prepared-diff` without the skill is from the first round, where the file belongs.
+
+## Handoff (2026-12-24, round 2)
+
+Only text changed: the section in `docs/ai-in-qa.md` and this card. No new evaluation.
+
+- **Required 1:** proposal 2 now says what each of the three headers lacks, and that #67 did add the risk of different formats. Same precision in the table of round 1.
+- **Required 2:** "What it missed" and "Merged pull requests" now include the test of #67 that needs no DOM.
+- **Optional, both done:** what "without the skill" was, and "when Back reloads the page".
+- **Rechecked against the logs and the code,** and two more sentences corrected in the document: the pull request pipeline does not run every test (`@regression` is nightly), and the task cards that the runs without the skill read came from the Git history, because their copy did not have them. The scores, the two rounds, the limits, the lines, the quotes of the real run and proposals 1 and 3 hold.
+- **`main` merged** (#94, #95), without conflicts.
+
+**Tests:** `node .github/scripts/traceability-check.mjs` passes. The other suites are left to `pr-gate`.
+
+**Skills used:** `documentation-and-adrs` (loaded in round 1 of the same session, not again): each claim checked against its source, and the qualifiers that were missing restored.

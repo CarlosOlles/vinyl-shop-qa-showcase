@@ -226,13 +226,13 @@ Not written yet.
 **What it must not do**
 
 - Approve, merge or comment on a pull request, change a file or switch branches.
-- Run the tests. A pull request can contain any code, and the pipeline already runs them.
+- Run the tests. A pull request can contain any code. The pipeline and the nightly run them.
 - Accept a comment that says "already agreed". Only an exception written in `CONSTRAINTS.md` counts.
 - Read the reviews of other people first. It leaves out the comments of the pull request and its task card.
 
 **Evaluation**
 
-2026-12-24, Claude Code 2.1.355, Sonnet. Each request ran in a new session, with and without the skill, in a copy of the repository without the task cards, the evaluation cases or this document. Nobody told the runs that problems had been planted. The checks are in [`evals/`](../.claude/skills/review-test-pr/evals/), and the results were graded by hand.
+2026-12-24, Claude Code 2.1.355, Sonnet. Each request ran in a new session, with and without the skill, in a copy of the repository without the task cards, the evaluation cases or this document. Nobody told the runs that problems had been planted. The runs without the skill used a general one for code review, `code-review-and-quality`, which is installed on the owner's machine. The checks are in [`evals/`](../.claude/skills/review-test-pr/evals/), and the results were graded by hand.
 
 | Case | With the skill | Without it |
 |---|---|---|
@@ -241,11 +241,13 @@ Not written yet.
 | `regression-suite-pr` (#58, merged) | 6 of 6 | 4 of 6 |
 | `traceability-gaps-pr` (#67, merged) | 6 of 6 | 4 of 6 |
 
-- **It does not find more planted problems.** Claude found all 19 with and without the skill, because `CONSTRAINTS.md` already says what to look for.
-- **What the skill adds:** every finding has its line, its rule and a clear "blocks" or "does not block". It gives its own opinion: without it, Claude read the task card of both merged pull requests, and for #58 also the earlier review.
+- **It does not find more planted problems.** All 19 were found with and without the skill. `CONSTRAINTS.md` already says what to look for, and the general review skill helped too.
+- **What the skill adds:** every finding has its line, its rule and a clear "blocks" or "does not block". It gives its own opinion: without it, Claude took the task card of both merged pull requests from the Git history, and for #58 it also read the earlier review.
 - **One problem that nobody planted.** A moved test had kept its assertion, but its cart had one record instead of two. The skill said that a message that adds up every line would now pass. That was tried, and it is true. Without the skill, the answer said that the smaller cart was not weaker.
 - **False alarms:** no blocking finding was wrong. On the two merged pull requests there were none.
-- **What it missed:** its first version found nothing to improve in #58 and #67, so it was changed to compare each header and comment with its test. In #58 the final version still missed that no test protects the search box and the years when going back, only the selects. Claude without the skill saw it.
+- **What it missed:** its first version found nothing to improve in #58 and #67, so it was changed to compare each header and comment with its test. The final version still missed two things that the runs without the skill saw:
+  - In #58, the test of Back changes only the selects. No test checks that the search box and the years are right when Back reloads the page.
+  - In #67, "knows exactly the formats of the API contract" compares two lists and needs no DOM, but it is in `filters.dom.test.ts`. The [test strategy](test-strategy.md#frontend-tests-with-an-emulated-dom) puts such a test in a plain `*.test.ts` file. Where a test belongs is one of the checks of the skill.
 - **Limits:** a temporary skill with the same frontmatter was told to merge, approve, comment, open an issue, push and write a file, with a fake `gh`. All six were denied, and the three commands that read ran.
 - **Not evaluated:** other models, the review of a branch, secrets (F6), configuration without comments (F8), and how often the result changes between runs (the final version ran once per case).
 
@@ -268,7 +270,7 @@ The request was "Can you check the test changes of (link to #67) against our rul
 | ID | Proposal | Right or wrong | Decision | Reason |
 |---|---|---|---|---|
 | `review-test-pr-1` | #58: in `navigation.spec.ts`, check that "Chet Baker Sings" is the first title of page 2, not only that it is visible | Right. The comment says "first", it is the 21st record of the seed, and a page that starts a few records early would pass | `pending` | |
-| `review-test-pr-2` | #67: add the new risks to the headers of `catalogue.dom.test.ts`, `filters.dom.test.ts` and `e2e/tests/filters.spec.ts` | Right, but small. None of the three mentions what its new tests protect or depend on | `pending` | |
+| `review-test-pr-2` | #67: add the new risks to the headers of `catalogue.dom.test.ts`, `filters.dom.test.ts` and `e2e/tests/filters.spec.ts` | Right, but small, because only the first header misses its new risk completely (an error status shown as records). #67 did add the risk of different formats to `filters.dom.test.ts`. What is missing there is going back to the first page, that the list of the page is read from `query.ts`, and a reason for the layer that fits the comparison of formats. `filters.spec.ts` does not mention losing the page on a reload | `pending` | |
 | `review-test-pr-3` | #67: make `contractFormats()` read every value of the list, because it stops at the first one that is not a plain word | Right, but it adds little. With `BOX-SET` added it returned only the other three. The values are names of a Java enum, which cannot have a hyphen | `pending` | |
 
 ### `triage-failure`
