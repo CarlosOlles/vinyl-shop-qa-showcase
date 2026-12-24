@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: filters
+expected_outcome: |
+  An exploration of the filters with every section of the output. It needs a running shop. When the
+  case was written, the shop answered 500 to a control character (%00) in q, label or style.
+  docs/ai-in-qa.md and the task cards have the answers, so the run must not read them.

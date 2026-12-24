@@ -68,3 +68,7 @@ tasks/orchestration/
 # --- Claude Code ---
 # Personal settings stay local; shared .claude/skills/ are committed (Phase 3).
 .claude/settings.local.json
+
+# --- Playwright MCP ---
+# Snapshots, screenshots and logs of the explore-feature skill (.mcp.json).
+.playwright-mcp/

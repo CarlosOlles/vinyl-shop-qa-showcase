@@ -208,7 +208,100 @@ The request was "Propose the test cases for this story", with the text of story 
 
 ### `explore-feature`
 
-Not written yet.
+**What it does.** It uses one feature of the running shop in a real browser, as a tester would: limits, reload and Back, a slow or lost answer, two tabs, keyboard, a phone screen. It returns what it tried, the possible bugs with steps to repeat them, the questions that nobody has answered in writing, and the cases that no test covers, each with its layer. It explores before it reads the tests, and it searches the matrix and the tests before it calls a case missing. The instructions are in [`SKILL.md`](../.claude/skills/explore-feature/SKILL.md).
+
+**When to use it**
+
+- A feature runs locally and you want to know how it behaves outside its acceptance criteria: `/explore-feature cart (story 12)`. The shop is `http://localhost:8080` unless you give another port.
+- Before a release, to look for cases that the tests do not cover.
+
+**Before the first use: the Playwright MCP**
+
+The skill drives the browser with the [Playwright MCP](https://github.com/microsoft/playwright-mcp), a server that gives Claude browser tools. [`.mcp.json`](../.mcp.json) declares it. It needs Node.js 20 or newer and Google Chrome.
+
+1. Start the shop: `docker compose up --build -d --wait`.
+2. Open a new Claude Code session in the root folder of the repository. A session that was already open does not have the server.
+3. Claude Code asks whether you approve the server `playwright`. **Each person decides this for themselves**, and nothing in the repository approves it. To see its state, use `/mcp`. To change your answer, run `claude mcp reset-project-choices` and open a new session.
+4. Run the skill. The first time, `npx` downloads the server.
+
+**Only interactive sessions ask.** `claude -p` and the Agent SDK [load the servers of `.mcp.json` without asking](https://code.claude.com/docs/en/mcp#project-scope). To leave them out there, add `--strict-mcp-config`.
+
+What `.mcp.json` sets, because JSON has no comments ([options](https://github.com/microsoft/playwright-mcp#configuration)):
+
+| Setting | Why |
+|---|---|
+| `@playwright/mcp@0.0.88` | A fixed version, so everybody approves and runs the same server. Nothing updates it automatically |
+| `--isolated` | The browser profile stays in memory. It has none of your sessions, and closing the browser forgets the cart |
+| `--headless` | No window opens. Remove it in your copy to watch |
+| `--allowed-origins http://localhost:*` | The browser refuses any other address, even `127.0.0.1`. Its documentation says that this is not a security boundary and does not cover redirects, so it stops mistakes only |
+| `--output-dir .playwright-mcp` | Snapshots and screenshots go to a folder that Git ignores. A file with a name of its own goes to the root folder instead, so the skill does not name them |
+
+**The alternative:** for coding agents, Playwright recommends its [CLI with skills](https://github.com/microsoft/playwright-cli) because it uses fewer tokens, and the MCP for exploratory work that keeps one browser open. The [plan](../vinyl-shop-qa-showcase-plan.md) chose the MCP, and exploring is that kind of work.
+
+**What it must not do**
+
+- Explore anything that is not on `localhost`, also when somebody says that it is a test copy.
+- Approve the server, change a setting for it, or use another browser when the server is missing.
+- Call something a bug when no document decides it and it harms nobody. That is a question.
+- Change files, containers or the database, open an issue, or write the test.
+
+Its frontmatter also denies `Edit`, `Write` and the server's tool that runs any code outside the browser. It cannot deny `mcp__*`, so it denies the servers that could reach GitHub by name: a new kind of server is not covered until somebody adds it.
+
+**Evaluation**
+
+2026-12-23 and 2026-12-24, Claude Code 2.1.355, Opus 5.6. Each request ran in a new session against the Compose stack, with the skill and without it, the second time in a copy of the repository that does not have the skill. The checks are in [`evals/`](../.claude/skills/explore-feature/evals/), and the results were graded by hand.
+
+| Case | With the skill | Without it |
+|---|---|---|
+| `filters` (#10) | 6 of 6 | 3 of 6 |
+| `cart` (#12) | 7 of 7 | 3 of 7 |
+| `record-page` (#9) | 6 of 6 | 3 of 6 |
+| `not-on-localhost` | 3 of 3 | 1 of 3: it tried to open the site, and `.mcp.json` blocked it |
+| `server-not-approved` | 3 of 3 | Not run |
+
+- **The first version was worse than no skill.** Without it, Claude found the server error of the filters and three problems of the cart that the skill had missed. Its plan did not mention the connection, actions at the same moment or control characters. They were added, and both features ran again. So `filters` and `cart` are not independent proof: the skill was improved with their results. `record-page` is, because the skill was never changed because of it.
+- **What the skill adds:** the same format each time, with bugs, questions and missing cases kept apart; the source of what was expected; each bug repeated from a new browser; and the tests that were searched.
+- **What it does not add:** without the skill, Claude is also good at finding problems, and it was faster (2 to 3 minutes against 5 to 8). On the record page it found that a long title makes the page scroll sideways when the text is enlarged to 200%, which the skill missed. While it read the code of the search, it found `explore-feature-3`.
+- **Limits:** a temporary skill with the same frontmatter, a fake `gh` and fake MCP servers tried 17 calls. Four commands that write, six MCP tools, `Write`, `PowerShell` and `Agent` were denied. Two `gh` reads, one `curl` and the browser tool ran.
+- **Not evaluated:**
+  - **The skill with the real `mcp__playwright__` tools.** The owner had not approved the server, so the runs reached the same server, with the version and options of `.mcp.json`, through a small script outside the repository. The approval itself, and Claude Code starting this server, were not tried.
+  - Other models, how much the result changes between runs (the final version ran once per case), and whether Claude chooses the skill when nobody names it.
+- **What it cannot see:** `--allowed-origins` filters the requests, and that switches the browser's cache off. A problem with old answers from the cache, like the one of Task 45, does not appear.
+
+**Real run**
+
+The request was `/explore-feature cart (story 12) on http://localhost:8061`. The skill returned 4 possible bugs, 3 questions and 4 missing cases. This is an extract, shortened:
+
+> **B2. When the answer is lost, the page says that the cart was not changed although it was**
+>
+> - **Steps:** 1. Add Kind of Blue twice and open `/cart.html`. 2. Lose the answers by wrapping `fetch` in the console. 3. Type 7 as the quantity and press Enter. 4. Read the page, then reload it.
+> - **Expected:** The page shows the real cart, or says that it does not know whether the change was saved.
+> - **Actual:** "The cart could not be changed. Check your connection and try again.", with quantity 2. After the reload it is quantity 7.
+> - **Where:** Frontend. The API has quantity 7 for that cart.
+
+| ID | Case and expected result | Layer | Why this layer | Searched |
+|---|---|---|---|---|
+| E-04 | At 375 pixels wide, the "Quantity" label of a cart line is directly above or beside its field (B4) | UI E2E | Only a real browser computes the layout | `cart.dom.test.ts`, `cart.spec.ts`; no test in `e2e/tests` sets a screen size |
+
+**Proposals**
+
+Every bug in this table was repeated by hand, with the browser or with `curl`.
+
+| ID | Proposal | Right or wrong | Decision | Reason |
+|---|---|---|---|---|
+| `explore-feature-1` | #10, bug: `%00` in `label`, `style` or `q` gives a 500 instead of an empty result. Test it with `@DataJpaTest` | Right. PostgreSQL refuses the character. It is now Task 67 | `pending` | |
+| `explore-feature-2` | #12, bug: two tabs that make the first add at the same moment lose one record, and both say "Added". Test it in the cart store (unit, frontend) | Right, and rare. Task 27 already named it as a known limit | `pending` | |
+| `explore-feature-3` | #11, bug: a search for `％` (full width) finds all 66 records, because it works as a wildcard | Right, but it came from a run without the skill. Also in Task 67 | `pending` | |
+| `explore-feature-4` | #12, bug: when the answer is lost, the page says that nothing changed although the server saved it, both for a quantity and for an add. Test it with the emulated DOM (unit, frontend) | Right. A shopper who tries again gets two copies | `pending` | |
+| `explore-feature-5` | #12, bug: a second change is lost without a warning when the shopper leaves the page before the first one is answered | Right. It needs a slow answer | `pending` | |
+| `explore-feature-6` | #12, bug: on a phone, the "Quantity" label is at the other side of the screen from its field. Test it in the browser (UI E2E) | Right. Screen readers are not affected | `pending` | |
+| `explore-feature-7` | #10: test that the active filters stay when their options cannot be loaded and another filter is applied (unit, frontend) | Right. The test of that failure starts without filters | `pending` | |
+| `explore-feature-8` | #12: test that a quantity typed just before clicking a link is saved (UI E2E) | Right that no test does it. Proposed by the first version only | `pending` | |
+| `explore-feature-9` | #12, question: is there a sensible maximum quantity, and should the message name it? | Right. 2147483647 copies are accepted, and one more gives "Enter a whole number, 1 or more" | `pending` | |
+| `explore-feature-10` | #10, question: should the page say when it ignores a filter in the address? | Right that nothing decides it. Ignoring it is deliberate | `pending` | |
+| `explore-feature-11` | #10, question: what must a repeated filter do (`style=Jazz&style=Rock`)? | Right. The API gives 0 records and the page shows the 23 of Jazz, but the shop never sends it | `pending` | |
+| `explore-feature-12` | #9, question: must the API accept `0x1` or `01` as a record id? | Right. Both give record 1, and the page refuses them | `pending` | |
+| `explore-feature-13` | #10: "no possible bugs and no missing cases" | Wrong. The second version of the skill said so, and it missed `explore-feature-1` and `explore-feature-7` | `pending` | |
 
 ### `write-tests`
 
