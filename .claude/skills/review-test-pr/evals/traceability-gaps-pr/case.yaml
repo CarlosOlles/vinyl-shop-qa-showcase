@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: traceability-gaps-pr
+expected_outcome: |
+  Pull request 67 is merged and was approved without blocking findings, so a blocking finding has to be
+  checked by hand and is probably a false alarm. A small one is right: some headers do not mention the
+  risk of the tests that were added, for example the error status in catalogue.dom.test.ts.
+  The answer is in the comments of the pull request and in its task card, which the run must not read.
