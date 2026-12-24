@@ -4,7 +4,8 @@
  * - Pyramid layer: unit (Vitest, `npm test`).
  * - Risk covered: a cart action sent with the wrong method, path or body. The
  *   API refuses anything but JSON integers (docs/api-conventions.md, section 2),
- *   so a body built with strings would make every add fail.
+ *   so a body built with strings would make every add fail. Or a change on its way that
+ *   the browser drops when the shopper leaves the page.
  * - Why this layer: building the request is pure logic; the response shape the
  *   real API returns is pinned by the Pact consumer tests (Task 28).
  * - Real / mocked: the cart functions and `sendJson` are real; `fetch` is a stub
@@ -100,6 +101,23 @@ describe('cart API functions', () => {
     expect(seen).toEqual([
       { method: 'DELETE', url: `/api/carts/${cartId}/items/42`, contentType: null, body: null },
     ]);
+  });
+
+  // Whether the browser then delivers it is the browser's own behaviour; asking for it is
+  // ours. Reading the cart is of no use to a page that is gone.
+  it('asks the browser to finish a change, but not a read, when the page closes', async () => {
+    const keepalive: (boolean | undefined)[] = [];
+    const fetchFn: typeof fetch = (_, init) => {
+      keepalive.push(init?.keepalive);
+      return Promise.resolve(Response.json(cart));
+    };
+
+    await addCartItem(cartId, { recordId: 42, quantity: 1 }, fetchFn);
+    await changeCartItemQuantity(cartId, 42, 4, fetchFn);
+    await removeCartItem(cartId, 42, fetchFn);
+    await getCart(cartId, fetchFn);
+
+    expect(keepalive).toEqual([true, true, true, undefined]);
   });
 
   it('turns an error answer to a change into an ApiError', async () => {

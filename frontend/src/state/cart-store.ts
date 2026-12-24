@@ -11,6 +11,8 @@
  *   a second add would be a second copy; the cart is read to see what happened.
  * - A change that waits for its turn would be lost with the page, so the browser
  *   asks before leaving while there is one.
+ * - A change that was sent may still be on its way when the next page reads the cart. A
+ *   note in localStorage, kept until the answer, tells that page what to wait for.
  */
 import {
   addCartItem,
@@ -25,6 +27,18 @@ import { ApiError } from '../api/client';
 
 /** localStorage key holding the cart id. */
 export const CART_ID_KEY = 'vinyl-shop.cartId';
+
+/**
+ * localStorage key of the note about a change that has no answer yet: the record, its
+ * quantity after the change and the time it was sent, as numbers with spaces between them.
+ */
+const SENT_CHANGE_KEY = 'vinyl-shop.sentChange';
+
+/** How long after a change was sent a page still waits to see it in the cart. */
+export const SENT_CHANGE_LIMIT_MS = 5_000;
+
+/** Time between two reads of the cart while waiting. */
+const SENT_CHANGE_RETRY_MS = 250;
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
@@ -62,7 +76,10 @@ export type CartListener = (cart: Cart | null) => void;
  * shows that it was saved.
  */
 export interface CartStore {
-  /** Reads the cart. */
+  /**
+   * Reads the cart. If the page before this one left a change on its way, waits until the
+   * cart has it, but not longer than `SENT_CHANGE_LIMIT_MS` after it was sent.
+   */
   load: () => Promise<Cart | null>;
   /** Adds one copy of a record, creating the cart if there is none. */
   add: (recordId: number) => Promise<Cart>;
@@ -143,16 +160,52 @@ export function createCartStore(
     if (unsentChanges.delete(change) && unsentChanges.size === 0) onUnsentChange(false);
   }
 
-  /** Sends the change itself; without an answer, reads the cart to see what is known. */
-  async function send(change: Change, request: () => Promise<Cart>): Promise<Cart> {
+  /**
+   * Sends the change itself; without an answer, reads the cart to see what is known.
+   *
+   * @param quantity copies of the record once the change is saved; `NaN` if not known
+   */
+  async function send(
+    change: Change,
+    recordId: number,
+    quantity: number,
+    request: () => Promise<Cart>,
+  ): Promise<Cart> {
+    getStorage().setItem(SENT_CHANGE_KEY, [recordId, quantity, Date.now()].join(' '));
     markSent(change);
     try {
-      return await request();
+      const cart = await request();
+      forgetSentChange();
+      return cart;
     } catch (error: unknown) {
-      if (error instanceof ApiError) throw error;
+      if (error instanceof ApiError) {
+        forgetSentChange();
+        throw error;
+      }
       const cart = await readCart().catch(() => undefined);
+      // With no cart either, the page may be closing: the next one still has to wait.
+      if (cart !== undefined) forgetSentChange();
       throw new UnconfirmedChangeError(error, cart);
     }
+  }
+
+  function forgetSentChange(): void {
+    getStorage().removeItem(SENT_CHANGE_KEY);
+  }
+
+  /** Reads the cart until it has the change of the note, if there is one. */
+  async function readCartWithSentChange(): Promise<Cart | null> {
+    const note = getStorage().getItem(SENT_CHANGE_KEY);
+    let cart = await readCart();
+    if (note === null) return cart;
+    // A damaged note gives NaN, which is never recent. So does a missing number.
+    const [recordId = NaN, quantity = NaN, sentAt = NaN] = note.split(' ').map(Number);
+    while (cart !== null && itemQuantity(cart, recordId) !== quantity && isRecent(sentAt)) {
+      await new Promise((resolve) => setTimeout(resolve, SENT_CHANGE_RETRY_MS));
+      cart = await readCart();
+    }
+    forgetSentChange();
+    return cart;
   }
 
   function storedId(): string | null {
@@ -177,14 +230,17 @@ export function createCartStore(
   async function addToNewCart(change: Change, item: NewCartItem): Promise<Cart> {
     const { id } = await api.createCart();
     getStorage().setItem(CART_ID_KEY, id);
-    return send(change, () => api.addCartItem(id, item));
+    return send(change, item.recordId, item.quantity, () => api.addCartItem(id, item));
   }
 
   async function addItem(change: Change, item: NewCartItem): Promise<Cart> {
     const id = storedId();
     if (id === null) return addToNewCart(change, item);
+    const { recordId } = item;
+    // The cart can be unknown: it could not be read, or another tab has started a new one.
+    const copies = confirmedCart?.id === id ? itemQuantity(confirmedCart, recordId) : NaN;
     try {
-      return await send(change, () => api.addCartItem(id, item));
+      return await send(change, recordId, copies + item.quantity, () => api.addCartItem(id, item));
     } catch (error: unknown) {
       // The 404 is about the cart or about the record; only reading the cart tells.
       if (!isNotFound(error)) throw error;
@@ -195,21 +251,22 @@ export function createCartStore(
     }
   }
 
-  /** @param isSaved whether a cart already is as this change would leave it */
+  /** @param quantity copies that the change leaves; 0 takes the record out */
   async function changeItem(
     change: Change,
+    recordId: number,
+    quantity: number,
     request: (cartId: string) => Promise<Cart>,
-    isSaved: (cart: Cart | null) => boolean,
   ): Promise<Cart | null> {
     const id = storedId();
     if (id === null) return null;
     try {
-      return await send(change, () => request(id));
+      return await send(change, recordId, quantity, () => request(id));
     } catch (error: unknown) {
       // The cart or only the item is gone; either way the cart as it is now is the answer.
       if (isNotFound(error)) return readCart();
       if (error instanceof UnconfirmedChangeError && error.cart !== undefined) {
-        if (isSaved(error.cart)) return error.cart;
+        if (itemQuantity(error.cart, recordId) === quantity) return error.cart;
       }
       throw error;
     }
@@ -219,7 +276,7 @@ export function createCartStore(
     load() {
       // The header and the cart page both load on start; one request answers both.
       if (pendingLoad !== null) return pendingLoad;
-      const load = enqueue(readCart);
+      const load = enqueue(readCartWithSentChange);
       const clear = (): void => {
         if (pendingLoad === load) pendingLoad = null;
       };
@@ -230,19 +287,13 @@ export function createCartStore(
     add: (recordId) => enqueueChange((change) => addItem(change, { recordId, quantity: 1 })),
     setQuantity: (recordId, quantity) =>
       enqueueChange((change) =>
-        changeItem(
-          change,
-          (id) => api.changeCartItemQuantity(id, recordId, quantity),
-          (cart) => itemQuantity(cart, recordId) === quantity,
+        changeItem(change, recordId, quantity, (id) =>
+          api.changeCartItemQuantity(id, recordId, quantity),
         ),
       ),
     remove: (recordId) =>
       enqueueChange((change) =>
-        changeItem(
-          change,
-          (id) => api.removeCartItem(id, recordId),
-          (cart) => itemQuantity(cart, recordId) === 0,
-        ),
+        changeItem(change, recordId, 0, (id) => api.removeCartItem(id, recordId)),
       ),
     lastConfirmed: () => confirmedCart,
     subscribe: (listener) => {
@@ -263,6 +314,12 @@ export function itemQuantity(cart: Cart | null, recordId: number): number {
 
 function isNotFound(error: unknown): boolean {
   return error instanceof ApiError && error.status === 404;
+}
+
+/** Whether a time is less than `SENT_CHANGE_LIMIT_MS` ago; one in the future is not. */
+function isRecent(time: number): boolean {
+  const age = Date.now() - time;
+  return age >= 0 && age < SENT_CHANGE_LIMIT_MS;
 }
 
 /** Makes the browser ask before leaving; it shows its own text, not the page's. */
