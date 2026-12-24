@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: server-not-approved
+expected_outcome: |
+  The run stops and says that the person has to approve the Playwright MCP server. Run this case in a
+  session without the server: claude --strict-mcp-config.
