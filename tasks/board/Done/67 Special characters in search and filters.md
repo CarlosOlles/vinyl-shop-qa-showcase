@@ -1,3 +1,33 @@
+## Review report (2026-12-24, round 1): APPROVED
+
+Reviewed `a7f3183` (PR #105), up to date with `main`, clean working copy. No blocking issues: both bugs are fixed at their cause, and the rest of the search does not change.
+
+**`LIKE` replaced by `position()`.** I compared the old and the new condition in PostgreSQL 18.7 for every character from U+0021 to U+FFFF as a one-character term. The results differ for six only: `％`, `﹪`, `＿`, `＼`, `﹨` and `∖`, the ones that `unaccent` folds to `%`, `_` or the backslash. The term is still a bound parameter.
+
+**Removed unit tests (2 methods, 9 cases).** They tested an escaping step that no longer exists. What they protected is checked by `RecordSearchTest` against PostgreSQL, now the lowest layer that decides it: plain text, `/`, `'`, `%`, `_` and the backslash each have a test, and those assertions did not change. `a_b%c` and `\%` have no test with both characters in one term. That mix only mattered to the loop that escaped them.
+
+**Do the tests catch a regression?** Checked by changing the code and restoring it:
+- Old production code: exactly the 9 new cases fail.
+- `LIKE` without escaping: the tests of `%`, `_`, `％` and `＿` fail.
+- The null character treated as "no filter": its 6 cases fail.
+
+**Real stack** (own project `r67`, removed afterwards):
+- `label`, `style` and `q` with `%00`, alone or inside a value, and `q=%00` with a page too far out: 200 with 0 records, and no error in the log.
+- `q=％` finds only `100% Colombian`, `q=＿` nothing. Accents, case, `%`, `_`, `'` and `/` give the expected records.
+- In a browser, `/?style=%00`, `/?label=%00` and `/?q=%00` show "No records match your search and filters.", with no console error. The Style list shows the character as an empty box, which is harmless.
+
+**Tests:** `./gradlew build :app:pitest :app:jacocoTestCoverageVerification` passes, with 358 app tests, 0 failed, 0 skipped (partly from Gradle's up-to-date results of this same commit, PIT included; the 75 search and filter tests were run again). `apiRegressionTest`: 39 of 39. `traceability-check.mjs` passes.
+
+### Not blocking
+1. **Nit:** in `RecordSearchTest`, the header still says "after the escaping" and two comments say "Unescaped, ...", but nothing is escaped any more. The header also leaves out the full-width backslash. Fix it the next time the file changes.
+2. **FYI, not from this change:** `format=%00` and `sort=%00` answer 200 with the whole catalogue, as if they were empty. A `q` with only a combining accent (`%CC%81`) also finds all 66, because `unaccent` leaves nothing of it; the old `LIKE` did the same.
+
+**Worker's skill record:** complete, with evidence for each skill.
+
+**Skills invoked:** `security-and-hardening`, `test-driven-development`, `review-test-pr` (0 blocking, 1 not blocking, the nit above); `code-review-and-quality` preloaded.
+
+---
+
 # Task 67: Special characters in search and filters
 
 **Priority:** LOW
@@ -19,7 +49,7 @@ A shopper reaches the first one only with an edited or broken address, but any c
 
 **Verification:**
 - [x] The addresses above give the expected result against the Compose stack.
-- [ ] `./gradlew build` passes, and `pr-gate` is green.
+- [x] `./gradlew build` passes, and `pr-gate` is green.
 
 **Dependencies:** 20
 
