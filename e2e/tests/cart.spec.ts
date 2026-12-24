@@ -9,7 +9,7 @@
  *   layout. The cart's rules are tested lower down (cart-store.test.ts and the app's
  *   tests).
  * - Real: everything (packaged frontend, API, PostgreSQL). Mocked: nothing, except in
- *   one test, where one request is made to fail.
+ *   two tests: one request is made to fail in one, and to arrive late in the other.
  * - Data: the catalogue seed (V3__seed_catalogue.sql), which no test modifies; each
  *   test has its own cart. Totals are written out, not computed, so a test cannot
  *   repeat the shop's mistake.
@@ -225,14 +225,51 @@ test(
     // The cart page has the same header: only the address tells that it was left.
     await expect(page).toHaveURL('/');
 
-    // Opened again until it shows the change: the page after the click may read the cart
-    // a moment before the shop has finished saving. A change that was lost never appears.
-    await expect(async () => {
-      await cartPage.goto();
-      await expect(cartPage.line('Kind of Blue').quantity).toHaveValue('4', { timeout: 1_000 });
-    }).toPass({ timeout: 10_000 });
+    // The shop may still be saving, and then the page waits for it (the test after this one).
+    await cartPage.goto();
+    await expect(cartPage.line('Kind of Blue').quantity).toHaveValue('4');
     // 4 x 24.90
     await expect(cartPage.total).toHaveText('€99.60');
+  },
+);
+
+// Issue #12, scenario "Cart survives a reload and navigation". Edge case (found while testing
+// Task 68, Task 75): the change is still on its way when the next page reads the cart, so that
+// page gets the old one. The change is held until then, so the order is always the bad one.
+// Only a real browser delivers a request whose page is gone.
+test(
+  'the next page counts a change that was still being saved when the shopper left',
+  { tag: '@regression' },
+  async ({ page, seedCart, cartPage, cataloguePage }) => {
+    await seedCart([{ title: 'Kind of Blue', quantity: 1 }]);
+    let releaseChange = (): void => undefined;
+    const oldCartRead = new Promise<void>((resolve) => {
+      releaseChange = resolve;
+    });
+    await page.route(
+      '**/api/carts/*/items/*',
+      async (route) => {
+        await oldCartRead;
+        await route.continue();
+      },
+      { times: 1 },
+    );
+    await cartPage.goto();
+    // The cart page has read the cart, so the next read is the one of the next page.
+    await expect(cartPage.line('Kind of Blue').quantity).toHaveValue('1');
+    const nextPageRead = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'GET' && /\/api\/carts\/[^/]+$/.test(response.url()),
+    );
+
+    await cartPage.line('Kind of Blue').quantity.fill('4');
+    await cartPage.header.catalogueLink.click();
+    const oldCart = (await (await nextPageRead).json()) as { items: { quantity: number }[] };
+    expect(oldCart.items.map((item) => item.quantity)).toEqual([1]);
+    releaseChange();
+
+    await expect(cataloguePage.header.cartLink).toHaveText('Cart (4)');
+    await expect(page).toHaveURL('/');
   },
 );
 
