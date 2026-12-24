@@ -3,16 +3,55 @@
  *
  * - Layer: UI E2E, `@regression` (nightly).
  * - Risk covered: the shopper sees a cart that is not the real one: lost on a reload,
- *   out of date after Back, a record on two lines, or a change lost without a word.
- * - Why this layer: it needs a real localStorage, page loads, browser cache and DOM.
- *   The cart's rules are tested lower down (cart-store.test.ts and the app's tests).
+ *   out of date after Back, a record on two lines, or a change lost without a word. Or,
+ *   on a phone, cannot tell which field a label belongs to.
+ * - Why this layer: it needs a real localStorage, page loads, browser cache, DOM and
+ *   layout. The cart's rules are tested lower down (cart-store.test.ts and the app's
+ *   tests).
  * - Real: everything (packaged frontend, API, PostgreSQL). Mocked: nothing, except in
- *   one test, where one request is made to fail.
+ *   two tests: one request is made to fail in one, and to arrive late in the other.
  * - Data: the catalogue seed (V3__seed_catalogue.sql), which no test modifies; each
  *   test has its own cart. Totals are written out, not computed, so a test cannot
  *   repeat the shop's mistake.
  */
 import { expect, test } from '../fixtures/index.ts';
+import type { CartLine } from '../pages/cart-page.ts';
+
+/** The most space, in pixels, between a label and its field for them to look related. */
+const MAX_LABEL_GAP = 24;
+
+/**
+ * 'together' when the quantity label is just to the left of its field or just above it.
+ * Otherwise, where the two are, so that the failure shows it.
+ */
+async function quantityLabelPosition(line: CartLine): Promise<string> {
+  const label = await line.quantityLabel.boundingBox();
+  const field = await line.quantity.boundingBox();
+  if (label === null || field === null) {
+    return `not shown: ${label === null ? 'label' : 'field'}`;
+  }
+  const labelRight = label.x + label.width;
+  const labelBottom = label.y + label.height;
+  const fieldRight = field.x + field.width;
+  const fieldBottom = field.y + field.height;
+  // Rounded: the browser places boxes at fractions of a pixel.
+  const isGapSmall = (gap: number): boolean =>
+    Math.round(gap) >= 0 && Math.round(gap) <= MAX_LABEL_GAP;
+
+  const sameRow = label.y < fieldBottom && field.y < labelBottom;
+  const sameColumn = label.x < fieldRight && field.x < labelRight;
+  const beside = sameRow && isGapSmall(field.x - labelRight);
+  const above = sameColumn && isGapSmall(field.y - labelBottom);
+  if (beside || above) {
+    return 'together';
+  }
+  const range = (from: number, to: number): string =>
+    `${String(Math.round(from))}-${String(Math.round(to))}`;
+  return (
+    `apart: label x ${range(label.x, labelRight)}, y ${range(label.y, labelBottom)}; ` +
+    `field x ${range(field.x, fieldRight)}, y ${range(field.y, fieldBottom)}`
+  );
+}
 
 // Issue #12, scenario "Adding a record already in the cart increments its quantity".
 // Edge case: the cart comes from an earlier visit, so the page must add to it and not
@@ -186,13 +225,80 @@ test(
     // The cart page has the same header: only the address tells that it was left.
     await expect(page).toHaveURL('/');
 
-    // Opened again until it shows the change: the page after the click may read the cart
-    // a moment before the shop has finished saving. A change that was lost never appears.
-    await expect(async () => {
-      await cartPage.goto();
-      await expect(cartPage.line('Kind of Blue').quantity).toHaveValue('4', { timeout: 1_000 });
-    }).toPass({ timeout: 10_000 });
+    // The shop may still be saving, and then the page waits for it (the test after this one).
+    await cartPage.goto();
+    await expect(cartPage.line('Kind of Blue').quantity).toHaveValue('4');
     // 4 x 24.90
     await expect(cartPage.total).toHaveText('€99.60');
+  },
+);
+
+// Issue #12, scenario "Cart survives a reload and navigation". Edge case (found while testing
+// Task 68, Task 75): the change is still on its way when the next page reads the cart, so that
+// page gets the old one. The change is held until then, so the order is always the bad one.
+// Only a real browser delivers a request whose page is gone.
+test(
+  'the next page counts a change that was still being saved when the shopper left',
+  { tag: '@regression' },
+  async ({ page, seedCart, cartPage, cataloguePage }) => {
+    await seedCart([{ title: 'Kind of Blue', quantity: 1 }]);
+    let releaseChange = (): void => undefined;
+    const oldCartRead = new Promise<void>((resolve) => {
+      releaseChange = resolve;
+    });
+    await page.route(
+      '**/api/carts/*/items/*',
+      async (route) => {
+        await oldCartRead;
+        await route.continue();
+      },
+      { times: 1 },
+    );
+    await cartPage.goto();
+    // The cart page has read the cart, so the next read is the one of the next page.
+    await expect(cartPage.line('Kind of Blue').quantity).toHaveValue('1');
+    const nextPageRead = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'GET' && /\/api\/carts\/[^/]+$/.test(response.url()),
+    );
+
+    await cartPage.line('Kind of Blue').quantity.fill('4');
+    await cartPage.header.catalogueLink.click();
+    const oldCart = (await (await nextPageRead).json()) as { items: { quantity: number }[] };
+    expect(oldCart.items.map((item) => item.quantity)).toEqual([1]);
+    releaseChange();
+
+    await expect(cataloguePage.header.cartLink).toHaveText('Cart (4)');
+    await expect(page).toHaveURL('/');
+  },
+);
+
+// Task 69 (found by exploring). Edge case: a phone, where the parts of a line do not fit in
+// one row. The label stayed at the right end of one row and its field started the next, so
+// they did not look related. The accessible name was right all the time: only the layout
+// shows it.
+test(
+  'on a phone, the quantity label of every line is next to its field',
+  { tag: '@regression' },
+  async ({ page, seedCart, cartPage }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    await seedCart([
+      { title: 'Kind of Blue', quantity: 1 },
+      { title: 'Saxophone Colossus', quantity: 2 },
+    ]);
+    await cartPage.goto();
+    await expect(cartPage.recordTitles).toHaveText(['Kind of Blue', 'Saxophone Colossus']);
+
+    const kindOfBlue = cartPage.line('Kind of Blue');
+    const saxophoneColossus = cartPage.line('Saxophone Colossus');
+    await expect(kindOfBlue.quantityLabel).toBeVisible();
+    await expect(saxophoneColossus.quantityLabel).toBeVisible();
+    // Both lines in one assertion, so that a failure shows the positions of both.
+    await expect
+      .poll(async () => ({
+        'Kind of Blue': await quantityLabelPosition(kindOfBlue),
+        'Saxophone Colossus': await quantityLabelPosition(saxophoneColossus),
+      }))
+      .toEqual({ 'Kind of Blue': 'together', 'Saxophone Colossus': 'together' });
   },
 );

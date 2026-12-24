@@ -7,22 +7,26 @@
  *   click, throws away a cart that still exists) or is stuck with one that does
  *   not (an unknown id in localStorage makes every add fail); a change whose answer
  *   is lost is reported as not made, or repeated; a change still waiting to be sent
- *   is lost without a warning when the shopper leaves the page.
+ *   is lost without a warning when the shopper leaves the page; the next page shows
+ *   the cart from before a change that was still on its way.
  * - Why this layer: it is logic over the stored id and the API's answers. That a
  *   real browser keeps localStorage between pages is one Playwright case (Task 32).
  * - Real / mocked: the store is real; the API is an in-memory fake that follows
  *   docs/api-conventions.md, section 8 (including the same 404 for an unknown
- *   cart and an item that is not in the cart), and localStorage is a `Map`.
+ *   cart and an item that is not in the cart), localStorage is a `Map`, and the clock
+ *   is a fake one where the store waits.
  */
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Cart, CartItem } from '../api/cart';
 import { ApiError } from '../api/client';
 import {
   CART_ID_KEY,
+  SENT_CHANGE_LIMIT_MS,
   UnconfirmedChangeError,
   cartItemCount,
   createCartStore,
   type CartApi,
+  type CartStore,
 } from './cart-store';
 
 const UNKNOWN_CART_ID = '00000000-0000-4000-8000-00000000dead';
@@ -37,6 +41,8 @@ class FakeCartApi implements CartApi {
   failure: Error | null = null;
   /** When set, the next change is applied but its answer is lost. */
   loseAnswer = false;
+  /** When set, the next change is sent and never answered, as when its page closes. */
+  leavePage = false;
   /** Runs while the next request is on its way, before it is answered. */
   onRequest: (() => void) | null = null;
 
@@ -76,6 +82,10 @@ class FakeCartApi implements CartApi {
 
   private async request(name: string): Promise<void> {
     this.calls.push(name);
+    if (this.leavePage && ['add', 'change', 'remove'].includes(name)) {
+      this.leavePage = false;
+      return new Promise(() => undefined);
+    }
     await Promise.resolve();
     // Cleared first, so that it can set the one for the request after this.
     const onRequest = this.onRequest;
@@ -460,6 +470,241 @@ describe('cart store: changes waiting to be sent', () => {
     await store.load();
 
     expect(unsent).toEqual([]);
+  });
+});
+
+// Every page has its own store, so the next page only knows what the browser kept. Here a
+// change is sent and its page never gets the answer; the test decides when the shop
+// saves it, always after the next page has read the old cart.
+describe('cart store: the page after one that was left with a change on its way', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** A cart with one copy of record 1, and a page that has shown it. */
+  async function shopWithOneCopy() {
+    const shop = setup();
+    const { id } = await shop.store.add(1);
+    const items = shop.api.carts.get(id) ?? new Map<number, number>();
+    shop.api.calls.length = 0;
+    return { ...shop, items };
+  }
+
+  /** Lets the requests that are due be answered, without moving the clock. */
+  const settle = () => vi.advanceTimersByTimeAsync(0);
+
+  it.each<{
+    name: string;
+    change: (store: CartStore) => Promise<unknown>;
+    save: (items: Map<number, number>) => void;
+    expected: [number, number][];
+  }>([
+    {
+      name: 'a quantity',
+      change: (store) => store.setQuantity(1, 4),
+      save: (items) => items.set(1, 4),
+      expected: [[1, 4]],
+    },
+    {
+      name: 'a removal',
+      change: (store) => store.remove(1),
+      save: (items) => items.delete(1),
+      expected: [],
+    },
+    {
+      name: 'an add of a new record',
+      change: (store) => store.add(2),
+      save: (items) => items.set(2, 1),
+      expected: [
+        [1, 1],
+        [2, 1],
+      ],
+    },
+    {
+      name: 'an add of a record already in the cart',
+      change: (store) => store.add(1),
+      save: (items) => items.set(1, 2),
+      expected: [[1, 2]],
+    },
+  ])('shows the cart with $name that is saved late', async ({ change, save, expected }) => {
+    const { api, items, store, newStore } = await shopWithOneCopy();
+    api.leavePage = true;
+    void change(store);
+    await settle();
+
+    const nextPage = newStore();
+    const shown: (Cart | null)[] = [];
+    nextPage.subscribe((cart) => shown.push(cart));
+    const loading = nextPage.load();
+    await settle();
+    // The next page has read the cart, and the change was not in it.
+    expect(api.calls.at(-1)).toBe('get');
+    save(items);
+    await vi.advanceTimersByTimeAsync(1_000);
+
+    expect(shown.map(quantities)).toEqual([expected]);
+    expect(quantities(await loading)).toEqual(expected);
+  });
+
+  // Edge case: the first add of all. The cart is new, so its old quantity is known to be 0.
+  it('shows the first record when the cart is still empty at first', async () => {
+    const { api, store, newStore } = setup();
+    api.leavePage = true;
+    void store.add(1);
+    await settle();
+
+    const loading = newStore().load();
+    await settle();
+    [...api.carts.values()][0]?.set(1, 1);
+    await vi.advanceTimersByTimeAsync(1_000);
+
+    expect(quantities(await loading)).toEqual([[1, 1]]);
+  });
+
+  // Edge case: the shopper clicks through two pages while the shop is still saving.
+  it('still waits on the page after the next one', async () => {
+    const { api, items, store, newStore } = await shopWithOneCopy();
+    api.leavePage = true;
+    void store.setQuantity(1, 4);
+    await settle();
+    void newStore().load();
+    await settle();
+
+    const loading = newStore().load();
+    await settle();
+    items.set(1, 4);
+    await vi.advanceTimersByTimeAsync(1_000);
+
+    expect(quantities(await loading)).toEqual([[1, 4]]);
+  });
+
+  // Edge case: the page could not read the cart before the add, so nobody knows how many
+  // copies to wait for. The old cart must not be taken for the new one.
+  it('shows the saved add when the page did not know the cart before it', async () => {
+    const { api, items, newStore } = await shopWithOneCopy();
+    const page = newStore();
+    api.failure = new TypeError('Failed to fetch');
+    await expect(page.load()).rejects.toThrow('Failed to fetch');
+    api.leavePage = true;
+    void page.add(1);
+    await settle();
+
+    const loading = newStore().load();
+    await settle();
+    items.set(1, 2);
+    await vi.advanceTimersByTimeAsync(SENT_CHANGE_LIMIT_MS + 1_000);
+
+    expect(quantities(await loading)).toEqual([[1, 2]]);
+  });
+
+  // Edge case: some browsers fail the request, and the read after it, while the page closes.
+  it('waits too when the page saw both the change and the cart fail', async () => {
+    const { api, items, store, newStore } = await shopWithOneCopy();
+    api.failure = new TypeError('Failed to fetch');
+    api.onRequest = () => {
+      api.onRequest = () => {
+        api.failure = new TypeError('Failed to fetch');
+      };
+    };
+    await expect(store.setQuantity(1, 4)).rejects.toBeInstanceOf(UnconfirmedChangeError);
+
+    const loading = newStore().load();
+    await settle();
+    items.set(1, 4);
+    await vi.advanceTimersByTimeAsync(1_000);
+
+    expect(quantities(await loading)).toEqual([[1, 4]]);
+  });
+
+  it('stops waiting for a change that never arrives and shows the cart of the shop', async () => {
+    const { api, store, newStore } = await shopWithOneCopy();
+    api.leavePage = true;
+    void store.setQuantity(1, 4);
+    await settle();
+
+    const loading = newStore().load();
+    await vi.advanceTimersByTimeAsync(SENT_CHANGE_LIMIT_MS + 1_000);
+    expect(quantities(await loading)).toEqual([[1, 1]]);
+  });
+
+  // Edge case: another tab changes the cart right after the wait. The change that was waited
+  // for is not in the cart any more, and waiting for it again would be wrong.
+  it('does not wait again for a change that has been seen in the cart', async () => {
+    const { api, items, store, newStore } = await shopWithOneCopy();
+    api.leavePage = true;
+    void store.setQuantity(1, 4);
+    await settle();
+    items.set(1, 4);
+    await newStore().load();
+    items.set(1, 7);
+    api.calls.length = 0;
+
+    expect(quantities(await newStore().load())).toEqual([[1, 7]]);
+    expect(api.calls).toEqual(['get']);
+  });
+
+  // The clock can also be set back, and the wait must not last until it catches up.
+  it.each([
+    ['long ago', SENT_CHANGE_LIMIT_MS],
+    ['in the future', -60_000],
+  ])('does not wait for a change that was sent %s', async (_, passed) => {
+    const { api, store, newStore } = await shopWithOneCopy();
+    api.leavePage = true;
+    void store.setQuantity(1, 4);
+    await settle();
+    vi.setSystemTime(Date.now() + passed);
+    api.calls.length = 0;
+
+    expect(quantities(await newStore().load())).toEqual([[1, 1]]);
+    expect(api.calls).toEqual(['get']);
+  });
+
+  it('ignores a damaged note', async () => {
+    const { api, stored, store, newStore } = await shopWithOneCopy();
+    api.leavePage = true;
+    void store.setQuantity(1, 4);
+    await settle();
+    for (const key of stored.keys()) if (key !== CART_ID_KEY) stored.set(key, 'damaged');
+    api.calls.length = 0;
+
+    expect(quantities(await newStore().load())).toEqual([[1, 1]]);
+    expect(api.calls).toEqual(['get']);
+  });
+
+  // The clock stands still in these three: a page that waited would never load.
+  it('reads the cart once after a change that was answered', async () => {
+    const { api, items, store, newStore } = await shopWithOneCopy();
+    await store.setQuantity(1, 4);
+    // Another tab has changed it since: waiting for 4 copies would be wrong.
+    items.set(1, 7);
+    api.calls.length = 0;
+
+    expect(quantities(await newStore().load())).toEqual([[1, 7]]);
+    expect(api.calls).toEqual(['get']);
+  });
+
+  it('reads the cart once after a change that was refused', async () => {
+    const { api, store, newStore } = await shopWithOneCopy();
+    api.failure = new ApiError(500, 'Internal Server Error', 'Something went wrong.');
+    await expect(store.setQuantity(1, 4)).rejects.toMatchObject({ status: 500 });
+    api.calls.length = 0;
+
+    expect(quantities(await newStore().load())).toEqual([[1, 1]]);
+    expect(api.calls).toEqual(['get']);
+  });
+
+  it('reads the cart once after a lost change that the page already reported', async () => {
+    const { api, store, newStore } = await shopWithOneCopy();
+    api.failure = new TypeError('Failed to fetch');
+    await expect(store.setQuantity(1, 4)).rejects.toBeInstanceOf(UnconfirmedChangeError);
+    api.calls.length = 0;
+
+    expect(quantities(await newStore().load())).toEqual([[1, 1]]);
+    expect(api.calls).toEqual(['get']);
   });
 });
 
