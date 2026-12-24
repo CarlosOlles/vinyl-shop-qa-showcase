@@ -16,7 +16,7 @@
 - [x] No other assertion changes.
 
 **Verification:**
-- [ ] `npm --prefix e2e test` passes against the stack; the lint and the type check of `e2e` and `frontend` pass; `pr-gate` is green.
+- [x] `npm --prefix e2e test` passes against the stack; the lint and the type check of `e2e` and `frontend` pass; `pr-gate` is green.
 
 **Dependencies:** 32, 47, 48
 
@@ -32,6 +32,32 @@
 
 **Notes:**
 - Read each header against its tests as they are at that moment, because Task 71 may have changed two of them. Do not run both at the same time.
+
+## Review report (2026-12-24, round 1): APPROVED
+
+Reviewed: `1d6c0aa` merged with `main` (Task 70). `main` moved once more during the review (#110, Task 73, documentation) and was merged too.
+
+**The new check**
+- It is at least as strong as the old one, except for one detail covered elsewhere: it no longer proves that this title is a link. The next test in the file clicks a title link, and `catalogue.dom.test.ts` checks the address of one.
+- It waits. `toHaveText` retries, and `allTextContents()` still runs only after the title and the count of 20. With the answer for page 2 delayed by 2 s, the test passes.
+- It fails for the right reason. I built the shop with the offset moved 3 records back:
+
+| Assertion | Broken shop | Correct shop |
+|---|---|---|
+| Old (`toBeVisible`) | passed | not run |
+| New (first title) | failed: expected "Chet Baker Sings", received "The Köln Concert" | passed |
+
+**Headers:** each was read against the tests of its file on `main`. Every risk they add has a test. No assertion changed other than the one in `navigation.spec.ts`.
+
+**Checks run by the reviewer:** `npm --prefix e2e test` 16 of 16 and `navigation.spec.ts` five more times, 10 of 10, on a separate Compose project; `npm --prefix frontend test` 199 of 199; lint and type check of `e2e` and `frontend`; `traceability-check.mjs`. `pr-gate` was green on `1d6c0aa`; the merge waits for it on the final commit.
+
+**Findings (none blocks)**
+1. Optional, `filters.dom.test.ts`, "Why this layer": comparing two files needs no DOM either, so the reason rules out a browser but not a plain test such as `query.test.ts`. The test was already in this file, next to the one that applies each format, and moving it is outside this task.
+2. Nit, same header: a format that only the page knows is not in the select; it can only come from an address such as `/?format=CD`. "Choosing one of them ... is refused" and "could not show" are therefore loose. The comment of the test has the exact cases.
+
+**Skill record of the worker:** complete, with evidence for each skill.
+
+**Skills used by the reviewer:** `code-review-and-quality` (preloaded), `review-test-pr` (0 blocking, 2 not blocking: the two above), `playwright-best-practices`.
 
 ## Handoff (2026-12-24, round 1)
 
