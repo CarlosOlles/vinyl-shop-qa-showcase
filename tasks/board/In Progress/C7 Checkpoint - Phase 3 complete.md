@@ -154,3 +154,4 @@ If a worker does not have the skills either, the main session calls them itself.
 - **Tests:** `./gradlew :app:test --tests '*CatalogueServiceTest'` with the rule broken on purpose: 25 of 28 passed, and 3 failed as expected. `node .github/scripts/traceability-check.mjs`: passes (178 references). No full suite was run, because only this card changes.
 - **Files changed:** this card. It stays in `In Progress` until the owner answers. `docs/ai-in-qa.md` changes after the answers.
 - **Cleaned up:** the worktree `c7-fix` was removed. `c7-write` was not created, and no container was started.
+- **PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/103 (do not merge before the owner answers). Opened after the count of issues and pull requests in section 2.
