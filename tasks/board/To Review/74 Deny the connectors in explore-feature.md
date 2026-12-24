@@ -66,3 +66,5 @@ No real server or connector was loaded or called, and no permission setting was 
 **Remaining**
 - The section "Frontmatter" of `docs/ai-in-qa.md` still says that the skill denies "every other MCP server that can reach GitHub". That is too strong, because a server with an unlisted name gets through. It was outside the paths of this task.
 - Not tried: the real Playwright server, which only the owner approves.
+
+**Pull request:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/108
