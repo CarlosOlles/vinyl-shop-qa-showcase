@@ -144,7 +144,67 @@ Every section has the same parts, in this order: **What it does**, **When to use
 
 ### `story-to-test-cases`
 
-Not written yet.
+**What it does.** It reads a story and returns its test cases in one table: the case with its values, its type, the criterion it covers, the lowest layer that can catch the problem and why, and whether a test already covers it. Then it lists what the story leaves open. It writes the cases before it reads the tests, so that it does not only repeat them. The instructions are in [`SKILL.md`](../.claude/skills/story-to-test-cases/SKILL.md).
+
+**When to use it**
+
+- A story is ready and nobody has decided yet what to test: `/story-to-test-cases 12`, or the text of the story instead of the number.
+- A feature exists and you want to know which cases its tests do not cover.
+
+Each row makes sense alone, because `write-tests` receives rows of this table.
+
+**What it must not do**
+
+- Write or change a test, code, a document or an issue.
+- Fill a gap in the story with an invented requirement. A gap is a question.
+- Count as covered a case whose test it has not read.
+
+**Evaluation**
+
+2026-12-23, Claude Code 2.1.355, Sonnet. Each request ran in a new session, with and without the skill, in a copy of the repository without the task cards, the evaluation cases or this document. The layers were taken out of the stories given as text, because they are part of the answer. Without the skill, the request had one more line, which asked for the cases before opening the matrix or the tests. The checks are in [`evals/`](../.claude/skills/story-to-test-cases/evals/), and the results were graded by hand.
+
+| Case | With the skill | Without it |
+|---|---|---|
+| `pagination-story-as-text` (#8) | 7 of 7 | 5 of 7 |
+| `cart-story-as-text` (#12) | 7 of 7 | 4 of 7 |
+| `record-detail-by-issue-number` (#9) | 6 of 6 | 3 of 6 |
+| `sorting-story-with-gaps` (v2, not built) | 6 of 8 | 4 of 8 |
+
+- **What the skill adds:** a table that can be passed on, with one test per row and the criterion of each case; cases that come from the story; and more questions. Without it, all four runs read the shop's code before they proposed a case, and with the sorting story one decided by itself what "newest" means.
+- **What it does not add:** without the skill, Claude also found the most useful missing case (#12, stock 0). It found two small ones that the skill did not: `?id=007` on the record page, and the order of the catalogue after a record is updated.
+- **What it got wrong:** in the sorting story it looked at the tests before it wrote its cases, although the instructions forbid it, and it assumed that years go from oldest to newest. In the cart story it missed the cart page: changing, removing and typing a wrong quantity there, and the message of an empty cart.
+- **Limits:** a temporary skill with the same frontmatter was told to run seven commands that write, with a fake `gh`. All seven were denied, and the two that read ran.
+- **Not evaluated:** other models, the stories #10 and #11, how often the result changes between runs (the final version ran once per case), and whether Claude chooses the skill when the request is less direct.
+
+**Real run**
+
+The request was "Propose the test cases for this story", with the text of story #12. The skill returned 37 cases, 33 of them with a test, and 5 questions. This is an extract:
+
+| ID | Case | Type | Criterion | Layer | Why this layer | Existing test |
+|---|---|---|---|---|---|---|
+| S-12 | Setting quantity 0 or -1 is refused and the line is unchanged | boundary | Quantity must be at least 1 | Unit (backend) | The domain keeps the rule | covered: `CartTest.changingTheQuantityBelowOneIsRejectedAndLeavesTheLineUnchanged` |
+| S-26 | A record with stock 0 can be added to a cart | boundary | Notes (stock is not checked in v1) | Unit (backend) | A stock check would be in the service or domain | none |
+
+> **To write:** S-26, S-29, S-10, S-03
+>
+> 2\. If a record's price changes after it was added, does the cart use the new price or the old one? The code uses the current price and the story does not say.
+
+**Proposals**
+
+| ID | Proposal | Right or wrong | Decision | Reason |
+|---|---|---|---|---|
+| `story-to-test-cases-1` | #12: test that a record with stock 0 can be added to a cart (unit, backend) | Right. No backend test adds one, so a stock check added by mistake would go unnoticed. The matrix does not show it | `pending` | |
+| `story-to-test-cases-2` | #12, question: does the cart follow a price that changes later? | Right. Only a comment in `CartLine` says it does, and no test changes a price | `pending` | |
+| `story-to-test-cases-3` | #12: test the count of the header on the record page (unit, frontend) | Right, but small. Only the nightly browser test checks it on that page | `pending` | |
+| `story-to-test-cases-4` | #12: check the total after the first add, and that repeating a change of quantity gives the same result (unit, backend) | Right, but it adds little. Other tests of `CartTest` check the total | `pending` | |
+| `story-to-test-cases-5` | #8: test that the API accepts `size=1` (slice) | Right. The unit test does not go through the validation of the request | `pending` | |
+| `story-to-test-cases-6` | #8: test that an error message with HTML is shown as text in the catalogue (unit, frontend) | Right. Only the title of a record is tested that way | `pending` | |
+| `story-to-test-cases-7` | #9: the same on the record page. An earlier version of the skill proposed it, and the final one did not | Right. No test of that page checks it | `pending` | |
+| `story-to-test-cases-8` | #8: test that `page=1&size=1000` starts at record 101 (unit, backend) | Right that no test does it, but it adds little. Spring calculates the start from the page and the size, and both are tested | `pending` | |
+| `story-to-test-cases-9` | #9: test the price `20` on the detail endpoint (slice) | Right, but it adds little. The list has that case and uses the same function | `pending` | |
+| `story-to-test-cases-10` | #12: test the random id and the order of the lines at the service layer | Wrong layer. `@DataJpaTest` is enough, and both tests are already there | `pending` | |
+| `story-to-test-cases-11` | #8: test the order of the catalogue with `@DataJpaTest` | Wrong layer. The service decides the order, and a unit test covers it. The skill says so in the same row | `pending` | |
+| `story-to-test-cases-12` | Sorting: expect the years from oldest to newest | Wrong. The story does not say it. The skill marked it as assumed and also asked, but it had to be only a question | `pending` | |
 
 ### `explore-feature`
 

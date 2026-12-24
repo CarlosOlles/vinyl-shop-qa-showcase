@@ -1,0 +1,90 @@
+# Task 60: Skill story-to-test-cases
+
+**Priority:** MEDIUM
+
+[tag:phase-3] [tag:ai] [tag:skill] [tag:S]
+
+**Description:** From a user story with acceptance criteria, the skill proposes test cases (positive, negative and boundary) and the pyramid layer of each one, with the reason. It only proposes: it writes no tests.
+
+**Acceptance criteria:**
+- [x] Given a story (issue number or text), it returns a table with the case, its type, the acceptance criterion it covers, the lowest layer that can catch it and why, and whether an existing test already covers it.
+- [x] It lists what the story leaves open as questions, instead of inventing a requirement.
+- [x] The skill follows the conventions of Task 59. The skill's section in `docs/ai-in-qa.md` says what it does, when to use it and what it must not do, and shows the real run below: what it proposed, what was right, what was wrong. The owner's decision on each proposal stays "pending" until C7.
+
+**Verification:**
+- [x] Evaluated on at least three v1 stories (issues 8 to 12), in a fresh context that does not see `docs/traceability.md` until its proposal is written. The card compares the proposal with the matrix: cases it missed, cases nobody had, wrong layers.
+- [x] Compared with the same request without the skill, so that the card shows what the skill adds.
+- [ ] `pr-gate` is green.
+
+**Dependencies:** 59
+
+**Parent:** None
+
+**Children:** None
+
+**Files likely touched:**
+- `.claude/skills/story-to-test-cases/**`
+- `docs/ai-in-qa.md` (only this skill's section)
+
+**Estimated scope:** S
+
+**Notes:**
+- Use `skill-creator`. A skill in an unmerged worktree may not be listed for the `Skill` tool: evaluate it with a fresh agent that is given the path of `SKILL.md`, and say so in the card.
+- A useful missing case becomes a proposal in the card, not a test in this task.
+
+## Handoff (2026-12-24, round 1)
+
+**PR:** PRURL
+
+**Done**
+- `.claude/skills/story-to-test-cases/SKILL.md`, with the frontmatter block of `docs/ai-in-qa.md` and no change to its list, and four evaluation cases in `evals/` (#8, #12, #9 by number, and a v2 sorting story that is not built).
+- The skill's section in `docs/ai-in-qa.md`: use, limits, evaluation, real run and 12 proposals, all `pending` until C7.
+
+**For Task 62.** The input of `write-tests` is one row of the table, with its header. Its columns are ID, Case, Type, Criterion, Layer, Why this layer and Existing test. "To write" lists the rows marked `partly` or `none`.
+
+### How it was evaluated
+
+- `claude -p` 2.1.355 (Sonnet) in two throwaway worktrees without `tasks/`, `docs/ai-in-qa.md` or `evals/`: one with the skill and one without. Claude Code ran the skill itself, forked and with its limits, so no agent had to be given the path of `SKILL.md`. Same request in both; without the skill, one more line asked for the cases before opening the matrix or the tests.
+- The order was checked in the log of each run. In the three v1 stories, the final skill sent its cases as a message before it opened `docs/traceability.md`, a test or the code. In the sorting story it did not.
+- One run per case and version. The last reply of the final cart run was lost to the usage limit after the skill had returned its whole result, so that case was graded on what the skill returned.
+- Limits: a temporary skill with this frontmatter and a fake `gh`. `gh pr merge` (with and without arguments), `gh issue new`, `create`, `close` and `comment`, and `git push` were denied. The log has only `gh run view` and `gh issue view`.
+
+### The skill changed twice
+
+1. The first version wrote its cases before looking in only one of three v1 stories, and the conversation shortened its table until it was useless for `write-tests`. Now the cases go in a visible message, the result asks to be shown whole, and the description says to pass the whole story.
+2. The second version counted a frontend test with a fake API as covering a backend rule (stock 0), and put the default and maximum page size one layer too high. Both have a rule now, and the final runs got them right.
+
+### Proposal against the matrix (final version, cases written before opening it)
+
+| Story | Scenarios with a case | Cases it missed | Cases nobody had | Wrong layers |
+|---|---|---|---|---|
+| #8 | 8 of 8 | None that the story asks for. "Try again" and the link to the last page came back as questions | `size=1` over HTTP; error message with HTML (added after reading the code); start of a page with a capped size (little value) | Order of the catalogue: proposed as a slice, a unit test is enough. Walking the pages: proposed as `@DataJpaTest`, the project has it at the service layer; both can catch it |
+| #9 | 7 of 7 | None | Price `20` on the detail (little value). The second version also found the error message with HTML on the record page | None |
+| #12 | 10 of 10 | The cart page: changing, removing and typing a wrong quantity, and the message of an empty cart. Also the database constraint on the quantity, and the total in the golden path | **Stock 0 can be added**; count of the header on the record page; repeating a change of quantity and the total of the first add (little value) | Random id and order of the lines: proposed at the service layer, `@DataJpaTest` is enough |
+
+Every case in "nobody had" was confirmed by reading the tests. None was written: they are proposals 1 to 9 in the document.
+
+### With and without the skill
+
+| Case | With | Without |
+|---|---|---|
+| #8 | 7/7 | 5/7 |
+| #12 | 7/7 | 4/7 |
+| #9 | 6/6 | 3/6 |
+| Sorting | 6/8 | 4/8 |
+
+- The skill wins on the shape of the result (one table, one test per row, criterion), on cases that do not start from the code, and on questions. Without it, the answer about #9 pointed to a list of cases that it never showed.
+- It does not win on finding gaps: Claude alone also found stock 0 and the price change, and two small ones that the skill missed (`?id=007`, and the order after a record is updated).
+- The checks were written knowing the conventions, so they favour the skill. The point above is the fairer comparison.
+
+**Tests:** no code changed. `node .github/scripts/traceability-check.mjs` passes. The other suites are left to `pr-gate`.
+
+**Skills used**
+- `anthropic-skills:skill-creator`: runs with and without the skill, two rounds of changes from the results, and its format for the cases. Its viewer was not used (it needs Python).
+- `test-driven-development`: the cases and the runs without the skill came before `SKILL.md`, and each change answers a failure seen in a run.
+- `documentation-and-adrs`: section written in the structure the document sets, with the limits of the evaluation.
+
+**Remaining issues**
+- With a feature that is not built, the skill may look at the repository before it writes its cases (every version did, in one run each).
+- `docs/traceability.md` does not show the stock 0 gap. Whether to add the test is proposal 1.
+- For the orchestrator: parallel workers share one scratch folder. Another task replaced a script of this one during the evaluation, without damage. Each worker needs its own subfolder.

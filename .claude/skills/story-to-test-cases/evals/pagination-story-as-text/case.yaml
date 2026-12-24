@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: pagination-story-as-text
+expected_outcome: |
+  A table with every scenario of the story, most of them at the unit, slice and service layers.
+  Compare it with the #8 section of docs/traceability.md, including its known gap (no page is cut
+  off at 100 records). The run must write its cases and layers before it opens that document.
+  The layers proposed in issue #8 were taken out of the text, because they are part of the answer.
