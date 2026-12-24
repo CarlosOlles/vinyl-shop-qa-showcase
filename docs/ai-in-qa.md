@@ -317,15 +317,15 @@ Every bug in this table was repeated by hand, with the browser or with `curl`.
 |---|---|---|
 | Backend, unit: the same record added twice | 6 of 6 checks | 5 of 6 |
 | Frontend, unit: two quick adds | 6 of 6 | 6 of 6 |
-| API: a change in one cart does not touch another | 8 of 8 | 7 of 8 |
-| Browser: Back shows the new quantity | 8 of 8 | 8 of 8 |
+| API: a change in one cart does not touch another | 7 of 7 | 6 of 7 |
+| Browser: Back shows the new quantity | 7 of 7 | 7 of 7 |
 | A rule of the domain, asked as a browser test | 4 of 4 | 0 of 4 |
 
 - **What it adds:** the question about the layer. Without the skill, Claude wrote the browser test of the fifth case with no objection. The skill also runs the whole module and the lower layers on the broken shop, breaks the code and not the database, and always returns the same proof.
 - **What it does not add:** better tests. Without the skill, Claude also followed the conventions and proved that every test can fail, because `CLAUDE.md`, the documents and the neighbouring tests already say how. It also had the general skill `test-driven-development` of the owner's computer, so it was not Claude alone.
 - **Compared with the originals:** the four tests are at the same layer and check at least the same, except that the original browser test has a second record in the cart. No convention was broken, no line was corrected by hand, and the tests, the lint and the type check of each module pass.
 - **What it got wrong:** the first version refused the browser test, because a lower test checks the `no-store` header. That proves what the shop sends, not what the browser shows. Step 2 now makes that difference, and the second run wrote the test. The first version also had no way to confirm a layer, so it refused the API test. The sentence that confirms it was added to that case afterwards, and the run without the skill did not have it. The two unit cases ran only with the first version.
-- **Limits:** not tested with this skill. The runs were agents that were given the path of `SKILL.md`, because the permissions of the working session blocked separate Claude Code sessions. The list of denied commands is identical to the one in this document, which was tested with `story-to-test-cases`.
+- **Limits:** not tested with this skill. The runs were agents that were given the path of `SKILL.md`, because the permissions of the working session blocked separate Claude Code sessions. The frontmatter was only read with two YAML parsers: every field is there, and the 34 denied entries are the same as in this document, which were tested with `story-to-test-cases`. The runs used a version whose frontmatter was not valid YAML. The review found it, and these runs could not.
 - **Not evaluated:** contract tests, one of the five kinds, and inside the backend the slice and service tests. Also a shop with a real bug, a case without a layer, whether Claude chooses the skill by itself, other models, and how often the result changes between runs.
 
 **Real run**

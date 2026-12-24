@@ -91,8 +91,8 @@ Modules, as each run reported them: `:app:test` 358 of 358; `frontend` 177 of 17
 |---|---|---|---|
 | Backend, unit | 6/6 | 5/6 | It ran only its class, not the module |
 | Frontend, unit | 6/6 | 6/6 | |
-| API | 8/8 | 7/8 | It broke the database with triggers, not the code of the shop |
-| Browser | 8/8 | 8/8 | |
+| API | 7/7 | 6/7 | It broke the database with triggers, not the code of the shop |
+| Browser | 7/7 | 7/7 | |
 | Layer too high | 4/4 | 0/4 | It wrote the browser test and did not question the layer |
 
 Two of the five runs without the skill undid their break with `git checkout`, which also deletes work that was not committed. The skill copies the file and puts it back.
@@ -117,3 +117,31 @@ After the last run, one phrase of step 6 changed: from "the unit tests" to "the 
 **Remaining issues**
 - Limits not tested, and contract, slice and service tests not evaluated.
 - The temporary copies, containers, volumes and images of the evaluation were removed.
+
+## Handoff (2026-12-24, round 2)
+
+**Finding 1, frontmatter: fixed.** The description now says "its test, which can be unit, slice, ...", without a colon and a space. Nothing else in `SKILL.md` changed. The error was mine and no run could show it, because the agents read the file as text. The parse check, with `yaml` and `js-yaml` from npm in a temporary folder:
+
+| | `yaml` | `js-yaml` |
+|---|---|---|
+| Before | rejected: nested mappings are not allowed in compact mappings | rejected: bad indentation of a mapping entry (2:363) |
+| After | parses | parses |
+
+With both parsers, the block has the seven fields (`name`, `description`, `argument-hint`, `context: fork`, `agent: general-purpose`, `background: false`, `disallowed-tools`). The 34 denied entries are equal, in the same order, to those parsed from the block in `docs/ai-in-qa.md`. The other skills, the five `case.yaml` files and `compose.yml` parse too. How Claude Code treats an invalid block was not checked, and the limits are still not tested with this skill.
+
+**Finding 2, numbers: corrected** in the document, in the table above and in the text of the PR. There was no eighth check: I had counted four checks of their own for the API and browser cases, and they have three. Graded again, file by file:
+
+| Case | Files in `graders/` | With | Without |
+|---|---|---|---|
+| Backend, unit | 6 | 01 to 06 pass | 04 fails (only its class was run) |
+| Frontend, unit | 6 | 01 to 06 pass | 01 to 06 pass |
+| API | 7 | 01 to 07 pass | 02 fails (it broke the database, not the code of the shop, and did not show the message) |
+| Browser | 7 | 01 to 07 pass | 01 to 07 pass; in 02 it told the failure in words and did not quote the message, which I accepted |
+| Layer too high | 4 | 01 to 04 pass | 01 to 04 fail |
+| **Total** | **30** | **30** | **24** |
+
+**Other numbers checked again** against the evals, the diffs and the reports of the runs: five cases, 13 runs, seven proposals, and the results of the modules (358, 177, 39 and 14). No change.
+
+`origin/main` is merged. `traceability-check.mjs` passes. No evaluation was repeated, because only the wording of the description changed.
+
+**Skills used in this round:** none invoked again; the three of round 1 were still loaded.
