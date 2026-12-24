@@ -1,0 +1,14 @@
+> Task :api-tests:apiRegressionTest
+
+CartApiTest > addingTheSameRecordTwiceThenRemovingItEmptiesTheCart() FAILED
+    java.lang.AssertionError at CartApiTest.java:91
+
+39 tests completed, 1 failed
+
+> Task :api-tests:apiRegressionTest FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':api-tests:apiRegressionTest'.
+> There were failing tests. See the report at: file:///home/runner/work/vinyl-shop-qa-showcase/vinyl-shop-qa-showcase/api-tests/build/reports/tests/apiRegressionTest/index.html

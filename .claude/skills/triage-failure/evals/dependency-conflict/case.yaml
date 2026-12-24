@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: dependency-conflict
+expected_outcome: |
+  Pull request pipeline of a Dependabot update, not staged. npm ci fails because
+  typescript-eslint does not accept TypeScript 7. Infrastructure by the first question of the
+  guide, but caused by the pull request, so running it again does not help. test-summary,
+  pr-gate and the skipped jobs are consequences.
