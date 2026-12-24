@@ -19,7 +19,7 @@ Measured in the review of Task 68, with six tests in parallel: 13 of 120 runs on
 **Verification:**
 - [x] `npm --prefix frontend test`, `run lint` and `run typecheck` pass in `frontend`, and lint and type check in `e2e`.
 - [x] Every Playwright test passes against the stack, and the new one passes with `--repeat-each=30` and several workers.
-- [ ] `node .github/scripts/traceability-check.mjs` passes and `pr-gate` is green.
+- [x] `node .github/scripts/traceability-check.mjs` passes and `pr-gate` is green.
 
 **Dependencies:** 68
 
@@ -83,3 +83,44 @@ Measured in the review of Task 68, with six tests in parallel: 13 of 120 runs on
 - `debugging-and-error-recovery`: the race was made reproducible first, by holding the request.
 
 Considered and not used: `fixing-accessibility`, because no element or message changed.
+
+## Review (2026-12-24, round 1): APPROVED
+
+Reviewed at `e0508eb`, with the working copy clean. No blocking findings.
+
+**Tests run by the reviewer**
+- `npm --prefix frontend test`: 217 of 217. Lint and type check pass in `frontend` and `e2e`. `traceability-check.mjs` passes.
+- `npx playwright test` against a stack built from this branch: 18 of 18. The new test and the one that lost its retry loop, `--repeat-each=30 --workers=6`: 60 of 60.
+- The new E2E test against an image built from `main`: 5 of 5 failed with "Cart (1)" instead of "Cart (4)".
+- Six changes made to `cart-store.ts` to break it: five made unit tests fail. The sixth is finding 1.
+
+**Checked in Chromium, with a script**
+
+| Case | Result |
+| --- | --- |
+| Normal load, of the catalogue and of the cart page | one read, no note |
+| Note that is old, damaged, empty or in the future | one read, and the note is removed |
+| Recent note that never comes true (tab closed, crash, unknown quantity) | the first load waits 5.1 s with 20 reads; the next one reads once |
+| Cart gone (404), or no cart id | no wait, and the note is removed |
+| Another tab set 7 copies while the note says 4 | the first load waits 5.1 s and shows 7; the next one reads once |
+| Quantity or removal held for 1.2 s, then a link | the right count after 1.4 s; on `main` the old count stays |
+| Tab closed right after the change | the change is saved and the new tab counts it |
+| Change that takes 7 s | the old cart after 5.1 s, the right one on the next load |
+| Page restored from the back/forward cache, change delayed by 0, 1.5 and 7 s | right after 0 and 1.5 s. With 7 s the header kept the old count while the change was on its way; the script stopped there |
+| Storage blocked | the catalogue works as on `main` |
+| Storage that refuses writes | the change is not sent and the page says so |
+
+`keepalive`: MDN says that the request is not aborted when its page is unloaded, that methods other than `POST` are allowed, and that bodies are limited to 64 KiB. The comment in `client.ts` agrees, and the bodies here are a few bytes.
+
+**Findings, none blocking**
+1. Optional: the tests take the 5 seconds from `SENT_CHANGE_LIMIT_MS`, so raising it to 60 seconds leaves all 47 tests of the store green. Writing `5_500` in `stops waiting for a change that never arrives…` would pin the "short, bounded time" of the criterion.
+2. Nit: the header of `cart.spec.ts` does not name the new risk, nor that only a browser delivers a request whose page is gone. The comment of the test does.
+3. FYI: the wait is in the queue of the store, so an add or a change made on the next page is sent only when the wait ends, after 5 seconds at most. Until then the browser asks before leaving. It is a limit that the handoff does not list.
+
+**Size and limits:** the note, its time limit and `keepalive` are each needed, and the pages did not change. The limits on the card are acceptable: each costs at most one wait of 5 seconds or an old count until the next load, never a lost change or a cart that the server did not send. `docs/traceability.md` is right, and I agree that no ADR is needed.
+
+**Skill record of the worker:** complete, with evidence, and it covers the type of change.
+
+**Skills used:** `code-review-and-quality`, `review-test-pr`, `test-driven-development`, `source-driven-development`, `playwright-best-practices`, `frontend-ui-engineering`.
+
+**Cleaned up:** the Compose project `r75`, its volume and its two images.
