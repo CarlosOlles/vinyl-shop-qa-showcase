@@ -35,6 +35,8 @@
 
 ## Handoff (2026-12-24, round 1)
 
+**Pull request:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/109
+
 Three tests, no change in the code of the shop. The verification box stays open only for `pr-gate`, which runs on the pull request; the local checks pass.
 
 **How each test was seen failing** (one break at a time, then the file was restored; each time 1 test failed and the other 179 passed)
