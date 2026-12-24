@@ -100,3 +100,15 @@ Reviewed `2d25f85` (PR #102), up to date with `main`, clean working copy, `pr-ga
 - `context-engineering`: `CLAUDE.md` got only what every session needs, with a link for the rest.
 - `code-simplification`: one pattern for the whole `gh skill` group instead of one per command, and the `write-tests` section brought to the common format without changing what it says.
 - Skipped: `test-driven-development`, because no behaviour of the shop or its tests changes.
+
+## Handoff (2026-12-24, round 2)
+
+Only the "Summary" of `docs/ai-in-qa.md` and this card changed. `README.md` and `CLAUDE.md` do not repeat the totals or the number of proposals, so they stay as they were.
+
+- **Finding 1:** the summary says which three totals join versions, with the 28 of 35 of the first `fix-broken-test`. "What has not been tested" names the cases that have not run with the final text, `server-not-approved` included (review of 61).
+- **Finding 2:** 50 proposals in the tables, one of them from a run without the skill, and 5 wrong or at the wrong layer. This also corrects "The 50 proposals" of round 1.
+- **Optional, both done:** "almost the same requests", and that no skill has run with the line for `gh skill`.
+
+**Checks:** the new sentences were compared with cards 61, 62, 64 and 65. `traceability-check.mjs` passes and no relative link is broken. No evaluation was repeated.
+
+**Skills used in this round:** none invoked again; `documentation-and-adrs` was still loaded and its prose review was followed.

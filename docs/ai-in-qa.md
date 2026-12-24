@@ -8,7 +8,7 @@ It is about *testing* the shop. How the project itself is built with AI is in [A
 
 ## Summary
 
-Before it was merged, each skill was tried on cases with a list of checks. The same requests also ran without the skill.
+Before it was merged, each skill was tried on cases with a list of checks. Almost the same requests also ran without the skill; each section says where they were different.
 
 | Skill | Checks passed with it | Without it | What it adds |
 |---|---|---|---|
@@ -19,7 +19,13 @@ Before it was merged, each skill was tried on cases with a list of checks. The s
 | [`triage-failure`](#triage-failure) | 37 of 38 | 36 of 38 | **Very little:** a fixed form, and more caution when the evidence is not enough. The categories are not better |
 | [`fix-broken-test`](#fix-broken-test) | 35 of 35 | 18 of 35 | It leaves the test alone when the shop is wrong, and shows that a repaired test can still fail |
 
-**These numbers flatter the skills.** Whoever wrote the checks knew the conventions of the skills, the final results come from one run per case, and the skills were corrected with the results of some of the same cases. "Without it" is not always Claude alone, because some of those runs used general skills of the owner's machine. `explore-feature`, `triage-failure` and `fix-broken-test` were also slower in most cases.
+**These numbers flatter the skills.** Whoever wrote the checks knew the conventions of the skills, almost every result comes from one run per case, and the skills were corrected with the results of some of the same cases. "Without it" is not always Claude alone, because some of those runs used general skills of the owner's machine. `explore-feature`, `triage-failure` and `fix-broken-test` were also slower in most cases.
+
+**Three totals join runs of different versions of the skill**, so they are not the result of the text that is in the repository today:
+
+- `fix-broken-test`: the first version passed 28 of 35. The two cases that failed ran again after the correction, and the 35 of 35 joins those 8 checks with 27 of the first version.
+- `write-tests`: the two unit cases ran only with the first version.
+- `triage-failure`: only two of the eight results in its table come from the final text.
 
 **What they got right**
 
@@ -42,9 +48,11 @@ Before it was merged, each skill was tried on cases with a list of checks. The s
 - `explore-feature` with the Playwright MCP started and approved in Claude Code. Its runs reached the same server through a script.
 - The denied commands of `write-tests`. The same list was tried with other skills. It has not written a contract, slice or service test either.
 - `triage-failure` and `fix-broken-test` on a real bug of the shop or a real flaky test: those were made for the evaluation. The real runs that `triage-failure` read had failed for other reasons.
+- Some cases with the final text of the skill. The reviews repeated two more cases of `fix-broken-test` and two of `triage-failure`, with the same points, so four of the eight cases of each have run with it. The two unit cases of `write-tests` have not, nor has `server-not-approved` of `explore-feature`.
+- The skills with the line that denies `gh skill`, which was added after the evaluations.
 - Each skill with another model, and how much its results change between runs.
 
-The skills made 50 proposals about this project, and 5 of them were wrong or at the wrong layer. They are all in the tables below, and the owner has not decided on them yet.
+The tables below have 50 proposals about this project. One came from a run without the skill (`explore-feature-3`), and 5 were wrong or at the wrong layer. The owner has not decided on them yet.
 
 ## Workflow
 
