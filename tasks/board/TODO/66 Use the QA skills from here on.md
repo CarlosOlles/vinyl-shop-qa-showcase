@@ -1,3 +1,41 @@
+## Review report (2026-12-24, round 1): CHANGES_REQUESTED
+
+Reviewed `2d25f85` (PR #102), up to date with `main`, clean working copy, `pr-gate` green. The numbers add up and the documents fit together. The summary, which is what most readers will read, needs two corrections. Both are in `docs/ai-in-qa.md`, "Summary".
+
+### Required
+
+1. **The summary hides that several totals mix versions of a skill.** It says that "the final results come from one run per case", so a reader takes 35 of 35 or 30 of 30 as the result of the skill that is in the repository. The sections say otherwise:
+   - `fix-broken-test`: of the 35 checks, 27 come from the first version and 8 from the two repeats (card 65). Alone, the first version had 28 of 35. With the two repeats of the review, only four of the eight cases have run with the final text.
+   - `write-tests`: the two unit cases ran only with the first version.
+   - `triage-failure`: only two of the eight results in the table are from the final text. The review repeated two more.
+
+   This is a weak point of the evaluation, and a reader of the summary cannot see it. It is also missing from "What has not been tested".
+   **Fix:** correct the sentence in "These numbers flatter the skills" and say there that these three totals join runs of different versions, with the 28 of 35 of the first `fix-broken-test`. Add to "What has not been tested" that some cases have not run with the final text.
+2. **"The skills made 50 proposals" is not true.** The table has 50 rows, but `explore-feature-3` "came from a run without the skill" (its own row, and card 61).
+   **Fix:** for example, "The tables below have 50 proposals. One came from a run without the skill, and 5 were wrong or at the wrong layer."
+
+### Optional
+
+3. "The same requests also ran without the skill" has exceptions that the sections give: `server-not-approved` did not run without it, and in `story-to-test-cases` and in the API case of `write-tests` the two requests were not identical. "Almost the same requests" or a short clause is enough.
+4. The summary could say that no skill has run with the line for `gh skill`. Today only the frontmatter section and the ADR say it.
+
+### Checked, no problem
+
+- **Totals, counted again** from the section tables, the files in `graders/` and the cards: 26 and 16 of 28; 22 and 10 of 22 (6+7+6+3 and 3+3+3+1); 30 and 24 of 30; 24 and 17 of 24 (7+5+6+6 and 5+4+4+4); 37 and 36 of 38; 35 and 18 of 35. All are right, and the size of every case is its number of graders.
+- **Proposals:** 50 rows, all `pending`. The five wrong ones are `story-to-test-cases-10`, `-11` and `-12`, `explore-feature-13` and `write-tests-7`.
+- **Other weak results** are visible in the summary: little gain of `review-test-pr` and `triage-failure`, tests of `write-tests` that are not better, one mistake per skill, the MCP that was never approved, and the slower runs.
+- **README:** the cart example (2 copies, then 7) matches the section and card 61, and the mistake of `fix-broken-test` matches card 65.
+- **Frontmatter:** the six files parse with `yaml` without errors or warnings, with seven fields each. The document has 35 denied entries and every skill has all of them, except `mcp__*` in `explore-feature`, as documented. The new pattern matches `gh skill` and `gh skills`, with and without arguments, and none of seven read commands of `gh`. The help of `gh skill` confirms the alias and `publish`.
+- **Future work:** no document speaks of the skills as future work. The plan of the project keeps its original text, as it should.
+- **Links:** 73 relative links and anchors in the five documents, none broken.
+- Only owned paths changed, and there are no secrets. The skill record is complete, and leaving out `test-driven-development` is right, because no behaviour changed.
+
+**Tests:** `node .github/scripts/traceability-check.mjs` passes (178 references, 45 scenarios). The Gradle and npm suites were not run locally, because no code changed. No nested `claude -p` was started.
+
+**Skills invoked:** `documentation-and-adrs`, `anthropic-skills:skill-creator`; `code-review-and-quality` preloaded.
+
+---
+
 # Task 66: Use the QA skills from here on
 
 **Priority:** MEDIUM
