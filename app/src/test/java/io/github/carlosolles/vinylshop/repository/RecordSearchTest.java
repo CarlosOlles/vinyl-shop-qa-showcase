@@ -9,10 +9,13 @@ import io.github.carlosolles.vinylshop.support.PostgresTestcontainer;
 import java.text.Normalizer;
 import java.util.List;
 import java.util.Locale;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -28,7 +31,8 @@ import org.springframework.test.context.ActiveProfiles;
  * The free-text search of {@link RecordRepository} against the seed catalogue
  * (issue #11): artist and title, case and accents ignored, extra spaces,
  * characters that must match literally ({@code /}, {@code '}, {@code %},
- * {@code _}, {@code \}), no results, empty and blank terms, and the search
+ * {@code _}, {@code \}, and the full-width {@code %} and {@code _}), a null
+ * character, no results, empty and blank terms, and the search
  * combined with filters and pagination.
  *
  * <p><b>Layer:</b> integration slice ({@code @DataJpaTest}: JPA, Flyway and the
@@ -37,16 +41,18 @@ import org.springframework.test.context.ActiveProfiles;
  * <p><b>Risk covered:</b> {@code unaccent} or {@code lower} applied to only one
  * side of the comparison (the column or the term: plan, section 6, the v2 bug
  * {@code camaron} no longer finding {@code Camarón}), a search over one of the two
- * columns only, a {@code %} or {@code _} acting as a wildcard, a quote breaking
- * the query, a blank term that searches for nothing instead of returning the
- * whole catalogue (D9), and a search that ignores, or is joined with OR to, the
- * filters and pagination.
+ * columns only, a {@code %} or {@code _} acting as a wildcard, also when
+ * {@code unaccent} makes it out of its full-width form after the escaping, a quote
+ * breaking the query, a null character that PostgreSQL refuses ending as an error, a
+ * blank term that searches for nothing instead of returning the whole catalogue
+ * (D9), and a search that ignores, or is joined with OR to, the filters and
+ * pagination.
  *
  * <p><b>Why this layer:</b> {@code unaccent} is a PostgreSQL extension
- * ({@code V1__baseline.sql}) that no in-memory database has, and what
- * {@code LIKE ... ESCAPE} matches is decided by the engine; only the real
- * database proves it (ADR 0001). The string rules alone (trim, collapse, escape)
- * are unit tested in {@code SearchTermNormaliserTest}.
+ * ({@code V1__baseline.sql}) that no in-memory database has, and what the folded
+ * term matches, or whether it is accepted at all, is decided by the engine; only the
+ * real database proves it (ADR 0001). The string rules alone (trim, collapse) are
+ * unit tested in {@code SearchTermNormaliserTest}.
  *
  * <p><b>Real vs mocked:</b> nothing is mocked. The terms go through
  * {@link RecordFilter}, as from the controller, so the normalisation is part of
@@ -180,12 +186,69 @@ class RecordSearchTest {
 
     @Test
     void backslashMatchesLiterally() {
-        // The pattern's escape character: unescaped, "\" would turn the closing "%"
-        // into a literal percent sign and match only values ending in "%".
+        // The default escape character of LIKE: in a pattern, "\" would change the
+        // meaning of the character after it instead of matching itself.
         Record own = repository.saveAndFlush(aRecord().withTitle("Back\\slash").build());
 
         assertThat(search("\\")).containsExactly(own);
         assertThat(search("k\\s")).containsExactly(own);
+    }
+
+    @Test
+    void fullWidthPercentMatchesLiterally() {
+        // Edge case: unaccent folds U+FF05 to a plain "%" inside the query, after any
+        // escaping done in Java, so in a LIKE pattern it matches every record. The
+        // search treats both forms as the same character: it finds either.
+        Record own = repository.saveAndFlush(aRecord().withTitle("50\uFF05 Vinyl").build());
+
+        assertThat(search("\uFF05")).extracting(Record::getTitle)
+                .containsExactly("100% Colombian", own.getTitle());
+    }
+
+    @Test
+    void fullWidthUnderscoreMatchesLiterally() {
+        // The same for U+FF3F and "_". No seed row has either form, so the rows of
+        // the test's own are the only possible matches.
+        Record plain = repository.saveAndFlush(aRecord().withTitle("Snake_case Blues").build());
+        Record fullWidth = repository.saveAndFlush(aRecord().withTitle("Snake\uFF3Fcase Soul").build());
+        // Only a wildcard between "e" and "c" matches this one.
+        repository.saveAndFlush(aRecord().withTitle("Snake-case Rock").build());
+
+        assertThat(search("\uFF3F")).containsExactly(plain, fullWidth);
+        assertThat(search("e\uFF3Fc")).containsExactly(plain, fullWidth);
+    }
+
+    @Test
+    void fullWidthBackslashMatchesLiterally() {
+        // unaccent also folds U+FF3C to a plain backslash, the default escape character
+        // of LIKE: as an escape it would match the character after it, not itself.
+        Record own = repository.saveAndFlush(aRecord().withTitle("Back\\slash").build());
+
+        assertThat(search("k\uFF3Cs")).containsExactly(own);
+    }
+
+    static Stream<Arguments> termsWithANullCharacter() {
+        // Described in words: the character itself is not allowed in an XML report.
+        return Stream.of(
+                Arguments.of("alone", "\0"),
+                // Without the null character, this one would find "Nevermind".
+                Arguments.of("inside a term", "nir\0vana"));
+    }
+
+    @ParameterizedTest(name = "null character {0}")
+    @MethodSource("termsWithANullCharacter")
+    void nullCharacterMatchesNothing(String where, String term) {
+        // Edge case: PostgreSQL cannot store U+0000 and refuses it in a parameter, so
+        // no record contains it. The answer is an empty page, neither an error nor
+        // the records of the term without it.
+        RecordFilter filter = new RecordFilter(term, null, null, null, null, null);
+
+        Page<Record> page = repository.findMatching(filter, PageRequest.of(0, 20, Sort.by("id")));
+
+        assertThat(page.getContent()).isEmpty();
+        assertThat(page.getTotalElements()).isZero();
+        // The query behind a page too far out for JPA (CatalogueService).
+        assertThat(repository.countMatching(filter)).isZero();
     }
 
     @Test
