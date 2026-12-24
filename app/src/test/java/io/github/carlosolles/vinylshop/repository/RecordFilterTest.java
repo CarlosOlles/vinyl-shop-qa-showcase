@@ -39,7 +39,8 @@ import org.springframework.test.context.ActiveProfiles;
  * <p><b>Risk covered:</b> an off-by-one on a year bound ({@code >} instead of
  * {@code >=}), the two bounds swapped, a filter that is ignored or joined with OR,
  * an unset filter that still restricts the query, a label or style matched
- * loosely (case-insensitively or as a substring), a filtered page whose totals
+ * loosely (case-insensitively or as a substring), a null character in a label or
+ * style, which PostgreSQL refuses, ending as an error, a filtered page whose totals
  * count the whole catalogue, pages of a filtered result that overlap or skip a
  * record, and facets with duplicates, missing values or a wrong year span.
  *
@@ -168,6 +169,28 @@ class RecordFilterTest {
         assertThat(matching(new RecordFilter(null, null, null, "Blue", null, null))).isEmpty();
         assertThat(matching(new RecordFilter(null, null, null, "Blue Note ", null, null))).isEmpty();
         assertThat(matching(new RecordFilter(null, null, null, null, "JAZZ", null))).isEmpty();
+    }
+
+    static Stream<Arguments> filtersWithANullCharacter() {
+        // Without the null character, "Blue Note" and "Jazz" would find records.
+        return Stream.of(
+                Arguments.of("label alone", new RecordFilter(null, null, null, "\0", null, null)),
+                Arguments.of("label inside a value", new RecordFilter(null, null, null, "Blue\0 Note", null, null)),
+                Arguments.of("style alone", new RecordFilter(null, null, null, null, "\0", null)),
+                Arguments.of("style inside a value", new RecordFilter(null, null, null, null, "Ja\0zz", null)));
+    }
+
+    @ParameterizedTest(name = "null character in {0}")
+    @MethodSource("filtersWithANullCharacter")
+    void nullCharacterMatchesNothing(String where, RecordFilter filter) {
+        // Edge case: PostgreSQL cannot store U+0000 and refuses it in a parameter, so
+        // no record has such a label or style: an empty page, not an error.
+        Page<Record> page = repository.findMatching(filter, PageRequest.of(0, 20, Sort.by("id")));
+
+        assertThat(page.getContent()).isEmpty();
+        assertThat(page.getTotalElements()).isZero();
+        // The query behind a page too far out for JPA (CatalogueService).
+        assertThat(repository.countMatching(filter)).isZero();
     }
 
     @Test
