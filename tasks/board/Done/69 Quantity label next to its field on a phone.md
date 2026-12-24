@@ -1,3 +1,28 @@
+## Review report (2026-12-24, round 1): APPROVED
+
+Reviewed: `ea79b0f` merged with `main` at `8e9f487` (Task 71), in the task's worktree.
+
+**Findings:** none blocking.
+- **Nit:** `quantityLabel` (`e2e/pages/cart-page.ts`) is the only text selector in `e2e/`, and `e2e/README.md` names only roles and test ids. It is right here, because the test is about the visible text and a changed text makes it fail. The README could say so the next time it is edited; it is outside this task's paths.
+
+**Checked by running it**
+- The new test fails against a stack built from `main`: `apart: label x 298-359, y 243-267; field x 16-120, y 304-334`, and the same for the second line. Against the branch it passes, also 5 of 5 repeated.
+- `npm --prefix e2e test`: 17 of 17. `npm --prefix frontend test`: 199 of 199. Lint and type check pass in both. `traceability-check.mjs` passes.
+- Positions measured before and after at 320, 340, 360, 375, 390, 414, 430, 480, 600, 768 and 1280 pixels, with a very long title and with the error message shown:
+  - after the change, the label is always beside its field, 16 pixels away, and the page never scrolls sideways;
+  - from 340 to 430 pixels the old layout was broken, so the fix covers more than 375;
+  - at 320 and from 480 pixels up, every measured position is the same as before;
+  - the error message keeps its own full row.
+- "Remove" on its own row from 340 to 414 pixels is acceptable: it stays inside its line, above the border, and 320 already had the amount and "Remove" below the field.
+
+**Accessibility:** `for`/`id`, names, element order and the error's description are unchanged; the `div` adds no role.
+
+**Tests:** right layer (jsdom has no layout), header updated, retrying assertion, no fixed wait, nothing weakened.
+
+**Worker's skill record:** complete and with evidence. **Documentation:** no change needed, checked.
+
+**Skills invoked:** `code-review-and-quality` (preloaded), `review-test-pr` (0 blocking, 1 not blocking: the nit above), `fixing-accessibility`, `playwright-best-practices`.
+
 # Task 69: Quantity label next to its field on a phone
 
 **Priority:** LOW
