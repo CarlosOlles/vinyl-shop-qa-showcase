@@ -14,7 +14,7 @@
 - [x] `docs/traceability.md` has the new tests and the right totals, and the header of each file names the risk it adds.
 
 **Verification:**
-- [ ] `npm --prefix frontend test`, `run lint` and `run typecheck` pass, `node .github/scripts/traceability-check.mjs` passes, and `pr-gate` is green.
+- [x] `npm --prefix frontend test`, `run lint` and `run typecheck` pass, `node .github/scripts/traceability-check.mjs` passes, and `pr-gate` is green.
 
 **Dependencies:** 47, 54
 
@@ -37,7 +37,7 @@
 
 **Pull request:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/109
 
-Three tests, no change in the code of the shop. The verification box stays open only for `pr-gate`, which runs on the pull request; the local checks pass.
+Three tests, no change in the code of the shop. The local checks pass, and `pr-gate` runs on the pull request.
 
 **How each test was seen failing** (one break at a time, then the file was restored; each time 1 test failed and the other 179 passed)
 
@@ -64,3 +64,27 @@ Three tests, no change in the code of the shop. The verification box stays open 
 - `write-tests`: wrote the three tests, broke the shop for each one and restored it. Its result was checked against the diff, and the module was run again afterwards.
 - `test-driven-development`: the behaviour already exists, so the red step is the break in the table above.
 - Skipped: `incremental-implementation` (three independent tests, no shop code) and `frontend-ui-engineering` (no page changes).
+
+## Review (2026-12-24, round 1): APPROVED
+
+Reviewed `d1a8117`, then merged with `main` (`4699d06`). No blocking finding.
+
+**Checks run by the reviewer on the merged branch**
+- `npm --prefix frontend test`: 180 of 180. `run lint` and `run typecheck` pass.
+- `node .github/scripts/traceability-check.mjs`: 184 references, 45 scenarios, summary table right.
+- One break per new test, one at a time and then undone. Each time only the new test failed, and the other 179 passed:
+
+| Break | Test that failed | Message |
+|---|---|---|
+| `catalogue.ts`, `case 'error'`: `innerHTML` instead of text | `shows the detail of an error as text, never as HTML` | `expected [ 'No records for  today.' ] to deeply equal [ Array(1) ]` |
+| `record-detail.ts`, `case 'error'`: the same | `shows the detail of an error as text, never as HTML` | `expected [ 'No record for  today.' ] to deeply equal [ Array(1) ]` |
+| `filters.ts`, `catch` of `loadFacets`: only the style list is emptied (narrower than the worker's break) | `keeps the active filters when the options cannot be loaded and another is added` | `expected [ Array(1) ] to deeply equal [ Array(1) ]` |
+
+**Acceptance criteria:** all met. The code of the shop does not change, and nothing outside the owned paths does. The headers name the added risk, and unit with the emulated DOM is the lowest layer that sees these elements.
+
+**Findings**
+1. Optional, `docs/traceability.md`, story #9, "Friendly message for a missing record": the new test does not prove that scenario. The scenario is about a "record not found" message, and the test answers a 400 and checks the general error state. The document says that only the tests that prove a scenario are listed. It does not block: the card asks for the new tests to be in the document, story #9 has no better row, the handoff says so openly, and no total is inflated (the row already had unit tests). To make it exact, the owner can add a scenario about an API error to story #9 and move the test there, or take the test out of the row.
+
+**Skill record of the worker:** `write-tests` and `test-driven-development`, both with evidence (the breaks and their messages, repeated above).
+
+**Skills used in the review:** `code-review-and-quality`, `test-driven-development`, `review-test-pr` (0 blocking, 1 not blocking: the finding above).
