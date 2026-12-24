@@ -2,7 +2,8 @@
  * Tests of the "Add to cart" button's wiring when things go wrong or go fast.
  *
  * - Pyramid layer: unit, with an emulated DOM (Vitest and jsdom, `npm test`).
- * - Risk covered: the shopper believes a record is in the cart when it is not; quick
+ * - Risk covered: the shopper believes a record is in the cart when it is not, or adds it
+ *   twice because the page said that a saved add had failed; quick
  *   clicks are lost or start two carts.
  * - Why this layer: it needs an API that fails or is slow on demand. The simple case is
  *   covered with the pages that use the button (catalogue.dom.test.ts,
@@ -32,6 +33,7 @@ import {
 
 const ADD = 'Add to cart: Kind of Blue';
 const POST_ITEM = `POST /api/carts/${CART_ID}/items`;
+const GET_CART = `GET /api/carts/${CART_ID}`;
 const oneCopy = ok(cart('19.99', cartItem(kindOfBlue, 1, '19.99')));
 const twoCopies = ok(cart('39.98', cartItem(kindOfBlue, 2, '39.98')));
 
@@ -54,13 +56,15 @@ function openWithButton(): Promise<void> {
 
 it('says why a record was not added, and forgets the error on the next click', async () => {
   rememberCart();
-  api.on(POST_ITEM, offline, problem(400, 'The cart is full.'), oneCopy);
+  api
+    .on(POST_ITEM, offline, problem(400, 'The cart is full.'), oneCopy)
+    .on(GET_CART, ok(cart('0.00')));
   await openWithButton();
 
   click(ADD);
   await vi.waitFor(() => {
     expect(announced('status')).toEqual([
-      'The record could not be added. Check your connection and try again.',
+      'The connection failed, so it is not certain that the record was added. Copies in your cart now: 0.',
     ]);
   });
 
@@ -77,6 +81,54 @@ it('says why a record was not added, and forgets the error on the next click', a
   await vi.waitFor(() => {
     expect(announced('status')).toEqual(['Added. Copies in your cart: 1.']);
   });
+});
+
+// Edge case: the shop saved the add but its answer got lost. A shopper told that it
+// failed would click again and get two copies.
+it('shows the copies in the cart when the answer to an add is lost', async () => {
+  rememberCart();
+  api.on(POST_ITEM, offline).on(GET_CART, twoCopies);
+  await openWithButton();
+
+  click(ADD);
+
+  const uncertain =
+    'The connection failed, so it is not certain that the record was added. Copies in your cart now: 2.';
+  await vi.waitFor(() => {
+    expect(announced('status')).toEqual([uncertain]);
+  });
+  expect(shownAsErrors()).toEqual([uncertain]);
+  expect(api.changes()).toEqual([`${POST_ITEM} {"recordId":42,"quantity":1}`]);
+});
+
+it('sends the shopper to the cart when it cannot be read either', async () => {
+  rememberCart();
+  api.on(POST_ITEM, offline).on(GET_CART, offline);
+  await openWithButton();
+
+  click(ADD);
+
+  await vi.waitFor(() => {
+    expect(announced('status')).toEqual([
+      'The connection failed, so it is not certain that the record was added. Look at your cart before you add it again.',
+    ]);
+  });
+});
+
+// Edge case: only the request that creates the cart failed, so the record was never sent
+// and the page can say so.
+it('says that the record was not added when its new cart could not be created', async () => {
+  api.on('POST /api/carts', offline);
+  await openWithButton();
+
+  click(ADD);
+
+  await vi.waitFor(() => {
+    expect(announced('status')).toEqual([
+      'The record could not be added. Check your connection and try again.',
+    ]);
+  });
+  expect(api.requests).toEqual(['POST /api/carts']);
 });
 
 it('adds one copy for each quick click, all to the same new cart', async () => {
