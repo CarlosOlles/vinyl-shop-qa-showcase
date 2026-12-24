@@ -8,12 +8,25 @@
 import type { Cart } from '../api/cart';
 import { errorMessage } from '../api/client';
 import { element } from '../shared/dom';
-import { cartStore } from '../state/cart-store';
+import { UnconfirmedChangeError, cartStore, itemQuantity } from '../state/cart-store';
 
 /** What to announce after adding a record. */
 export function addedMessage(cart: Cart, recordId: number): string {
-  const quantity = cart.items.find((item) => item.recordId === recordId)?.quantity ?? 0;
-  return `Added. Copies in your cart: ${String(quantity)}.`;
+  return `Added. Copies in your cart: ${String(itemQuantity(cart, recordId))}.`;
+}
+
+/**
+ * What to say when an add failed. Without an answer the shop may have saved it, and a
+ * shopper told to try again would get two copies.
+ */
+function addErrorMessage(error: unknown, recordId: number): string {
+  if (error instanceof UnconfirmedChangeError) {
+    const uncertain = 'The connection failed, so it is not certain that the record was added.';
+    return error.cart === undefined
+      ? `${uncertain} Look at your cart before you add it again.`
+      : `${uncertain} Copies in your cart now: ${String(itemQuantity(error.cart, recordId))}.`;
+  }
+  return errorMessage(error, 'The record could not be added. Check your connection and try again.');
 }
 
 export function addToCart(recordId: number, title: string): HTMLElement[] {
@@ -32,10 +45,7 @@ export function addToCart(recordId: number, title: string): HTMLElement[] {
       status.textContent = addedMessage(await cartStore.add(recordId), recordId);
     } catch (error: unknown) {
       status.className = 'error';
-      status.textContent = errorMessage(
-        error,
-        'The record could not be added. Check your connection and try again.',
-      );
+      status.textContent = addErrorMessage(error, recordId);
     }
   };
   button.addEventListener('click', () => {
