@@ -85,3 +85,29 @@ The questions and missing cases are in the document. The four cart problems have
 - The version of the MCP has to be raised by hand.
 - The list of denied MCP servers goes by name, so a new kind of server is not covered.
 - C7 has to run the skill with the approved server.
+
+## Review (2026-12-24, round 1): APPROVED
+
+Reviewed at `802ba6b`, with a clean working copy. No blocking findings.
+
+**Checked by the reviewer**
+- **MCP options:** `@playwright/mcp@0.0.88` exists and is the latest version. Its `--help` and README confirm every option in `.mcp.json`, and that `--allowed-origins` is not a security boundary and does not cover redirects.
+- **Only `localhost`:** the server was started from `.mcp.json` with a separate client. `https://example.com`, `http://127.0.0.1:8161`, `file://` and a `fetch` to another site were all blocked, and `localhost` worked.
+- **Approval:** the official page says that `claude -p` and the Agent SDK load the servers of `.mcp.json` without asking, and that `--strict-mcp-config` leaves them out. The document says the same.
+- **Did an evaluation run load the server? No.** All 17 saved runs started with an empty list of MCP servers. Four more sessions in this folder, started by a script of another task that ran at the same moment, had no Playwright tool either. No server is approved in the Claude settings.
+- **Denied tools:** the saved probe shows 13 of 13 denied and 4 of 4 allowed. No line of the shared list is missing.
+- **Task 67 is real.** In a separate stack (`r61`), `%00` in `q`, `label` and `style`, and `Blue%00Note`, gave a 500 with the PostgreSQL error in the log. `％` and `＿` found all 66 records, and `%25` found one. Section 6 of `docs/api-conventions.md` says otherwise.
+- **Other findings repeated:** after a lost answer to a second add, the page says that the record could not be added, and the cart has 2 copies. At 375 pixels the "Quantity" label starts at 298 px and its field at 16 px.
+- **What is not verified** (the approval, Claude Code starting the server, and the real `mcp__playwright__*` tools) is stated plainly in the document, this card and the pull request.
+- `traceability-check.mjs` passes. No code of the shop changed, so its suites ran only in `pr-gate`.
+
+**Findings, none blocking**
+1. **Optional:** the runs without the skill for the record page and for the site outside `localhost` read this task's card in `TODO`, and the second one also read `docs/ai-in-qa.md`. The conventions ask to avoid that. The card had no findings, so it gave no answers about the shop, but the document does not mention it.
+2. **Optional:** `server-not-approved` was graded with a run of the first version of the skill, and the document does not say so. The check it tests is simple, and C7 can repeat it.
+3. **Nit:** "Only interactive sessions ask" has one more exception in the official page: a session in `bypassPermissions` mode with its warning turned off.
+
+**Skill record:** complete, with evidence for each skill. `test-driven-development` does not apply, because no code changed.
+
+**Skills used in the review:** `code-review-and-quality` (preloaded), `security-and-hardening`, `source-driven-development`, `anthropic-skills:skill-creator`.
+
+**Added on approval:** the tick of Task 61 and a line for Task 67 in `tasks/plan.md`.

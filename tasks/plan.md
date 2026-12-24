@@ -100,10 +100,11 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - [x] 60 Skill story-to-test-cases
 - [ ] 64 Skill triage-failure
 - [ ] 63 Skill review-test-pr
-- [ ] 61 Skill explore-feature with the Playwright MCP *(the owner approves the MCP server)*
+- [x] 61 Skill explore-feature with the Playwright MCP *(the owner approves the MCP server)*
 - [ ] 62 Skill write-tests
 - [ ] 65 Skill fix-broken-test
 - [ ] 66 Use the QA skills from here on
+- [ ] 67 Special characters in search and filters *(bugfix, LOW; found by 61, not a C7 prerequisite)*
 - [ ] C7 Checkpoint: Phase 3 complete *(owner sign-off)*
 
 ### Gates
