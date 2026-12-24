@@ -91,7 +91,7 @@ Reviewed at `68516db`. The skill is good and can stay as it is. Three statements
 |---|---|---|---|---|
 | #8 | 8 of 8 | None that the story asks for. "Try again" and the link to the last page came back as questions | `size=1` over HTTP; error message with HTML (added after reading the code); start of a page with a capped size (little value) | Order of the catalogue: proposed as a slice, a unit test is enough. Walking the pages: proposed as `@DataJpaTest`, the project has it at the service layer; both can catch it |
 | #9 | 7 of 7 | None | Price `20` on the detail (little value). The second version also found the error message with HTML on the record page | None |
-| #12 | 10 of 10 | The cart page: changing, removing and typing a wrong quantity, and the message of an empty cart. Also the database constraint on the quantity, and the total in the golden path | **Stock 0 can be added**; count of the header on the record page; repeating a change of quantity and the total of the first add (little value) | Random id and order of the lines: proposed at the service layer, `@DataJpaTest` is enough |
+| #12 | 10 of 10 | The cart page: changing, removing and typing a wrong quantity, and the message of an empty cart. Also the database constraint on the quantity, and the total in the golden path | **Stock 0 can be added**; a unit test for the count of the header on the record page (little value: two browser tests check it, and the skill missed the smoke one); repeating a change of quantity and the total of the first add (little value) | Random id and order of the lines: proposed at the service layer, `@DataJpaTest` is enough |
 
 Every case in "nobody had" was confirmed by reading the tests. None was written: they are proposals 1 to 9 in the document.
 
@@ -105,7 +105,7 @@ Every case in "nobody had" was confirmed by reading the tests. None was written:
 | Sorting | 6/8 | 4/8 |
 
 - The skill wins on the shape of the result (one table, one test per row, criterion), on cases that do not start from the code, and on questions. Without it, the answer about #9 pointed to a list of cases that it never showed.
-- It does not win on finding gaps: Claude alone also found stock 0 and the price change, and two small ones that the skill missed (`?id=007`, and the order after a record is updated).
+- It does not win on finding gaps: Claude alone also found stock 0 and the price change, and three small ones that the final skill missed (`?id=007` and HTML in the API's text on the record page, and the order after a record is updated).
 - The checks were written knowing the conventions, so they favour the skill. The point above is the fairer comparison.
 
 **Tests:** no code changed. `node .github/scripts/traceability-check.mjs` passes. The other suites are left to `pr-gate`.
@@ -119,3 +119,13 @@ Every case in "nobody had" was confirmed by reading the tests. None was written:
 - With a feature that is not built, the skill may look at the repository before it writes its cases (every version did, in one run each).
 - `docs/traceability.md` does not show the stock 0 gap. Whether to add the test is proposal 1.
 - For the orchestrator: parallel workers share one scratch folder. Another task replaced a script of this one during the evaluation, without damage. Each worker needs its own subfolder.
+
+## Handoff (2026-12-24, round 2)
+
+- **Finding 1 (proposal 3):** corrected in the document and in the table above. No unit test checks the count on the record page; the smoke test and a nightly browser test do. The document also lists the missed smoke test under "What it got wrong".
+- **Finding 2 (proposal 2):** the proposal now names `docs/openapi.yaml`. The question stays right, because the story leaves it open.
+- **Finding 3:** three small gaps, not two, in the document and in this card.
+- **Optional (proposal 6):** added.
+- **Other proposals checked again** by searching all the test folders, not only the file that the skill named. Proposal 4 is now more exact: no test repeats a change of quantity. Proposals 1, 5 and 7 to 12 needed no change.
+- `origin/main` (#94) is merged. `SKILL.md` and `evals/` did not change, so nothing was evaluated again. `traceability-check.mjs` passes.
+- **Skills used in this round:** none invoked again; the three of round 1 were still loaded.
