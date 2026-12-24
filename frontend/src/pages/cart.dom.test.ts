@@ -285,6 +285,26 @@ describe('changing a quantity', () => {
     expect(field(LEYENDA_QUANTITY).value).toBe('1');
     expect(amount('cart-total')).toEqual(['€64.48']);
   });
+
+  // Edge case: the 404 does not say whether the record or the whole cart is gone, so the
+  // cart is read to find out, and that read fails. The refused change was answered, so the
+  // page must not say that it may have been saved, as it does when the answer is lost.
+  it('says that the change failed when it is refused and the cart cannot be read', async () => {
+    await openCartWithBothRecords();
+    api.on(PUT_BLUE, problem(404, 'Not in the cart.')).on(GET_CART, offline);
+
+    enter(BLUE_QUANTITY, '3');
+
+    const error = 'The cart could not be changed. Check your connection and try again.';
+    await vi.waitFor(() => {
+      expect(announced('status')).toEqual([error]);
+    });
+    expect(shownAsErrors()).toEqual([error]);
+    expect(titles()).toEqual(['Kind of Blue', 'La leyenda del tiempo']);
+    expect(field(BLUE_QUANTITY).value).toBe('1');
+    expect(field(LEYENDA_QUANTITY).value).toBe('1');
+    expect(amount('cart-total')).toEqual(['€44.49']);
+  });
 });
 
 // To the page, a request that never arrived and an answer that got lost are the same
