@@ -3,9 +3,11 @@
  *
  * - Layer: UI E2E, `@regression` (nightly).
  * - Risk covered: the shopper sees a cart that is not the real one: lost on a reload,
- *   out of date after Back, a record on two lines, or a change lost without a word.
- * - Why this layer: it needs a real localStorage, page loads, browser cache and DOM.
- *   The cart's rules are tested lower down (cart-store.test.ts and the app's tests).
+ *   out of date after Back, a record on two lines, or a change lost without a word. Or,
+ *   on a phone, cannot tell which field a label belongs to.
+ * - Why this layer: it needs a real localStorage, page loads, browser cache, DOM and
+ *   layout. The cart's rules are tested lower down (cart-store.test.ts and the app's
+ *   tests).
  * - Real: everything (packaged frontend, API, PostgreSQL). Mocked: nothing, except in
  *   one test, where one request is made to fail.
  * - Data: the catalogue seed (V3__seed_catalogue.sql), which no test modifies; each
@@ -13,6 +15,43 @@
  *   repeat the shop's mistake.
  */
 import { expect, test } from '../fixtures/index.ts';
+import type { CartLine } from '../pages/cart-page.ts';
+
+/** The most space, in pixels, between a label and its field for them to look related. */
+const MAX_LABEL_GAP = 24;
+
+/**
+ * 'together' when the quantity label is just to the left of its field or just above it.
+ * Otherwise, where the two are, so that the failure shows it.
+ */
+async function quantityLabelPosition(line: CartLine): Promise<string> {
+  const label = await line.quantityLabel.boundingBox();
+  const field = await line.quantity.boundingBox();
+  if (label === null || field === null) {
+    return `not shown: ${label === null ? 'label' : 'field'}`;
+  }
+  const labelRight = label.x + label.width;
+  const labelBottom = label.y + label.height;
+  const fieldRight = field.x + field.width;
+  const fieldBottom = field.y + field.height;
+  // Rounded: the browser places boxes at fractions of a pixel.
+  const isGapSmall = (gap: number): boolean =>
+    Math.round(gap) >= 0 && Math.round(gap) <= MAX_LABEL_GAP;
+
+  const sameRow = label.y < fieldBottom && field.y < labelBottom;
+  const sameColumn = label.x < fieldRight && field.x < labelRight;
+  const beside = sameRow && isGapSmall(field.x - labelRight);
+  const above = sameColumn && isGapSmall(field.y - labelBottom);
+  if (beside || above) {
+    return 'together';
+  }
+  const range = (from: number, to: number): string =>
+    `${String(Math.round(from))}-${String(Math.round(to))}`;
+  return (
+    `apart: label x ${range(label.x, labelRight)}, y ${range(label.y, labelBottom)}; ` +
+    `field x ${range(field.x, fieldRight)}, y ${range(field.y, fieldBottom)}`
+  );
+}
 
 // Issue #12, scenario "Adding a record already in the cart increments its quantity".
 // Edge case: the cart comes from an earlier visit, so the page must add to it and not
@@ -194,5 +233,35 @@ test(
     }).toPass({ timeout: 10_000 });
     // 4 x 24.90
     await expect(cartPage.total).toHaveText('€99.60');
+  },
+);
+
+// Task 69 (found by exploring). Edge case: a phone, where the parts of a line do not fit in
+// one row. The label stayed at the right end of one row and its field started the next, so
+// they did not look related. The accessible name was right all the time: only the layout
+// shows it.
+test(
+  'on a phone, the quantity label of every line is next to its field',
+  { tag: '@regression' },
+  async ({ page, seedCart, cartPage }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    await seedCart([
+      { title: 'Kind of Blue', quantity: 1 },
+      { title: 'Saxophone Colossus', quantity: 2 },
+    ]);
+    await cartPage.goto();
+    await expect(cartPage.recordTitles).toHaveText(['Kind of Blue', 'Saxophone Colossus']);
+
+    const kindOfBlue = cartPage.line('Kind of Blue');
+    const saxophoneColossus = cartPage.line('Saxophone Colossus');
+    await expect(kindOfBlue.quantityLabel).toBeVisible();
+    await expect(saxophoneColossus.quantityLabel).toBeVisible();
+    // Both lines in one assertion, so that a failure shows the positions of both.
+    await expect
+      .poll(async () => ({
+        'Kind of Blue': await quantityLabelPosition(kindOfBlue),
+        'Saxophone Colossus': await quantityLabelPosition(saxophoneColossus),
+      }))
+      .toEqual({ 'Kind of Blue': 'together', 'Saxophone Colossus': 'together' });
   },
 );
