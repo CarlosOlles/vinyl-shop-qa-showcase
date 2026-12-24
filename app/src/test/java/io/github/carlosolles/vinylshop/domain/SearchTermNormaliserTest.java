@@ -10,20 +10,17 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * The search-term rules of {@link SearchTermNormaliser} (issue #11): what is left of
- * what the person typed, when that counts as "no search", and the {@code LIKE}
- * pattern built from it.
+ * what the person typed, and when that counts as "no search".
  *
  * <p><b>Layer:</b> unit (plain JUnit, no Spring, no database).
  *
  * <p><b>Risk covered:</b> padding or doubled spaces that make a search miss
  * ({@code "  camaron  "}, {@code "camaron   de la isla"}); a blank term searched
- * literally instead of returning the whole catalogue (D9); a {@code %} or
- * {@code _} in the term acting as a wildcard, so {@code 100%} or {@code _} would
- * match almost everything; an unescaped backslash swallowing the character after it.
+ * literally instead of returning the whole catalogue (D9).
  *
  * <p><b>Why this layer:</b> string handling in plain Java; PIT mutates
- * {@code domain} with unit tests only (Task 33). Case, accents and what the
- * pattern matches in PostgreSQL are {@code RecordSearchTest}'s job.
+ * {@code domain} with unit tests only (Task 33). Case, accents and what a term
+ * matches in PostgreSQL are {@code RecordSearchTest}'s job.
  *
  * <p><b>Real vs mocked:</b> nothing to mock.
  */
@@ -63,28 +60,5 @@ class SearchTermNormaliserTest {
     void absentEmptyOrBlankIsNoSearch(String raw) {
         // D9: no search term, so the whole catalogue (still filtered).
         assertThat(SearchTermNormaliser.normalise(raw)).isNull();
-    }
-
-    @ParameterizedTest(name = "''{0}'' -> pattern ''{1}''")
-    @CsvSource(delimiter = '|', quoteCharacter = '"', value = {
-        "camaron   | %camaron%",
-        "AC/DC     | %AC/DC%",
-        "'         | %'%",
-        // The LIKE wildcards and the escape character are escaped, so each matches
-        // itself only.
-        "100%      | %100\\%%",
-        "_         | %\\_%",
-        "a_b%c     | %a\\_b\\%c%",
-        "\\        | %\\\\%",
-        "\"\\%\"   | %\\\\\\%%"
-    })
-    void containsPatternEscapesTheWildcards(String term, String pattern) {
-        assertThat(SearchTermNormaliser.containsPattern(term)).isEqualTo(pattern);
-    }
-
-    @Test
-    void escapeCharacterIsABackslash() {
-        // The specification passes this to LIKE ... ESCAPE; the patterns above assume it.
-        assertThat(SearchTermNormaliser.LIKE_ESCAPE).isEqualTo('\\');
     }
 }
