@@ -33,7 +33,7 @@
 
 ## Handoff (2026-12-24, round 1)
 
-**PR:** PRURL
+**PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/97
 
 **Done**
 - `.claude/skills/review-test-pr/SKILL.md`: the frontmatter block of `docs/ai-in-qa.md`, unchanged, plus `Write`, `Edit` and `NotebookEdit` denied, because a review changes no file. The checklist has one row for each rule F1 to F9, and others for tests that cannot fail, selectors and independence. Each row links to its rule.
