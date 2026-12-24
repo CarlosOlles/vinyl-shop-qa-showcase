@@ -13,7 +13,7 @@
 
 **Verification:**
 - [x] The trial of "Check the limits" in `docs/ai-in-qa.md`, with fake MCP servers: one named with an identifier is denied, and one named `playwright` runs. Nothing real is called.
-- [ ] `pr-gate` is green. (for the reviewer: checked on the pull request)
+- [x] `pr-gate` is green.
 
 **Dependencies:** 61
 
