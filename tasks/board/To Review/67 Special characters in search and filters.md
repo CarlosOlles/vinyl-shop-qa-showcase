@@ -65,3 +65,5 @@ A shopper reaches the first one only with an edited or broken address, but any c
 - `debugging-and-error-recovery`: fixed the cause (folding after escaping), not the two characters.
 
 **Remaining issues:** none known.
+
+**PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/105 (the last box above waits for its `pr-gate`)
