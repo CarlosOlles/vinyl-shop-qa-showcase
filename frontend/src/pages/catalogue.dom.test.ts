@@ -4,8 +4,8 @@
  *
  * - Pyramid layer: unit, with an emulated DOM (Vitest and jsdom, `npm test`).
  * - Risk covered: the page asks for other records than its address says; a card or a
- *   link shows the wrong record; text from the API runs as HTML; "Try again" does
- *   nothing, or loses the keyboard focus.
+ *   link shows the wrong record; text from the API, error messages included, runs as
+ *   HTML; "Try again" does nothing, or loses the keyboard focus.
  * - Why this layer: it is the code between the logic and the screen, and every answer
  *   can be prepared here. What to show for each answer is tested without a DOM
  *   (catalogue.test.ts); real links, reloads and Back in e2e/tests/navigation.spec.ts.
@@ -186,6 +186,20 @@ it('shows an error instead of records when the API answers with an error status'
   expect(control('Try again')).toBeDefined();
   expect(cards()).toEqual([]);
   expect(isBusy()).toBe(false);
+});
+
+// Edge case: an error detail that holds HTML, for example in a value that it repeats. It has
+// its own element, so the test of a record's title does not cover it.
+it('shows the detail of an error as text, never as HTML', async () => {
+  const detail = 'No records for <img src="x" onerror="alert(1)"> today.';
+  api.on('GET /api/records?page=0', problem(400, detail));
+
+  await openCatalogue('/');
+
+  await vi.waitFor(() => {
+    expect(announced('alert')).toEqual([detail]);
+  });
+  expect(document.querySelector('main img')).toBeNull();
 });
 
 it('offers to try again when the records cannot be loaded, and then shows them', async () => {
