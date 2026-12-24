@@ -9,7 +9,7 @@
 **Acceptance criteria:**
 - [ ] A new session started in the repository lists the six skills, and each one runs once from its name on a case that its own evaluation did not use.
 - [ ] The limits hold: `fix-broken-test` refuses a product bug, and no skill merged a pull request or wrote to an issue.
-- [ ] The owner has accepted or rejected each pending proposal in `docs/ai-in-qa.md`, and the answers are recorded there.
+- [x] The owner has accepted or rejected each pending proposal in `docs/ai-in-qa.md`, and the answers are recorded there.
 - [ ] Owner sign-off recorded in this card (name, date and any follow-up tasks).
 
 **Verification:**
@@ -127,14 +127,36 @@ If you agree with the first two, may an agent add those two sentences to story #
 
 **5. Should `triage-failure` comment by itself on a failed nightly? Recommended: no.** It passed 37 of 38 checks, and Claude without it 36. Each run would cost API money, and the public repository would need an API key and permission to write comments. It would also break ADR 0009, where no skill comments. You can run `/triage-failure <run>` when a nightly fails.
 
+### Owner answer (2026-12-24, in chat)
+
+> todo lo recomendado, menos: 1. lo probare en dos dias; 7. instala las de playwright
+
+(All as recommended, except: 1. I will try it in two days; 7. install the Playwright ones.) Point 7 is about external Playwright skills, not about this card.
+
+| Question | Answer | State |
+|---|---|---|
+| 1. Sign-off | **Not signed off.** The owner will try the skills in a new session, around 2026-12-26 | **Open** |
+| 2. The 50 proposals | Accepted as grouped, with the six answers about the stories. Card G too | Recorded in https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/104: 45 accepted, 5 rejected, and Tasks 68 to 74 for cards A to G |
+| 2. Story #12 on GitHub | The two sentences wait until the owner confirms their wording | **Open.** No issue was edited |
+| 3. Task 67 | Accepted: LOW, with an empty page for the null character | Recorded in the same pull request |
+| 4. Playwright MCP server | The owner intends to approve it in the new session | **Open: not approved yet** |
+| 5. Comments by `triage-failure` on a failed nightly | No | Closed |
+
+The owner also said not to start any more tasks for now, so 67 to 74 stay in `TODO`.
+
+**Change since section 1:** later on 2026-12-24, in the same session, the list of skills of this subagent did include the six. So a new session may not be the only way to load them, and the cause in section 1 is less certain. They were not run, because the owner wants to try them in a new session. The first two criteria are still unproven.
+
 ### Steps for the new session
 
-1. Close the current Claude Code session. Open a new one in `C:\Users\chevy\Projects\vinyl-shop-qa-showcase`, with `main` up to date.
-2. If it asks about the server `playwright`, answer what you decided in question 4.
-3. Type `/skills` and check that the six are there: `story-to-test-cases`, `explore-feature`, `write-tests`, `review-test-pr`, `triage-failure` and `fix-broken-test`.
-4. Send this, with your answers:
+Only questions 1 and 4 and the wording for story #12 are still open.
 
-   > /backlog-orchestrator Continue C7, round 2. The six skills are listed: [yes / no]. My answers: [...]. Run each skill once by its name on the cases below, and add the results to the card.
+
+1. Close the current Claude Code session. Open a new one in `C:\Users\chevy\Projects\vinyl-shop-qa-showcase`, with `main` up to date.
+2. If it asks about the server `playwright`, approve it if you still want to (question 4).
+3. Type `/skills` and check that the six are there: `story-to-test-cases`, `explore-feature`, `write-tests`, `review-test-pr`, `triage-failure` and `fix-broken-test`.
+4. Send this:
+
+   > /backlog-orchestrator Continue only C7, round 2, and start no other task. The six skills are listed: [yes / no]. The Playwright server is approved: [yes / no]. Run each skill once by its name on the cases of the card, and add the results to it.
 
 | Skill | Case |
 |---|---|
@@ -147,11 +169,13 @@ If you agree with the first two, may an agent add those two sentences to story #
 
 If a worker does not have the skills either, the main session calls them itself. In all cases, compare the issues and pull requests before and after.
 
+5. Read the results in the card. If you agree, sign off with your name and the date.
+
 ### Record
 
-- **Skills used:** documentation-and-adrs (its prose review: every number and limit in this handoff was checked against its source); code-review-and-quality (verify the verification: the case for `fix-broken-test` was run and seen red, and the comparison of GitHub is reported as weak evidence).
+- **Skills used:** planning-and-task-breakdown (the new cards: criteria, dependencies, and which ones edit the same files); documentation-and-adrs (its prose review: every number and limit in this handoff was checked against its source); code-review-and-quality (verify the verification: the case for `fix-broken-test` was run and seen red, and the comparison of GitHub is reported as weak evidence).
 - **Considered, not used:** test-driven-development (no behaviour or test changes).
 - **Tests:** `./gradlew :app:test --tests '*CatalogueServiceTest'` with the rule broken on purpose: 25 of 28 passed, and 3 failed as expected. `node .github/scripts/traceability-check.mjs`: passes (178 references). No full suite was run, because only this card changes.
-- **Files changed:** this card. It stays in `In Progress` until the owner answers. `docs/ai-in-qa.md` changes after the answers.
+- **Files changed:** this card. It stays in `In Progress` until the owner signs off. The decisions, the plan and the new cards are in https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/104.
 - **Cleaned up:** the worktree `c7-fix` was removed. `c7-write` was not created, and no container was started.
-- **PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/103 (do not merge before the owner answers). Opened after the count of issues and pull requests in section 2.
+- **PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/103 (do not merge before the owner signs off). Opened after the count of issues and pull requests in section 2.
