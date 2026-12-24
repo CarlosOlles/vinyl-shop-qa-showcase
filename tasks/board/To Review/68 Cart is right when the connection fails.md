@@ -61,7 +61,7 @@
 - `cart-store.test.ts`, `does not repeat an add...`: the requests are now `add`, `get` instead of `add`. It still proves that there is only one add.
 
 **Tests**
-- `npm --prefix frontend test`: 196 of 196 (177 before). The new tests, and the changed assertions, were seen failing before the fix, except `says that the record was not added when its new cart could not be created` and `does not report reading the cart`, which protect behaviour that must not change. Coverage: 97.3% of lines.
+- `npm --prefix frontend test`: 196 of 196 (177 before). Before the fix, 16 of the 19 new tests and the 3 tests with changed assertions failed. The other 3 protect behaviour that must not change: `is not uncertain when the cart for the first add could not be created`, `says that the record was not added when its new cart could not be created`, `does not report reading the cart`. Coverage: 97.3% of lines.
 - `run lint` and `run typecheck` pass in `frontend` and `e2e`. `traceability-check.mjs` passes.
 - `npx playwright test` against the stack: 16 of 16. The new test: 60 of 60 with `--repeat-each=60`. With the field changed to save only on Enter, it failed (expected 4, received 1).
 - By hand, with a script that wraps `fetch` in a real Chromium: the answer of an add and of a quantity lost, with and without the cart readable, then a reload. No message was false. Leaving with a second change waiting showed the browser's question, and after staying both changes were saved.
@@ -76,7 +76,7 @@
 **Cleaned up:** the Compose project `t68`, its volume and its image `vinyl-shop-app:t68`. The shared tag `vinyl-shop-app:local` was not used.
 
 **Skills used**
-- `test-driven-development`: 19 tests seen failing before the fix, then one more for the add refused with a 404.
+- `test-driven-development`: 19 tests seen failing before the fix, then one of them again for the add refused with a 404.
 - `incremental-implementation`: store and pages first, then the 404 case, then the E2E test, with the suite run after each.
 - `frontend-ui-engineering`, `fixing-accessibility`: the messages use the existing `role="status"` elements, and the focus does not move.
 - `playwright-best-practices`: role locators and web-first assertions, and repeated runs, which found the race.
