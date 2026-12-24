@@ -632,9 +632,12 @@ describe('cart store: the page after one that was left with a change on its way'
       .then((cart) => {
         shown = quantities(cart);
       });
-    // Written out, not taken from the constant: a longer limit must fail here, because the
-    // page shows no cart while it waits. Half a second is left for the last read.
-    await vi.advanceTimersByTimeAsync(5_500);
+    // The 5 seconds are written out, not taken from the constant, so that another limit
+    // fails here. A shorter one shows the old cart while the shop is still saving; a longer
+    // one leaves the page without a cart. The last read can come a moment after the limit.
+    await vi.advanceTimersByTimeAsync(4_500);
+    expect(shown).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1_000);
 
     expect(shown).toEqual([[1, 1]]);
   });

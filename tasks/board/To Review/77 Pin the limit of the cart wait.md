@@ -66,3 +66,11 @@ Reviewed: `471327e`, clean working copy.
 - **Checks:** frontend 217 of 217; lint and type check pass in both projects; the traceability check passes. The Playwright tests were not run locally, because only a comment changes there.
 - **Limit:** a lower limit is not pinned here. Other tests need at least 1 second.
 - **Skills used:** `test-driven-development` (the test was seen failing before it was accepted).
+
+## Handoff (2026-12-24, round 2)
+
+- **Finding 1, fixed as proposed:** the test now checks that no cart is shown 4.5 seconds after the change, and that the cart of the shop is shown one second later. Its comment gives the reason for both sides.
+- **Correction:** the "Limit" line of round 1 was wrong. It was a guess that nobody had tried: no other test pins a lower limit.
+- **Seen failing:** with a limit of 250, 1 000, 4 000 and 60 000 ms, only this test fails (1 of 47 in the file). The three short ones give `expected [ [ 1, 1 ] ] to be undefined`. The constant was restored.
+- **Checks, with `main` merged in:** frontend 217 of 217; lint and type check pass in both projects; the traceability check passes. The Playwright tests were not run locally.
+- **Skills used:** `test-driven-development`.
