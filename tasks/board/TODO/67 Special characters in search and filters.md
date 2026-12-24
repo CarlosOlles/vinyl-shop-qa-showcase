@@ -12,7 +12,7 @@
 A shopper reaches the first one only with an edited or broken address, but any client can cause server errors with it.
 
 **Acceptance criteria:**
-- [ ] A null character in `q`, `label` or `style` never gives a 500. The answer follows section 6 (200 with an empty page), or the owner chooses a 400 and the section says so.
+- [ ] A null character in `q`, `label` or `style` never gives a 500. The answer is 200 with an empty page, as section 6 says.
 - [ ] `％` and `＿` in `q` find only the records that contain them, or their plain form if the search treats both as the same character. `docs/api-conventions.md` says which.
 - [ ] Each bug has a test at the lowest layer that can catch it, seen failing before the fix.
 - [ ] The rest of the search does not change: accents, case, `%`, `_`, `'` and `/`.
@@ -34,5 +34,5 @@ A shopper reaches the first one only with an edited or broken address, but any c
 **Estimated scope:** S
 
 **Notes:**
-- The proposals are `explore-feature-1` and `explore-feature-3` in `docs/ai-in-qa.md`. The owner decides whether they are worth fixing.
+- The proposals are `explore-feature-1` and `explore-feature-3` in `docs/ai-in-qa.md`. The owner accepted both at C7 on 2026-12-24, with LOW priority and an empty page for the null character.
 - The error appears only in the real database, so a controller test with a mocked service would pass.
