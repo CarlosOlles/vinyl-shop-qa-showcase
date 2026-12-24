@@ -8,7 +8,7 @@
 
 **Acceptance criteria:**
 - [ ] Three drafts in this card, from the user story template, with the edge cases and the proposed test layer of each scenario. The skill `story-to-test-cases` is run on each one, and the card says which of its cases were taken.
-- [ ] The drafts follow the owner's answers to the open questions of Phase 4 in `tasks/plan.md`.
+- [ ] The drafts follow the owner's answers to the questions of Phase 4 in `tasks/plan.md`.
 - [ ] After the owner's yes, the issues exist with the labels `user-story`, `enhancement` and `v2` and are on the Projects board. The feature cards of Phase 4 have their `**Issue:** #n` line.
 - [ ] The owner has decided whether stories #8 and #12 of v1, still open, are closed.
 

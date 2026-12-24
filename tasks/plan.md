@@ -118,7 +118,7 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - [x] C7 Checkpoint: Phase 3 complete *(owner sign-off)*
 
 ### Phase 4: v2 and the first simulated bugs
-*Proposed on 2026-12-25. The cards follow the recommended answers to the [open questions](#open-questions-of-phase-4); another answer changes the cards that it names. Nothing starts before the owner has answered them.*
+*Agreed with the owner on 2026-12-25, with the answers to the [questions of Phase 4](#questions-of-phase-4).*
 
 - [ ] 78 User stories of v2 *(owner approves the issues)*
 - [ ] 79 API conventions for v2 *(owner approves the rules)*
@@ -143,6 +143,10 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - [ ] 96 Show v2 and the bug log in the README
 - [ ] C10 Checkpoint: Phase 4 complete *(owner sign-off)*
 - [ ] 97 Release v2.0.0 *(owner confirms the release)*
+- [ ] 98 Catalogue fits a narrow screen with large text *(LOW; found by C7, not a C8 prerequisite)*
+- [ ] 99 Back returns to the same place in the catalogue *(LOW; found by C7, not a C8 prerequisite)*
+- [ ] 100 Missing search tests found at C7 *(LOW; found by C7, not a C8 prerequisite)*
+- [ ] 101 Missing page tests found at C7 *(LOW; found by C7, not a C8 prerequisite)*
 
 ### Gates
 | Checkpoint | Waits for | Blocks |
@@ -168,6 +172,7 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - 75 and 76 can run at the same time, each in its own worktree. Both edit the rows of story #12 in `docs/traceability.md`: 76 merges first, and 75 then corrects the summary table.
 - After C7: 78→79, 80 and 88 run in parallel. 80 merges before 81 and 83, which change how the shop behaves.
 - After 79: 81→82 and 83→84 run in parallel. Both sides edit `docs/openapi.yaml`, `docs/api-conventions.md`, `docs/traceability.md` and the pacts: the second one to merge generates them again.
+- 98 and 99 edit the same browser test file, and 82 and 84 change the same pages: they run one after another. 100 goes before 81, and 101 before 82.
 - 85→86→87 is a chain, because all three change the cart.
 - 89, 90 and 91 can run at the same time, but merge one at a time. 92→93→94→95 is a chain: only one known bug is in `main` at any moment, so a red nightly has one cause.
 
@@ -188,11 +193,11 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 | A simulated bug stays in `main` longer than planned | High | One at a time, with the owner's yes, and nothing else merges until its fix. C10 tries every one again. |
 | A test is left out so that a simulated bug can get through | High | Task 88 forbids it. If a fast test catches the bug, the bug is changed and not the test. |
 
-## Open Questions of Phase 4
+## Questions of Phase 4
 
-The owner answers these before Task 78 starts. "All as recommended" is enough.
+The owner accepted every recommended answer on 2026-12-25. For question 10, each merge still needs its own yes.
 
-| # | Question | Recommended | Cards |
+| # | Question | Answer | Cards |
 |---|---|---|---|
 | 1 | Which orders does the shop offer? | Price and year in both directions, and newest first. "Newest" means the last one added to the shop, not the release year | 78, 79, 81, 82 |
 | 2 | What does the API answer when there is not enough stock? | 409 Conflict with the number of copies there are. The request is valid; the state of the shop refuses it | 79, 83, 84 |
@@ -203,7 +208,7 @@ The owner answers these before Task 78 starts. "All as recommended" is enough.
 | 7 | How is a code written? | Capital letters and surrounding spaces do not matter. The last day is included, in Madrid time | 79, 85, 86 |
 | 8 | Does a code need a minimum order? | No. The plan only names it for one bug, which is left out (question 9) | 85, 88 |
 | 9 | Which bugs are simulated? | Five: three stopped on the pull request (accents, double discount, renamed order value) and two that reach the nightly (repeated record, order after Back). Two bugs of the plan would be caught earlier than it says and are replaced, and the one of the minimum order would not turn the nightly red. Task 88 has the reasons | 88 to 95 |
-| 10 | May a known bug be merged into the public `main`? | Yes, for 92 and 94, one at a time and with your yes for each one | 88, 92, 94 |
+| 10 | May a known bug be merged into the public `main`? | Yes, for 92 and 94, one at a time and with the owner's yes for each one | 88, 92, 94 |
 
 ## Resolved Questions (2026-12-15)
 - **Java version:** Java 25 LTS (D7).
