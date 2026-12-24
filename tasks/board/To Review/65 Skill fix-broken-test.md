@@ -32,7 +32,7 @@
 
 ## Handoff (2026-12-24, round 1)
 
-**PR:** PR_URL
+**PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/101
 
 **Done**
 - `.claude/skills/fix-broken-test/SKILL.md`: the frontmatter block of `docs/ai-in-qa.md`, with nothing added to the denied list (the skill needs `Edit`).
