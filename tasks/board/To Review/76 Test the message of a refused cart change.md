@@ -29,7 +29,9 @@
 **Notes:**
 - The case is accepted, so the skill `write-tests` can write it.
 
-## Handoff (round 1)
+## Handoff (2026-12-24, round 1)
+
+**PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/119
 
 **Summary:** one new test in `frontend/src/pages/cart.dom.test.ts`, "says that the change failed when it is refused and the cart cannot be read". The quantity goes from 1 to 3, the change gets a 404 and the next read of the cart fails in the network. The page shows the message as an error, and both records, their quantities and the total of the last cart the server sent. The code of the shop did not change.
 
@@ -49,7 +51,7 @@
 - `test-driven-development`: the test was seen failing for each of the three behaviours it checks.
 - `write-tests`: wrote the test and its row from the accepted case, and proved the first failure.
 
-**Decisions:** the test is listed under "Change the quantity" of story #12. The summary table counts scenarios, and that one already had a unit test, so the totals stay the same.
+**Decisions:** the test is listed under "Change the quantity" of story #12. The summary table counts scenarios, and that one already had a unit test, so the totals stay the same. No scenario describes a refused change, so this is the closest row.
 
 **Documentation:** only `docs/traceability.md`; nothing the shop or the commands do has changed.
 
