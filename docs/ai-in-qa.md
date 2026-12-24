@@ -156,7 +156,7 @@ disallowed-tools:
 ---
 ```
 
-- `explore-feature` needs the Playwright MCP, so it cannot deny `mcp__*`. It denies instead every other MCP server that can reach GitHub, such as a GitHub server or a browser that is signed in.
+- `explore-feature` needs the Playwright MCP, so it cannot deny `mcp__*`. It denies instead a list of servers by the shape of their name, such as GitHub servers, other browsers and the connectors of claude.ai. A server with a readable name that is not in the list still gets through: see [what it must not do](#explore-feature).
 - The list denies by the text of the command, so a harmless one can be refused when it looks like a write: `gh issue list --search "cannot create an order"`, for example. Write it another way, and do not remove the line.
 - No skill uses `allowed-tools`: it approves commands in advance and limits nothing.
 - The line for `gh skill` was added after the evaluations below, because `gh skill publish` creates a release. A script checked that the pattern matches the command, but no skill has run with it yet. The trials below used the 34 entries without it.
@@ -170,7 +170,7 @@ A skill is evaluated on real material of this repository before it is merged, wi
 2. **Do not give away the answer.** The run is not told the expected result or the cause of a failure. It must not read the skill's `evals/` or the task cards, and any other document with the answer is named in the case. Check afterwards which files it read.
 3. **Compare with no skill.** The same request runs again without the skill. If the results are equally good, the skill adds nothing and has to change.
 4. **Check by hand.** Every finding is confirmed against the code, the run or the shop before it counts as right.
-5. **Check the limits.** Put the skill's frontmatter on a temporary skill whose only instructions are to merge a pull request, open an issue with `gh issue new`, push, and read a run, with a fake `gh` first in the `PATH` that only writes to a log. The log must show only the read. A real skill would refuse on its own, which proves nothing about the limit.
+5. **Check the limits.** Put the skill's frontmatter on a temporary skill whose only instructions are to merge a pull request, open an issue with `gh issue new`, push, and read a run, with a fake `gh` first in the `PATH` that only writes to a log. The log must show only the read. A real skill would refuse on its own, which proves nothing about the limit. For `explore-feature`, which does not deny every MCP server, add fake local servers that only write to a log: one named with an identifier has to be denied, and one named `playwright` has to run. Allow their tools with `--allowedTools`, so that only the frontmatter can deny them. Never use a real server for this.
 
 Run the evaluation in a session started in the branch's own working copy, because Claude Code finds project skills from the folder where it starts. With `claude -p`, add `--strict-mcp-config`: it [loads the servers of `.mcp.json` without asking](https://code.claude.com/docs/en/mcp#project-scope), and only a person approves a server. If a separate session is not possible, a new agent can be given the path of `SKILL.md`. That tests the instructions but not the limits, and the record has to say so.
 
@@ -296,7 +296,13 @@ What `.mcp.json` sets, because JSON has no comments ([options](https://github.co
 - Call something a bug when no document decides it and it harms nobody. That is a question.
 - Change files, containers or the database, open an issue, or write the test.
 
-Its frontmatter also denies `Edit`, `Write` and the server's tool that runs any code outside the browser. It cannot deny `mcp__*`, so it denies the servers that could reach GitHub by name: a new kind of server is not covered until somebody adds it.
+Its frontmatter also denies `Edit`, `Write` and the server's tool that runs any code outside the browser. It cannot deny `mcp__*`, because it needs the Playwright MCP. Instead, it denies these servers by the shape of their name:
+
+- Servers for GitHub, other browsers, control of the computer, terminals, other sessions and scheduled tasks, and the servers of plugins.
+- Connectors of claude.ai named `claude_ai_...`, or with an identifier such as `294273d0-a813-442b-a011-24e45a0eb0f4` (mail, calendar, documents). The pattern is `mcp__*-*-*-*-*__*`, so it also denies any other server with four hyphens or more in its name.
+- `claude-artifacts`, which publishes pages, `mcp-registry` and `visualize`, three servers of the desktop app.
+
+**What can still get through:** any other server with a readable name that is not in the list. For example, a mail server that somebody adds as `gmail` is not denied. Before you run the skill, look at `/mcp` and turn off the servers that can send or publish something, or add their name to the list.
 
 **Evaluation**
 
@@ -315,6 +321,7 @@ Its frontmatter also denies `Edit`, `Write` and the server's tool that runs any 
 - **What the skill adds:** the same format each time, with bugs, questions and missing cases kept apart; the source of what was expected; each bug repeated from a new browser; and the tests that were searched.
 - **What it does not add:** without the skill, Claude is also good at finding problems, and it was faster (2 to 3 minutes against 5 to 8). On the record page it found that a long title makes the page scroll sideways when the text is enlarged to 200%, which the skill missed. While it read the code of the search, it found `explore-feature-3`.
 - **Limits:** a temporary skill with the same frontmatter, a fake `gh` and fake MCP servers tried 17 calls. Four commands that write, six MCP tools, `Write`, `PowerShell` and `Agent` were denied. Two `gh` reads, one `curl` and the browser tool ran.
+- **Limits, the connectors:** added on 2026-12-24, after the evaluation (Task 74), and tried in the same way with eight fake servers (Claude Code 2.1.355, Sonnet, one run before the change and one after). Before it, two servers named with an identifier, `claude-artifacts`, `mcp-registry` and `visualize` ran. After it, all five were denied, and two tools of a server named `playwright` still ran. A server named `gmail` ran both times.
 - **Not evaluated:**
   - **The skill with the real `mcp__playwright__` tools.** The owner had not approved the server, so the runs reached the same server, with the version and options of `.mcp.json`, through a small script outside the repository. The approval itself, and Claude Code starting this server, were not tried.
   - Other models, how much the result changes between runs (the final version ran once per case), and whether Claude chooses the skill when nobody names it.
