@@ -22,6 +22,7 @@ disallowed-tools:
   - Bash(*gh auth *)
   - Bash(*gh project *)
   - Bash(*gh repo *)
+  - Bash(*gh skill*) # also its alias "gh skills"; publish creates a release
   - Bash(*gh workflow *)
   - Bash(*gh * workflow *)
   # Commands that also work without arguments: no space before the last *,

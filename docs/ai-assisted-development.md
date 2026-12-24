@@ -2,7 +2,7 @@
 
 This project is built with [Claude Code](https://claude.com/claude-code). This document explains the approach: which skills are used and why, how the backlog is kept as a Kanban board made of folders, and how an orchestrator coordinates several agents while keeping the same review bar a human team would have.
 
-> Scope: this is about *building* the project. AI applied to the QA work itself (the six QA skills versioned in `.claude/skills/`: test design, exploration, writing, review, triage and fixing) is described in `docs/ai-in-qa.md` (written in Phase 3).
+> Scope: this is about *building* the project. AI applied to the QA work itself (the six QA skills versioned in `.claude/skills/`: test design, exploration, writing, review, triage and fixing) is described in [AI in QA](ai-in-qa.md). How the agents use those skills in a task is in [section 1](#the-qa-skills-in-a-task).
 
 ## At a glance
 
@@ -26,7 +26,7 @@ The owner (a human) writes the plan, takes every product and architecture decisi
 
 A **skill** is a packaged set of instructions that Claude Code loads when a piece of work matches it: a process, a checklist and the mistakes to avoid. Skills make the agent's behaviour repeatable: the same kind of task is done the same way every time, and the rules can be improved like any other file.
 
-The skills and agent definitions are maintained privately, outside this repository; overviews of the custom pieces are in [`tooling/`](tooling/). Each agent chooses the skills a task needs and records them in the task card, so every card shows which skills were used for it. To make that choice the same in every task, every agent (worker, documenter and reviewer) starts with `using-agent-skills` loaded: the meta-skill that decides which other skills apply. Skills that are not installed yet are looked for once per run, by the orchestrator (see "Skill gap check" below). An agent searches with `find-skills` itself only when its task turns up a need that check did not cover; it never installs a skill on its own: it lists the candidates in the task card for the owner to approve and carries on with the closest installed skill. The reviewer also always starts with `code-review-and-quality` loaded: every review needs that checklist, so it is not left to a choice made per task. It can still add other skills (security, testing) when a task calls for them.
+The general skills and the agent definitions are maintained privately, outside this repository. Only the six QA skills are part of it; overviews of the custom pieces are in [`tooling/`](tooling/). Each agent chooses the skills a task needs and records them in the task card, so every card shows which skills were used for it. To make that choice the same in every task, every agent (worker, documenter and reviewer) starts with `using-agent-skills` loaded: the meta-skill that decides which other skills apply. Skills that are not installed yet are looked for once per run, by the orchestrator (see "Skill gap check" below). An agent searches with `find-skills` itself only when its task turns up a need that check did not cover; it never installs a skill on its own: it lists the candidates in the task card for the owner to approve and carries on with the closest installed skill. The reviewer also always starts with `code-review-and-quality` loaded: every review needs that checklist, so it is not left to a choice made per task. It can still add other skills (security, testing) when a task calls for them.
 
 **Loaded is not used.** An audit on 2026-12-17 of the agent transcripts showed that preloading the meta-skill was not enough: 66 of the 68 agents run so far had never invoked a skill, yet their task cards listed skills as "used". Three changes close that gap:
 
@@ -56,8 +56,29 @@ The skills and agent definitions are maintained privately, outside this reposito
 | Delivery | `shipping-and-launch` | The final publication. |
 | Documentation | `documentation-and-adrs` | Test strategy, ADRs and the triage guide. |
 | Review | `code-review-and-quality` | The reviewer's checklist: correctness, tests, architecture, security, documentation. Always loaded into the reviewer agent at startup. |
-| QA skills (Phase 3) | `skill-creator` | Creates and evaluates the project's own QA skills in `.claude/skills/`. |
+| QA skills | `skill-creator` | Creates the project's own QA skills in `.claude/skills/`, and evaluates them again when they change. |
+| Testing work | The six QA skills | See the next section. |
 | Orchestration | `backlog-orchestrator` | Runs the board with several agents (section 3). |
+
+### The QA skills in a task
+
+Agents use the project's QA skills for the testing part of a task, next to the general skills above. This is the rule since Task 66. Until then the skills had run only to be evaluated and reviewed.
+
+| Agent | When | Skill |
+|---|---|---|
+| Worker | A story or a new behaviour needs test cases | `story-to-test-cases` |
+| Worker | A feature runs locally and its limits are not known. It needs the Playwright MCP, which only the owner approves | `explore-feature` |
+| Worker | A case of the task is ready to be written as a test | `write-tests` |
+| Worker | A pipeline or a test fails and the cause is not clear | `triage-failure` |
+| Worker | The failure is in the test | `fix-broken-test` |
+| Reviewer | The pull request changes tests or their configuration | `review-test-pr` |
+
+- **The result is a proposal to the agent too.** The agent checks it against the code before using it. A case that the card does not ask for, a doubt about a requirement and a bug of the shop go into the card for the owner. They are not solved on the way.
+- **The verdict stays with the reviewer.** `review-test-pr` is one input. The reviewer still runs the tests and reads the whole change, and it is the reviewer who merges. The skill itself cannot.
+- **A refusal is an answer.** If `fix-broken-test` changes nothing because the shop is wrong, the agent does not change the test in another way. Nothing enforces this, so the reviewer looks for it.
+- **The skill does not see the conversation.** The agent passes everything in the arguments, with the path of its worktree, because its session may have started in another folder.
+- **The agent calls the skill with the `Skill` tool.** If it only reads `SKILL.md`, the denied commands of the skill do not apply.
+- **The card says which QA skills were used**, like any other skill, and what was done with their results.
 
 ---
 
@@ -123,7 +144,7 @@ The orchestrator coordinates several Claude Code agents working on the board at 
 ### Principles
 
 - **Separation of duties.** The one who builds a change never approves it, exactly as in a human team with mandatory code review.
-- **Parallel work without collisions.** Several workers run at once, but each one owns a defined set of files and no two agents edit the same file at the same time. The only exception is `docs/ai-in-qa.md` in Phase 3: each worker edits its own copy, in its own worktree, and only the section of its skill.
+- **Parallel work without collisions.** Several workers run at once, but each one owns a defined set of files and no two agents edit the same file at the same time. The only exception was `docs/ai-in-qa.md` while the six QA skills were written: each worker edited its own copy, in its own worktree, and only the section of its skill.
 - **Dependencies first.** A task starts only when everything it depends on has landed. Priority only decides between tasks that are already ready.
 - **Resumable by design.** The state of a run lives in the repository, not in an agent's memory. Any session can stop, and the next one picks up exactly where it left off, adopting anything the owner changed in between.
 - **Bounded sessions.** Long backlogs are processed in short sessions that end cleanly, so quality does not degrade as work piles up.

@@ -40,6 +40,8 @@ The documentation does not say whether `disallowed-tools` accepts patterns such 
 | A skill started by a subagent, and by another skill inside that subagent | Its merge, `gh pr lock` and `gh issue new` were denied |
 | `gh pr merge` from the agent that had just used the skill | Ran, so the `reviewer` agent can use a skill and then merge |
 
+**Added on 2026-12-24 (Task 66).** The list missed `gh skill publish`, which creates a release, so `gh skill` is now denied as a whole. A script checked the pattern against the commands of `gh skill`. The trial above was not repeated with it.
+
 ## Alternatives considered
 
 - **Only write the limit in `SKILL.md`.** Kept as an explanation, but nothing stops the model from ignoring it.

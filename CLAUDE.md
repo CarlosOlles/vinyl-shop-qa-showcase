@@ -20,6 +20,13 @@ Portfolio project: a small online record shop (Spring Boot + PostgreSQL + vanill
 - **Check library usage against official docs** before writing it; versions live in `gradle/libs.versions.toml` and `package.json`.
 - **Quality bar:** read [`CONSTRAINTS.md`](CONSTRAINTS.md) before writing code or tests. Do not weaken it to make a change pass; only the owner changes it.
 
+## QA skills
+Use the project's skills in `.claude/skills/` for testing work, through the `Skill` tool: a story needs test cases, `story-to-test-cases`; try a running feature, `explore-feature` (needs the Playwright MCP, approved by the owner); write an accepted case, `write-tests`; review a change to tests, `review-test-pr`; a run or test fails, `triage-failure`; the test itself is wrong, `fix-broken-test`.
+- They do not see the conversation: pass the whole request, and the path of the working copy if it is not the session's.
+- They propose and a person decides. Check the result before using it. If `fix-broken-test` refuses, do not change the test in another way.
+- `claude -p` loads the servers of `.mcp.json` without asking: add `--strict-mcp-config`.
+- When each one fits and what it gets wrong: [`docs/ai-in-qa.md`](docs/ai-in-qa.md). A change to a skill is evaluated as described there.
+
 ## Commands
 Filled in as the build exists: each task that adds a build, test or run command adds it here (Tasks 02, 06, 09 and later).
 
