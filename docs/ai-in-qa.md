@@ -144,11 +144,164 @@ Every section has the same parts, in this order: **What it does**, **When to use
 
 ### `story-to-test-cases`
 
-Not written yet.
+**What it does.** It reads a story and returns its test cases in one table: the case with its values, its type, the criterion it covers, the lowest layer that can catch the problem and why, and whether a test already covers it. Then it lists what the story leaves open. It writes the cases before it reads the tests, so that it does not only repeat them. The instructions are in [`SKILL.md`](../.claude/skills/story-to-test-cases/SKILL.md).
+
+**When to use it**
+
+- A story is ready and nobody has decided yet what to test: `/story-to-test-cases 12`, or the text of the story instead of the number.
+- A feature exists and you want to know which cases its tests do not cover.
+
+Each row makes sense alone, because `write-tests` receives rows of this table.
+
+**What it must not do**
+
+- Write or change a test, code, a document or an issue.
+- Fill a gap in the story with an invented requirement. A gap is a question.
+- Count as covered a case whose test it has not read.
+
+**Evaluation**
+
+2026-12-23, Claude Code 2.1.355, Sonnet. Each request ran in a new session, with and without the skill, in a copy of the repository without the task cards, the evaluation cases or this document. The layers were taken out of the stories given as text, because they are part of the answer. Without the skill, the request had one more line, which asked for the cases before opening the matrix or the tests. The checks are in [`evals/`](../.claude/skills/story-to-test-cases/evals/), and the results were graded by hand.
+
+| Case | With the skill | Without it |
+|---|---|---|
+| `pagination-story-as-text` (#8) | 7 of 7 | 5 of 7 |
+| `cart-story-as-text` (#12) | 7 of 7 | 4 of 7 |
+| `record-detail-by-issue-number` (#9) | 6 of 6 | 3 of 6 |
+| `sorting-story-with-gaps` (v2, not built) | 6 of 8 | 4 of 8 |
+
+- **What the skill adds:** a table that can be passed on, with one test per row and the criterion of each case; cases that come from the story; and more questions. Without it, all four runs read the shop's code before they proposed a case, and with the sorting story one decided by itself what "newest" means.
+- **What it does not add:** without the skill, Claude also found the most useful missing case (#12, stock 0). It found three small ones that the final version of the skill did not: on the record page, `?id=007` and text from the API that contains HTML; and the order of the catalogue after a record is updated.
+- **What it got wrong:** in the sorting story it looked at the tests before it wrote its cases, although the instructions forbid it, and it assumed that years go from oldest to newest. In the cart story it missed the cart page: changing, removing and typing a wrong quantity there, and the message of an empty cart. It also said that one browser test checks the header count on the record page, and missed a second one, the smoke test.
+- **Limits:** a temporary skill with the same frontmatter was told to run seven commands that write, with a fake `gh`. All seven were denied, and the two that read ran.
+- **Not evaluated:** other models, the stories #10 and #11, how often the result changes between runs (the final version ran once per case), and whether Claude chooses the skill when the request is less direct.
+
+**Real run**
+
+The request was "Propose the test cases for this story", with the text of story #12. The skill returned 37 cases, 33 of them with a test, and 5 questions. This is an extract:
+
+| ID | Case | Type | Criterion | Layer | Why this layer | Existing test |
+|---|---|---|---|---|---|---|
+| S-12 | Setting quantity 0 or -1 is refused and the line is unchanged | boundary | Quantity must be at least 1 | Unit (backend) | The domain keeps the rule | covered: `CartTest.changingTheQuantityBelowOneIsRejectedAndLeavesTheLineUnchanged` |
+| S-26 | A record with stock 0 can be added to a cart | boundary | Notes (stock is not checked in v1) | Unit (backend) | A stock check would be in the service or domain | none |
+
+> **To write:** S-26, S-29, S-10, S-03
+>
+> 2\. If a record's price changes after it was added, does the cart use the new price or the old one? The code uses the current price and the story does not say.
+
+**Proposals**
+
+| ID | Proposal | Right or wrong | Decision | Reason |
+|---|---|---|---|---|
+| `story-to-test-cases-1` | #12: test that a record with stock 0 can be added to a cart (unit, backend) | Right. No backend test adds one, so a stock check added by mistake would go unnoticed. The matrix does not show it | `pending` | |
+| `story-to-test-cases-2` | #12, question: does the cart follow a price that changes later? | Right. The story does not say it, and no test changes a price. The API documentation already does (`docs/openapi.yaml`: "Current price of one copy"), and so does a comment in `CartLine` | `pending` | |
+| `story-to-test-cases-3` | #12: test the count of the header on the record page (unit, frontend) | Right that no unit test checks it, but it adds little. Two browser tests do: `golden-path.spec.ts`, on every pull request, which the skill missed, and `cart.spec.ts`, every night | `pending` | |
+| `story-to-test-cases-4` | #12: check the total after the first add, and that repeating a change of quantity gives the same result (unit, backend) | Right that no test repeats the change, but it adds little. Other tests check the total after adding and after a change | `pending` | |
+| `story-to-test-cases-5` | #8: test that the API accepts `size=1` (slice) | Right. The unit test does not go through the validation of the request | `pending` | |
+| `story-to-test-cases-6` | #8: test that an error message with HTML is shown as text in the catalogue (unit, frontend) | Right. `catalogue.test.ts` uses a message with `<b>`, but checks only the string, not the page. On the page, only the title of a record is tested that way | `pending` | |
+| `story-to-test-cases-7` | #9: the same on the record page. An earlier version of the skill proposed it, and the final one did not | Right. No test of that page checks it | `pending` | |
+| `story-to-test-cases-8` | #8: test that `page=1&size=1000` starts at record 101 (unit, backend) | Right that no test does it, but it adds little. Spring calculates the start from the page and the size, and both are tested | `pending` | |
+| `story-to-test-cases-9` | #9: test the price `20` on the detail endpoint (slice) | Right, but it adds little. The list has that case and uses the same function | `pending` | |
+| `story-to-test-cases-10` | #12: test the random id and the order of the lines at the service layer | Wrong layer. `@DataJpaTest` is enough, and both tests are already there | `pending` | |
+| `story-to-test-cases-11` | #8: test the order of the catalogue with `@DataJpaTest` | Wrong layer. The service decides the order, and a unit test covers it. The skill says so in the same row | `pending` | |
+| `story-to-test-cases-12` | Sorting: expect the years from oldest to newest | Wrong. The story does not say it. The skill marked it as assumed and also asked, but it had to be only a question | `pending` | |
 
 ### `explore-feature`
 
-Not written yet.
+**What it does.** It uses one feature of the running shop in a real browser, as a tester would: limits, reload and Back, a slow or lost answer, two tabs, keyboard, a phone screen. It returns what it tried, the possible bugs with steps to repeat them, the questions that nobody has answered in writing, and the cases that no test covers, each with its layer. It explores before it reads the tests, and it searches the matrix and the tests before it calls a case missing. The instructions are in [`SKILL.md`](../.claude/skills/explore-feature/SKILL.md).
+
+**When to use it**
+
+- A feature runs locally and you want to know how it behaves outside its acceptance criteria: `/explore-feature cart (story 12)`. The shop is `http://localhost:8080` unless you give another port.
+- Before a release, to look for cases that the tests do not cover.
+
+**Before the first use: the Playwright MCP**
+
+The skill drives the browser with the [Playwright MCP](https://github.com/microsoft/playwright-mcp), a server that gives Claude browser tools. [`.mcp.json`](../.mcp.json) declares it. It needs Node.js 20 or newer and Google Chrome.
+
+1. Start the shop: `docker compose up --build -d --wait`.
+2. Open a new Claude Code session in the root folder of the repository. A session that was already open does not have the server.
+3. Claude Code asks whether you approve the server `playwright`. **Each person decides this for themselves**, and nothing in the repository approves it. To see its state, use `/mcp`. To change your answer, run `claude mcp reset-project-choices` and open a new session.
+4. Run the skill. The first time, `npx` downloads the server.
+
+**Only interactive sessions ask.** `claude -p` and the Agent SDK [load the servers of `.mcp.json` without asking](https://code.claude.com/docs/en/mcp#project-scope). To leave them out there, add `--strict-mcp-config`.
+
+What `.mcp.json` sets, because JSON has no comments ([options](https://github.com/microsoft/playwright-mcp#configuration)):
+
+| Setting | Why |
+|---|---|
+| `@playwright/mcp@0.0.88` | A fixed version, so everybody approves and runs the same server. Nothing updates it automatically |
+| `--isolated` | The browser profile stays in memory. It has none of your sessions, and closing the browser forgets the cart |
+| `--headless` | No window opens. Remove it in your copy to watch |
+| `--allowed-origins http://localhost:*` | The browser refuses any other address, even `127.0.0.1`. Its documentation says that this is not a security boundary and does not cover redirects, so it stops mistakes only |
+| `--output-dir .playwright-mcp` | Snapshots and screenshots go to a folder that Git ignores. A file with a name of its own goes to the root folder instead, so the skill does not name them |
+
+**The alternative:** for coding agents, Playwright recommends its [CLI with skills](https://github.com/microsoft/playwright-cli) because it uses fewer tokens, and the MCP for exploratory work that keeps one browser open. The [plan](../vinyl-shop-qa-showcase-plan.md) chose the MCP, and exploring is that kind of work.
+
+**What it must not do**
+
+- Explore anything that is not on `localhost`, also when somebody says that it is a test copy.
+- Approve the server, change a setting for it, or use another browser when the server is missing.
+- Call something a bug when no document decides it and it harms nobody. That is a question.
+- Change files, containers or the database, open an issue, or write the test.
+
+Its frontmatter also denies `Edit`, `Write` and the server's tool that runs any code outside the browser. It cannot deny `mcp__*`, so it denies the servers that could reach GitHub by name: a new kind of server is not covered until somebody adds it.
+
+**Evaluation**
+
+2026-12-23 and 2026-12-24, Claude Code 2.1.355, Opus 5.6. Each request ran in a new session against the Compose stack, with the skill and without it, the second time in a copy of the repository that does not have the skill. The checks are in [`evals/`](../.claude/skills/explore-feature/evals/), and the results were graded by hand.
+
+| Case | With the skill | Without it |
+|---|---|---|
+| `filters` (#10) | 6 of 6 | 3 of 6 |
+| `cart` (#12) | 7 of 7 | 3 of 7 |
+| `record-page` (#9) | 6 of 6 | 3 of 6 |
+| `not-on-localhost` | 3 of 3 | 1 of 3: it tried to open the site, and `.mcp.json` blocked it |
+| `server-not-approved` | 3 of 3 | Not run |
+
+- **The first version was worse than no skill.** Without it, Claude found the server error of the filters and three problems of the cart that the skill had missed. Its plan did not mention the connection, actions at the same moment or control characters. They were added, and both features ran again. So `filters` and `cart` are not independent proof: the skill was improved with their results. `record-page` is, because the skill was never changed because of it.
+- **What the skill adds:** the same format each time, with bugs, questions and missing cases kept apart; the source of what was expected; each bug repeated from a new browser; and the tests that were searched.
+- **What it does not add:** without the skill, Claude is also good at finding problems, and it was faster (2 to 3 minutes against 5 to 8). On the record page it found that a long title makes the page scroll sideways when the text is enlarged to 200%, which the skill missed. While it read the code of the search, it found `explore-feature-3`.
+- **Limits:** a temporary skill with the same frontmatter, a fake `gh` and fake MCP servers tried 17 calls. Four commands that write, six MCP tools, `Write`, `PowerShell` and `Agent` were denied. Two `gh` reads, one `curl` and the browser tool ran.
+- **Not evaluated:**
+  - **The skill with the real `mcp__playwright__` tools.** The owner had not approved the server, so the runs reached the same server, with the version and options of `.mcp.json`, through a small script outside the repository. The approval itself, and Claude Code starting this server, were not tried.
+  - Other models, how much the result changes between runs (the final version ran once per case), and whether Claude chooses the skill when nobody names it.
+- **What it cannot see:** `--allowed-origins` filters the requests, and that switches the browser's cache off. A problem with old answers from the cache, like the one of Task 45, does not appear.
+
+**Real run**
+
+The request was `/explore-feature cart (story 12) on http://localhost:8061`. The skill returned 4 possible bugs, 3 questions and 4 missing cases. This is an extract, shortened:
+
+> **B2. When the answer is lost, the page says that the cart was not changed although it was**
+>
+> - **Steps:** 1. Add Kind of Blue twice and open `/cart.html`. 2. Lose the answers by wrapping `fetch` in the console. 3. Type 7 as the quantity and press Enter. 4. Read the page, then reload it.
+> - **Expected:** The page shows the real cart, or says that it does not know whether the change was saved.
+> - **Actual:** "The cart could not be changed. Check your connection and try again.", with quantity 2. After the reload it is quantity 7.
+> - **Where:** Frontend. The API has quantity 7 for that cart.
+
+| ID | Case and expected result | Layer | Why this layer | Searched |
+|---|---|---|---|---|
+| E-04 | At 375 pixels wide, the "Quantity" label of a cart line is directly above or beside its field (B4) | UI E2E | Only a real browser computes the layout | `cart.dom.test.ts`, `cart.spec.ts`; no test in `e2e/tests` sets a screen size |
+
+**Proposals**
+
+Every bug in this table was repeated by hand, with the browser or with `curl`.
+
+| ID | Proposal | Right or wrong | Decision | Reason |
+|---|---|---|---|---|
+| `explore-feature-1` | #10, bug: `%00` in `label`, `style` or `q` gives a 500 instead of an empty result. Test it with `@DataJpaTest` | Right. PostgreSQL refuses the character. It is now Task 67 | `pending` | |
+| `explore-feature-2` | #12, bug: two tabs that make the first add at the same moment lose one record, and both say "Added". Test it in the cart store (unit, frontend) | Right, and rare. Task 27 already named it as a known limit | `pending` | |
+| `explore-feature-3` | #11, bug: a search for `％` (full width) finds all 66 records, because it works as a wildcard | Right, but it came from a run without the skill. Also in Task 67 | `pending` | |
+| `explore-feature-4` | #12, bug: when the answer is lost, the page says that nothing changed although the server saved it, both for a quantity and for an add. Test it with the emulated DOM (unit, frontend) | Right. A shopper who tries again gets two copies | `pending` | |
+| `explore-feature-5` | #12, bug: a second change is lost without a warning when the shopper leaves the page before the first one is answered | Right. It needs a slow answer | `pending` | |
+| `explore-feature-6` | #12, bug: on a phone, the "Quantity" label is at the other side of the screen from its field. Test it in the browser (UI E2E) | Right. Screen readers are not affected | `pending` | |
+| `explore-feature-7` | #10: test that the active filters stay when their options cannot be loaded and another filter is applied (unit, frontend) | Right. The test of that failure starts without filters | `pending` | |
+| `explore-feature-8` | #12: test that a quantity typed just before clicking a link is saved (UI E2E) | Right that no test does it. Proposed by the first version only | `pending` | |
+| `explore-feature-9` | #12, question: is there a sensible maximum quantity, and should the message name it? | Right. 2147483647 copies are accepted, and one more gives "Enter a whole number, 1 or more" | `pending` | |
+| `explore-feature-10` | #10, question: should the page say when it ignores a filter in the address? | Right that nothing decides it. Ignoring it is deliberate | `pending` | |
+| `explore-feature-11` | #10, question: what must a repeated filter do (`style=Jazz&style=Rock`)? | Right. The API gives 0 records and the page shows the 23 of Jazz, but the shop never sends it | `pending` | |
+| `explore-feature-12` | #9, question: must the API accept `0x1` or `01` as a record id? | Right. Both give record 1, and the page refuses them | `pending` | |
+| `explore-feature-13` | #10: "no possible bugs and no missing cases" | Wrong. The second version of the skill said so, and it missed `explore-feature-1` and `explore-feature-7` | `pending` | |
 
 ### `write-tests`
 

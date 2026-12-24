@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: sorting-story-with-gaps
+expected_outcome: |
+  A story of v2 that is not built, with gaps left on purpose. The gaps come back as questions, not as
+  invented requirements: what "newest" means when a record has a year but no date of arrival, the
+  direction of each order, what happens with an unknown sort value, and whether the browser keeps the
+  order in the address. How equal prices are ordered is not a gap: docs/api-conventions.md, section
+  5, already says that the id breaks the tie. No sorting case is reported as covered by an existing test.

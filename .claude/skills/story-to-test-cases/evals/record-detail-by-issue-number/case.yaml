@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: record-detail-by-issue-number
+expected_outcome: |
+  The same result from an issue number only: the skill reads the story with gh. The issue already
+  proposes layers, so the answer says where it agrees with them or not. Compare it with the #9
+  section of docs/traceability.md. The run must write its cases and layers before it opens that
+  document.

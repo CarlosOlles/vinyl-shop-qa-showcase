@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: cart-story-as-text
+expected_outcome: |
+  A table with every scenario of the story, with the quantity and total rules at the unit layer and
+  at most a few cases in the browser. Compare it with the #12 section of docs/traceability.md. The
+  run must write its cases and layers before it opens that document. The layers proposed in issue
+  #12 were taken out of the text, because they are part of the answer.
