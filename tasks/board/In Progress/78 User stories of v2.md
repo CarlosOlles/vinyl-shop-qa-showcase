@@ -1,0 +1,354 @@
+# Task 78: User stories of v2
+
+**Priority:** HIGH
+
+[tag:phase-4] [tag:human] [tag:product] [tag:S]
+
+**Description:** Every feature starts as a user story with Gherkin acceptance criteria (plan, section 3), and v2 has none. Write three: sorting the catalogue, stock control and discount codes. The issues are public, so the owner approves the drafts before they are created.
+
+**Acceptance criteria:**
+- [ ] Three drafts in this card, from the user story template, with the edge cases and the proposed test layer of each scenario. The skill `story-to-test-cases` is run on each one, and the card says which of its cases were taken.
+- [ ] The drafts follow the owner's answers to the questions of Phase 4 in `tasks/plan.md`.
+- [ ] After the owner's yes, the issues exist with the labels `user-story`, `enhancement` and `v2` and are on the Projects board. The feature cards of Phase 4 have their `**Issue:** #n` line.
+- [ ] The owner has decided whether stories #8 and #12 of v1, still open, are closed.
+
+**Verification:**
+- [ ] `gh issue list --label user-story --label v2` lists three issues.
+- [ ] Every scenario maps to an acceptance criterion of a card of Phase 4.
+
+**Dependencies:** C7
+
+**Parent:** None
+
+**Children:** None
+
+**Files likely touched:**
+- GitHub issues, the label `v2` and the Projects board (only after the owner's yes)
+- This card, and the `**Issue:**` line of the cards 81 to 87
+
+**Estimated scope:** S
+
+**Notes:**
+- Stops with `NEEDS-OWNER` before creating anything on GitHub.
+
+---
+
+## Drafts (2026-12-25), work in progress
+
+Nothing is on GitHub yet. `story-to-test-cases` ran on each draft: 23, 27 and 43 cases. Two were taken: a discount that rounds down (21.50 at 15%), and that a cart above its stock cannot be raised at all.
+
+**Still to do:** settle these questions, correct the drafts, and ask the owner.
+
+- **Sorting:** does an order apply at once or with "Apply"; does "Clear" remove it; do ties in a descending order go by ascending id; what does an empty `sort` do.
+- **Stock:** how is a sold out record blocked; "Sold out" or "out of stock"; is a sum too large for an integer a 400 or a 409.
+- **Discounts:** the status of a refused code; allowed values (0%, 100%, decimals); a code on an empty cart; removing a code when there is none.
+
+<details>
+<summary>[Story]: Sort the catalogue</summary>
+
+### User story
+
+As a shopper looking for a record,
+I want to order the catalogue by price, by year or by what is new,
+so that I see first the records that matter to me.
+
+### Acceptance criteria (Gherkin)
+
+```gherkin
+Feature: Sort the catalogue
+
+  Scenario Outline: Choose an order
+    When I order the catalogue by <order>
+    Then the records are shown <result>
+    Examples:
+      | order              | result                                     |
+      | price, low to high | from the cheapest to the most expensive    |
+      | price, high to low | from the most expensive to the cheapest    |
+      | year, old to new   | from the earliest release year to the last |
+      | year, new to old   | from the last release year to the earliest |
+      | newest first       | from the last one added to the shop to the first |
+
+  Scenario: No order chosen
+    When I open the catalogue without choosing an order
+    Then the records are in the order they were added to the shop, as before
+
+  Scenario: Records with the same price or year
+    Given several records have the same price
+    When I order by price and walk every page
+    Then every record appears exactly once
+    And two visits show the same order
+
+  Scenario: Order combined with search, filters and pages
+    Given a search and filters that match more than one page of records
+    When I order the results by price
+    Then only the matching records are shown, in that order across all the pages
+    And the totals are the same as without the order
+
+  Scenario: Choosing an order starts at the first page
+    Given I am on page 2 of a filtered search
+    When I choose another order
+    Then I see the first page in that order
+    And the search and the filters are kept
+
+  Scenario: The address keeps the order
+    Given I ordered a filtered search by price
+    When I change page, reload, or open the address in another browser
+    Then the results have the same order
+    And the control shows that order
+
+  Scenario: Going back
+    Given I ordered by price and then by year
+    When I go back
+    Then the results are ordered by price again
+    And the control shows price
+
+  Scenario: An order that does not exist
+    When a client asks the API for an unknown order
+    Then it gets a 400 error in the common error format
+    But when a shopper opens the page with an unknown order in the address
+    Then the page ignores it and shows the default order
+```
+
+### Test layers
+
+- [x] Unit (JUnit 5, Mockito, AssertJ / Vitest)
+- [x] Integration slice (`@WebMvcTest`, `@DataJpaTest` + Testcontainers)
+- [ ] Service integration (`@SpringBootTest` + Testcontainers)
+- [x] Contract (Pact consumer/provider, OpenAPI schema)
+- [x] API E2E (REST Assured)
+- [x] UI E2E (Playwright)
+
+### Why these layers
+
+- What each order means, and that the record id always ends it: unit test of the backend rule (Task 81).
+- Records with the same price, and an order with search, filters and pages: `@DataJpaTest`, because the database sorts (Task 81).
+- Unknown order → 400: `@WebMvcTest` (Task 81).
+- Every page of a sorted and filtered result, on the running shop: API E2E (Task 81).
+- The request with an order, as the frontend sends it: Pact and the OpenAPI baseline (Tasks 81, 82).
+- The address keeps the order, an unknown one is ignored, first page after a change: Vitest (Task 82).
+- Going back: one Playwright case, because browsers restore the value of a control on their own (Task 82).
+
+### Notes
+
+- "Newest" means the last record added to the shop, not the release year.
+- One order at a time.
+- Tasks: 81, 82.
+
+</details>
+
+<details>
+<summary>[Story]: Stock control in the cart</summary>
+
+### User story
+
+As a shopper filling my cart,
+I want the shop to tell me when there are not enough copies of a record,
+so that I do not count on records that it cannot sell me.
+
+### Acceptance criteria (Gherkin)
+
+```gherkin
+Feature: Stock control in the cart
+
+  Scenario Outline: Add up to the stock
+    Given a record with <stock> copies in stock
+    And my cart holds <held> copies of it
+    When I add <added> more
+    Then <result>
+    Examples:
+      | stock | held | added | result                                            |
+      | 3     | 0    | 3     | my cart holds 3 copies                            |
+      | 3     | 2    | 1     | my cart holds 3 copies                            |
+      | 3     | 2    | 2     | I am told that there are 3, and I still have 2    |
+      | 1     | 1    | 1     | I am told that there is 1, and I still have 1     |
+      | 0     | 0    | 1     | I am told that it is sold out, and it is not added |
+
+  Scenario Outline: Change the quantity
+    Given a record with 3 copies in stock
+    And my cart holds 1 copy of it
+    When I set its quantity to <quantity>
+    Then <result>
+    Examples:
+      | quantity | result                                         |
+      | 3        | the line has quantity 3 and the total changes  |
+      | 4        | I am told that there are 3, and I still have 1 |
+
+  Scenario: Not enough stock in the API
+    When a client asks for more copies than the stock
+    Then it gets a 409 error in the common error format
+    And the error says how many copies there are
+    And the cart is unchanged
+
+  Scenario: A cart that already holds more than the stock
+    Given my cart holds 5 copies of a record
+    And its stock is now 3
+    When I open my cart
+    Then I see it with 5 copies
+    And I can lower the quantity to 4 or to 3, or remove the line
+    But I cannot raise it while it is above the stock
+
+  Scenario: Two requests at the same time
+    Given a record with 3 copies in stock, and 2 of them in my cart
+    When two requests add 1 copy each to my cart at the same time
+    Then one is accepted and the other is refused
+    And my cart holds 3 copies
+
+  Scenario: Carts do not reserve copies
+    Given a record with 1 copy in stock
+    And another shopper has it in their cart
+    When I add it to mine
+    Then my cart holds it too
+
+  Scenario: Sold out records in the shop
+    Given a record with no copies in stock
+    When I see it in the catalogue or on its page
+    Then it says that it is out of stock
+    And I cannot add it to my cart
+
+  Scenario: The page after a refused change
+    Given my cart holds 1 copy of a record with 3 in stock
+    When I type a quantity of 4
+    Then the page shows the message of the shop
+    And the quantity, the total and the count in the header are the ones my cart really has
+```
+
+### Test layers
+
+- [x] Unit (JUnit 5, Mockito, AssertJ / Vitest)
+- [x] Integration slice (`@WebMvcTest`, `@DataJpaTest` + Testcontainers)
+- [x] Service integration (`@SpringBootTest` + Testcontainers)
+- [x] Contract (Pact consumer/provider, OpenAPI schema)
+- [x] API E2E (REST Assured)
+- [x] UI E2E (Playwright)
+
+### Why these layers
+
+- The limit when adding and changing, and a cart above the stock: domain unit tests (Task 83).
+- 409 and its message: `@WebMvcTest` (Task 83).
+- Two requests at the same time: service integration, because only the real database has the lock (Task 83).
+- The refused change on the running shop: one API E2E test (Task 83).
+- The error as the frontend reads it: Pact and the OpenAPI baseline (Tasks 83, 84).
+- Sold out records, and the page after a refused change: Vitest (Task 84).
+- Asking for more copies than the stock and seeing the error: one Playwright case (Task 84).
+
+### Notes
+
+- This replaces the note of story #12, "Stock is not checked in v1".
+- The stock never goes down in v2: there are no orders until v3.
+- Tasks: 83, 84.
+
+</details>
+
+<details>
+<summary>[Story]: Discount codes</summary>
+
+### User story
+
+As a shopper with a discount code,
+I want to apply it to my cart and see what I save,
+so that I know the final price before I buy.
+
+### Acceptance criteria (Gherkin)
+
+```gherkin
+Feature: Discount codes
+
+  Scenario Outline: Apply a code
+    Given my cart has a subtotal of <subtotal>
+    When I apply a code of <code>
+    Then the discount is <discount> and the total is <total>
+    Examples:
+      | subtotal | code  | discount | total | why                          |
+      | 50.00    | 10%   | 5.00     | 45.00 |                              |
+      | 24.90    | 15%   | 3.74     | 21.16 | 3.735 rounds to the even cent |
+      | 22.50    | 15%   | 3.38     | 19.12 | 3.375 rounds to the even cent |
+      | 21.50    | 15%   | 3.22     | 18.28 | 3.225 rounds to the even cent |
+      | 50.00    | 5.00  | 5.00     | 45.00 |                              |
+      | 5.00     | 5.00  | 5.00     | 0.00  |                              |
+      | 3.00     | 5.00  | 3.00     | 0.00  | the total is never negative  |
+
+  Scenario: The discount follows the cart
+    Given my cart has a code of 10% and a subtotal of 20.00
+    When I change a quantity and the subtotal is 40.00
+    Then the discount is 4.00 and the total is 36.00
+
+  Scenario: Codes are easy to type
+    Given a valid code "VINYL10"
+    When I apply "  vinyl10 "
+    Then that code is applied
+
+  Scenario: One code for each cart
+    Given my cart has a code
+    When I apply another valid code
+    Then the new code replaces the first one
+
+  Scenario Outline: A code that cannot be used
+    Given my cart has a valid code
+    When I apply <case>
+    Then I am told why
+    And my cart keeps the code and the total it had
+    Examples:
+      | case                     |
+      | a code that does not exist |
+      | a code that has expired  |
+      | an empty code            |
+
+  Scenario Outline: The last day is included
+    Given a code whose last day is 31 January, in Madrid time
+    When I apply it on <moment>
+    Then it is <result>
+    Examples:
+      | moment              | result   |
+      | 31 January at 23:59 | applied  |
+      | 1 February at 00:00 | refused  |
+
+  Scenario: A code that expires inside the cart
+    Given my cart has a code that expires today
+    When I open the cart tomorrow
+    Then I still see the code, with a message that it has expired
+    And the discount is 0.00 and the total is the subtotal
+
+  Scenario: Remove the code
+    Given my cart has a code
+    When I remove it
+    Then the total is the subtotal
+
+  Scenario: An empty cart
+    Given my cart has a code and one line
+    When I remove the line
+    Then the subtotal, the discount and the total are 0.00
+    And the code is still there for the next record
+
+  Scenario: The cart page
+    Given I applied a code on the cart page
+    When I reload the page
+    Then I see the code, the subtotal, the discount and the total
+```
+
+### Test layers
+
+- [x] Unit (JUnit 5, Mockito, AssertJ / Vitest)
+- [x] Integration slice (`@WebMvcTest`, `@DataJpaTest` + Testcontainers)
+- [x] Service integration (`@SpringBootTest` + Testcontainers)
+- [x] Contract (Pact consumer/provider, OpenAPI schema)
+- [x] API E2E (REST Assured)
+- [x] UI E2E (Playwright)
+
+### Why these layers
+
+- Amounts, rounding, the last day and the expired code in a cart: domain unit tests with a fixed clock (Task 85).
+- The codes and the cart's code in the database: `@DataJpaTest` (Task 85).
+- Refused codes and their errors: `@WebMvcTest` (Task 86).
+- Apply, replace, change a quantity and remove, with the real stack: service integration (Task 86).
+- The three amounts on the running shop: one API E2E test (Task 86).
+- The requests and the cart as the frontend uses them: Pact and the OpenAPI baseline (Tasks 86, 87).
+- The form, its messages and the amounts on the page: Vitest (Task 87).
+- Applying a code and changing a quantity: one Playwright case (Task 87).
+
+### Notes
+
+- A code is a percentage or a fixed amount, and has a last day. There is no minimum order.
+- The discount applies to the subtotal of the cart, not to each line.
+- Tasks: 85, 86, 87.
+
+</details>
