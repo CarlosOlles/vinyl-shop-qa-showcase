@@ -118,7 +118,7 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - [x] C7 Checkpoint: Phase 3 complete *(owner sign-off)*
 
 ### Phase 4: v2 and the first simulated bugs
-*Proposed on 2026-12-25. The cards follow the recommended answers to the [open questions](#open-questions-of-phase-4); another answer changes the cards that it names. Nothing starts before C7.*
+*Proposed on 2026-12-25. The cards follow the recommended answers to the [open questions](#open-questions-of-phase-4); another answer changes the cards that it names. Nothing starts before the owner has answered them.*
 
 - [ ] 78 User stories of v2 *(owner approves the issues)*
 - [ ] 79 API conventions for v2 *(owner approves the rules)*
