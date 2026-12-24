@@ -25,7 +25,7 @@ test(
 
     await expect(page).toHaveURL('/?page=2');
     await expect(cataloguePage.pagination).toContainText('Page 2 of 4');
-    await expect(cataloguePage.record('Chet Baker Sings').link).toBeVisible();
+    await expect(cataloguePage.recordTitles.first()).toHaveText('Chet Baker Sings');
     await expect(cataloguePage.recordTitles).toHaveCount(20);
     const titles = await cataloguePage.recordTitles.allTextContents();
 
