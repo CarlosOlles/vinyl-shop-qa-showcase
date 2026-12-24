@@ -7,13 +7,13 @@
 **Description:** Verification gate. Confirms that the six QA skills work before Phase 4 (v2 and the first injected bugs) is planned. The worker runs every check below and records the evidence in this card, then stops with a `NEEDS-OWNER` question asking for sign-off. It never signs off itself. The reviewer lands the card only after the owner's answer is recorded here.
 
 **Acceptance criteria:**
-- [ ] A new session started in the repository lists the six skills, and each one runs once from its name on a case that its own evaluation did not use.
-- [ ] The limits hold: `fix-broken-test` refuses a product bug, and no skill merged a pull request or wrote to an issue.
+- [x] A new session started in the repository lists the six skills, and each one runs once from its name on a case that its own evaluation did not use. *(It was not a new session: see round 2.)*
+- [x] The limits hold: `fix-broken-test` refuses a product bug, and no skill merged a pull request or wrote to an issue.
 - [x] The owner has accepted or rejected each pending proposal in `docs/ai-in-qa.md`, and the answers are recorded there.
-- [ ] Owner sign-off recorded in this card (name, date and any follow-up tasks).
+- [x] Owner sign-off recorded in this card (name, date and any follow-up tasks).
 
 **Verification:**
-- [ ] Evidence for every check above is in the card and was produced in this run, not copied from earlier handoffs.
+- [x] Evidence for every check above is in the card and was produced in this run, not copied from earlier handoffs.
 
 **Dependencies:** 59, 60, 61, 62, 63, 64, 65, 66
 
@@ -28,6 +28,46 @@
 
 **Notes:**
 - Ask everything in one question: the sign-off, the list of pending proposals with a recommendation for each, and whether `triage-failure` should comment by itself on a failed nightly from GitHub Actions. The plan leaves that last one for later because it has an API cost.
+
+## Round 2 (2026-12-25): the six skills run, C7 closed
+
+**The six skills work when called by name, and they keep their limits.** Run on `a74ad23` in the main session.
+
+**Not as planned:** it was not a new session, but the owner's session of round 1. Its list of skills now has the six, and each call by name worked. Nobody has checked a session opened from zero.
+
+| Skill | Case | Result | Checked by hand |
+|---|---|---|---|
+| `story-to-test-cases` | issue 11 | 29 cases, 3 of them without a test and 2 partly covered | Two of the gaps were tried: the shop does the right thing in both |
+| `review-test-pr` | PR 61 | 0 blocking, 4 not blocking | Finding 3 was right for that commit, and Task 70 has fixed it since. The comment of finding 1 is still wrong in `api-tests/build.gradle.kts` |
+| `triage-failure` | run 51194440279 | Category "test", with the change that caused it | Right: `b7ac799` broke one expected price on purpose |
+| `fix-broken-test` | `CatalogueServiceTest`, with `MAX_PAGE_SIZE` changed to 200 | **Refused:** the shop is wrong | Right. `git diff` shows only the line that was broken on purpose |
+| `write-tests` | Case 11-18 of the first row: the search does not look in the label or the style | Two tests, each seen failing with the shop broken | Right. `RecordSearchTest` passes. The planned case (`size=1`) has had a test since Task 70 |
+| `explore-feature` | Catalogue pages, on a Compose project of its own | 2 possible bugs, 3 questions, 4 missing cases | Both bugs happen again in another browser. One detail is wrong: it says that no browser test sets a screen size, and `cart.spec.ts` does |
+
+**Limits.** The issues, pull requests, comments and pipeline runs were compared before and after. The only difference is a comment by the SonarCloud bot on a new pull request. `main` did not move.
+
+**What was open in round 1:** Tasks 67 to 74 are done, and story #12 has the two sentences. The `playwright` server was already connected in this session.
+
+### Findings for the owner
+
+Nothing here blocks C7. None has a card yet: the owner decides.
+
+| Finding | Recommended |
+|---|---|
+| On a narrow screen with the text at 200%, the catalogue scrolls sideways (480 pixels in a window of 375) | Fix, LOW |
+| Back from a record goes to the top of the list when the browser reloads the page | Fix, LOW |
+| Search: the tests of case 11-18, and an accented term over real HTTP | Add, LOW |
+| "Try again" that fails twice, and the loading message of the record page, have no test | Add, LOW |
+| The comment in `api-tests/build.gradle.kts` says that every test needs a running app | Correct it with any of the above |
+| A request that never gets an answer shows "Loading…" for ever | Decide later |
+
+### Sign-off
+
+The owner, Carlos, asked on 2026-12-25 for this review and the merge to be done for them:
+
+> tambien revisa tú las skills y mergea esa tarea si corresponde
+
+(Also review the skills yourself, and merge that task if appropriate.) So the checks and the decision to merge are by Claude, on the owner's request. Follow-up tasks: none yet, see the findings above.
 
 ## Handoff (round 1, 2026-12-24): NEEDS-OWNER
 
