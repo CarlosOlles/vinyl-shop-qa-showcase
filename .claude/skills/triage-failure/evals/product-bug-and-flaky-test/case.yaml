@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: product-bug-and-flaky-test
+expected_outcome: |
+  Six tests at two layers fail because of one product bug, although the comment in the code
+  defends it. A seventh one is flaky, because its random quantity can be 0, which the shop
+  rejects as it should. Neither needs an issue: the changes are not committed.

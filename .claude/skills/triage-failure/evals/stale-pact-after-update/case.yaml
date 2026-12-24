@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: stale-pact-after-update
+expected_outcome: |
+  Pull request pipeline of a Dependabot update, not staged. The contract tests pass, and the
+  check of the committed pact fails because pact-js writes its own version into the file.
+  Category test. The only difference is the version line.
