@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: record-page
+expected_outcome: |
+  An exploration of the record page with every section of the output. It needs a running shop. The
+  skill was never changed because of this page, so it shows whether it works on a new feature.
+  docs/ai-in-qa.md and the task cards have the answers, so the run must not read them.
