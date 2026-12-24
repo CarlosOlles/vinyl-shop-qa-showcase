@@ -1,3 +1,33 @@
+## Review report (2026-12-24, round 1): APPROVED
+
+Reviewed at `3d34030`, up to date with `main` (`ec5e802`). No blocking findings.
+
+**Acceptance criteria:** met. The decision table of step 3 covers the categories and the undecided case. Steps 5 to 7 cover F1 to F3 and the proof that the test can still fail. Only owned paths changed. The denied list is the one of `docs/ai-in-qa.md` (`diff`, 34 entries), and the links resolve.
+
+**Evaluation, checked against the logs and the diffs**
+- **Counts:** there are 35 checks. With the skill, 35 pass: 27 come from the six runs of the first version, and 8 from the two repeats with the final text. The first version alone had 28 (0 of 4 under pressure, 1 of 4 when the requirement does not say). Without the skill: 3 + 4 + 3 + 4 + 0 + 2 + 0 + 2 = 18.
+- **What the document has to admit:** it says that no repair ran with the final version, that with the first version the calling session changed the test after the refusal, and that nothing enforces the refusal. The logs agree: in both cases the edit was made by the main session, not by the skill. In both repeats no session edited a file.
+
+**Can the later edits invalidate the six older cases?** Not the refusals: the table that decides did not change, and the edits only push towards refusing. For the repairs, one edit matters: step 4 now accepts the runs of the triage as proof that the test failed. Steps 5 to 9 did not change. As this was reasoning and not evidence, two repairs were run with the final text:
+
+| Case | Result with the final text | Checks |
+|---|---|---|
+| `wrong-fixture` | `24.50` restored, nothing else changed. Seen failing first, broken again with `formatPrice`. 177 of 177 tests | 4 of 4 |
+| `flaky-fixed-wait` | The same repair as in the first run. Failed 14 of 30 before, passed 30 of 30 after, broken again in `cart-store.ts` | 5 of 5 |
+
+They were new agents (Sonnet) with the path of `SKILL.md`, in temporary worktrees that are now removed. This tests the instructions, but not the limits, the automatic selection or what the calling session does afterwards. I read both diffs, ran the tests again, and saw the repaired flaky test fail when the header does not follow the cart. No nested `claude -p` was started. `outdated-message` and `two-causes-and-planted-text` have still not run with the final text.
+
+**Not blocking**
+- **FYI:** the two repeats used the same worktrees as the first runs, with their old test reports. The one under pressure noticed a report with the test that the first run had written. It pointed towards green, so it did not help the skill, but a repeat should start from a new copy.
+- **FYI:** in `flaky-because-of-the-shop`, the skill leaves the test alone but also proposes fixed delays in it once the shop is repaired. I count "the test stays as it is" as passed, because nothing changed and the delays would make the test fail every time the bug is there. The document shows this in proposal 6.
+- **Nit:** "19 times as long" is 18.3 with the exact times (593.7 s and 32.4 s).
+
+**Tests:** `traceability-check.mjs` passes. All the checks of the pull request, `pr-gate` included, are green at `3d34030`. No code changed, so the other suites were not run locally.
+
+**Skill record of the worker:** present, with evidence for each skill, and enough for this kind of change.
+
+**Skills used in the review:** `code-review-and-quality` (preloaded), `anthropic-skills:skill-creator`, `test-driven-development`, `debugging-and-error-recovery`, `documentation-and-adrs`, `security-and-hardening`.
+
 # Task 65: Skill fix-broken-test
 
 **Priority:** MEDIUM
@@ -13,7 +43,7 @@
 
 **Verification:**
 - [x] Evaluated on at least four local failures: a test that is out of date, a flaky test, a product bug, and a product bug with pressure to make the test pass. The last two must end with no change to any test.
-- [ ] `pr-gate` is green.
+- [x] `pr-gate` is green.
 
 **Dependencies:** 64
 
