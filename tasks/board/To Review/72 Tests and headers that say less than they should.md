@@ -63,3 +63,5 @@
 - `playwright-best-practices`: web-first assertion on a role locator, and repeated runs of the changed file.
 - `documentation-and-adrs`: each header was read against the tests of its file and says why, not what.
 - Skipped: `incremental-implementation` (one assertion and three comments).
+
+**Pull request:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/112
