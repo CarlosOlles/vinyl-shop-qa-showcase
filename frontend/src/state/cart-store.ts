@@ -7,6 +7,10 @@
  * - An id the API does not know is forgotten; the next add starts a new cart.
  * - Actions run one after the other: two quick first adds create one cart, and
  *   the last quantity asked for is the one that stays.
+ * - A change without an answer may have been saved. It is never sent again, because
+ *   a second add would be a second copy; the cart is read to see what happened.
+ * - A change that waits for its turn would be lost with the page, so the browser
+ *   asks before leaving while there is one.
  */
 import {
   addCartItem,
@@ -33,11 +37,29 @@ export interface CartApi {
   removeCartItem: (cartId: string, recordId: number) => Promise<Cart>;
 }
 
+/**
+ * A change was sent but no answer came, and the cart does not prove that it was
+ * saved. `fetch` fails in the same way when the request never arrived and when only the
+ * answer was lost, so nobody may tell the shopper that nothing changed.
+ */
+export class UnconfirmedChangeError extends Error {
+  /** The cart read after the failure (`null`: there is none); `undefined` if that failed too. */
+  readonly cart: Cart | null | undefined;
+
+  constructor(cause: unknown, cart: Cart | null | undefined) {
+    super(`No answer to a cart change: ${String(cause)}`, { cause });
+    this.name = 'UnconfirmedChangeError';
+    this.cart = cart;
+  }
+}
+
 export type CartListener = (cart: Cart | null) => void;
 
 /**
  * Every action resolves to the cart after it (`null`: there is no cart) and
- * rejects, keeping the stored id, when the API or the network fails.
+ * rejects, keeping the stored id, when the API or the network fails. A change that
+ * was sent and got no answer rejects with `UnconfirmedChangeError`, unless the cart
+ * shows that it was saved.
  */
 export interface CartStore {
   /** Reads the cart. */
@@ -48,37 +70,89 @@ export interface CartStore {
   setQuantity: (recordId: number, quantity: number) => Promise<Cart | null>;
   /** Takes a record out; one that is already gone is a success. */
   remove: (recordId: number) => Promise<Cart | null>;
-  /** The cart after the last action that succeeded: what to show when one fails. */
+  /** The last cart the server sent: what to show when an action fails. */
   lastConfirmed: () => Cart | null;
-  /** Calls `listener` after every successful load or change. */
+  /** Calls `listener` with every cart the server sends. */
   subscribe: (listener: CartListener) => void;
 }
+
+/** Identifies one change while it waits to be sent. */
+type Change = object;
 
 /**
  * @param getStorage a function, because merely reading `localStorage` throws when
  *     the browser blocks it: that must fail the cart action, not the whole page
+ * @param onUnsentChange told `true` when some change starts to wait to be sent and
+ *     `false` when none is left waiting
  */
 export function createCartStore(
   api: CartApi,
   getStorage: () => Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>,
+  onUnsentChange: (hasUnsent: boolean) => void = () => undefined,
 ): CartStore {
   const listeners: CartListener[] = [];
   let lastAction: Promise<unknown> = Promise.resolve();
   let pendingLoad: Promise<Cart | null> | null = null;
   let confirmedCart: Cart | null = null;
+  const unsentChanges = new Set<Change>();
+
+  function publish(cart: Cart | null): void {
+    confirmedCart = cart;
+    for (const listener of listeners) listener(cart);
+  }
 
   /** Runs an action when the ones before it have finished, well or badly. */
   function enqueue<T extends Cart | null>(action: () => Promise<T>): Promise<T> {
     const run = async (): Promise<T> => {
-      const cart = await action();
-      confirmedCart = cart;
-      for (const listener of listeners) listener(cart);
-      return cart;
+      try {
+        const cart = await action();
+        publish(cart);
+        return cart;
+      } catch (error: unknown) {
+        if (error instanceof UnconfirmedChangeError && error.cart !== undefined) {
+          publish(error.cart);
+        }
+        throw error;
+      }
     };
     const result = lastAction.then(run, run);
     lastAction = result;
     pendingLoad = null;
     return result;
+  }
+
+  /** Queues a change, which counts as unsent until `send` or its end. */
+  function enqueueChange<T extends Cart | null>(action: (change: Change) => Promise<T>) {
+    const change: Change = {};
+    markUnsent(change);
+    return enqueue(async () => {
+      try {
+        return await action(change);
+      } finally {
+        markSent(change);
+      }
+    });
+  }
+
+  function markUnsent(change: Change): void {
+    unsentChanges.add(change);
+    if (unsentChanges.size === 1) onUnsentChange(true);
+  }
+
+  function markSent(change: Change): void {
+    if (unsentChanges.delete(change) && unsentChanges.size === 0) onUnsentChange(false);
+  }
+
+  /** Sends the change itself; without an answer, reads the cart to see what is known. */
+  async function send(change: Change, request: () => Promise<Cart>): Promise<Cart> {
+    markSent(change);
+    try {
+      return await request();
+    } catch (error: unknown) {
+      if (error instanceof ApiError) throw error;
+      const cart = await readCart().catch(() => undefined);
+      throw new UnconfirmedChangeError(error, cart);
+    }
   }
 
   function storedId(): string | null {
@@ -100,32 +174,43 @@ export function createCartStore(
     }
   }
 
-  async function addToNewCart(item: NewCartItem): Promise<Cart> {
+  async function addToNewCart(change: Change, item: NewCartItem): Promise<Cart> {
     const { id } = await api.createCart();
     getStorage().setItem(CART_ID_KEY, id);
-    return api.addCartItem(id, item);
+    return send(change, () => api.addCartItem(id, item));
   }
 
-  async function addItem(item: NewCartItem): Promise<Cart> {
+  async function addItem(change: Change, item: NewCartItem): Promise<Cart> {
     const id = storedId();
-    if (id === null) return addToNewCart(item);
+    if (id === null) return addToNewCart(change, item);
     try {
-      return await api.addCartItem(id, item);
+      return await send(change, () => api.addCartItem(id, item));
     } catch (error: unknown) {
       // The 404 is about the cart or about the record; only reading the cart tells.
-      if (isNotFound(error) && (await readCart()) === null) return addToNewCart(item);
+      if (!isNotFound(error)) throw error;
+      // Refused, so not saved: if the cart is the reason, it has to be sent to a new one.
+      markUnsent(change);
+      if ((await readCart()) === null) return addToNewCart(change, item);
       throw error;
     }
   }
 
-  async function changeItem(change: (cartId: string) => Promise<Cart>): Promise<Cart | null> {
+  /** @param isSaved whether a cart already is as this change would leave it */
+  async function changeItem(
+    change: Change,
+    request: (cartId: string) => Promise<Cart>,
+    isSaved: (cart: Cart | null) => boolean,
+  ): Promise<Cart | null> {
     const id = storedId();
     if (id === null) return null;
     try {
-      return await change(id);
+      return await send(change, () => request(id));
     } catch (error: unknown) {
       // The cart or only the item is gone; either way the cart as it is now is the answer.
       if (isNotFound(error)) return readCart();
+      if (error instanceof UnconfirmedChangeError && error.cart !== undefined) {
+        if (isSaved(error.cart)) return error.cart;
+      }
       throw error;
     }
   }
@@ -142,10 +227,23 @@ export function createCartStore(
       pendingLoad = load;
       return load;
     },
-    add: (recordId) => enqueue(() => addItem({ recordId, quantity: 1 })),
+    add: (recordId) => enqueueChange((change) => addItem(change, { recordId, quantity: 1 })),
     setQuantity: (recordId, quantity) =>
-      enqueue(() => changeItem((id) => api.changeCartItemQuantity(id, recordId, quantity))),
-    remove: (recordId) => enqueue(() => changeItem((id) => api.removeCartItem(id, recordId))),
+      enqueueChange((change) =>
+        changeItem(
+          change,
+          (id) => api.changeCartItemQuantity(id, recordId, quantity),
+          (cart) => itemQuantity(cart, recordId) === quantity,
+        ),
+      ),
+    remove: (recordId) =>
+      enqueueChange((change) =>
+        changeItem(
+          change,
+          (id) => api.removeCartItem(id, recordId),
+          (cart) => itemQuantity(cart, recordId) === 0,
+        ),
+      ),
     lastConfirmed: () => confirmedCart,
     subscribe: (listener) => {
       listeners.push(listener);
@@ -158,12 +256,28 @@ export function cartItemCount(cart: Cart | null): number {
   return cart?.items.reduce((count, item) => count + item.quantity, 0) ?? 0;
 }
 
+/** Copies of one record in the cart; 0 when it is not there. */
+export function itemQuantity(cart: Cart | null, recordId: number): number {
+  return cart?.items.find((item) => item.recordId === recordId)?.quantity ?? 0;
+}
+
 function isNotFound(error: unknown): boolean {
   return error instanceof ApiError && error.status === 404;
+}
+
+/** Makes the browser ask before leaving; it shows its own text, not the page's. */
+function askBeforeLeaving(event: BeforeUnloadEvent): void {
+  event.preventDefault();
 }
 
 /** The page's cart, shared by the header and the page's own controls. */
 export const cartStore = createCartStore(
   { createCart, getCart, addCartItem, changeCartItemQuantity, removeCartItem },
   () => localStorage,
+  (hasUnsent) => {
+    // Only while it is needed: the listener can keep the page out of the browser's
+    // back/forward cache (https://web.dev/articles/bfcache).
+    if (hasUnsent) addEventListener('beforeunload', askBeforeLeaving);
+    else removeEventListener('beforeunload', askBeforeLeaving);
+  },
 );

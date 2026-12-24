@@ -7,7 +7,7 @@
  * - Why this layer: it needs a real localStorage, page loads, browser cache and DOM.
  *   The cart's rules are tested lower down (cart-store.test.ts and the app's tests).
  * - Real: everything (packaged frontend, API, PostgreSQL). Mocked: nothing, except in
- *   the last test, where one request is made to fail.
+ *   one test, where one request is made to fail.
  * - Data: the catalogue seed (V3__seed_catalogue.sql), which no test modifies; each
  *   test has its own cart. Totals are written out, not computed, so a test cannot
  *   repeat the shop's mistake.
@@ -161,10 +161,38 @@ test(
     // The amounts of the second change first: its message would come with them.
     await expect(cartPage.line('Kid A').total).toHaveText('€59.00');
     await expect(cartPage.status).toHaveText(
-      'The cart could not be changed. Check your connection and try again.',
+      'The connection failed during a change. The cart below is the one saved in the shop now. If it is not right, change it again.',
     );
     await expect(cartPage.line('Blue Train').quantity).toHaveValue('1');
     // 29.90 + 2 x 29.50
     await expect(cartPage.total).toHaveText('€88.90');
+  },
+);
+
+// Issue #12, scenario "Change the quantity". Edge case (found by exploring, Task 68): the
+// shopper types a quantity and clicks a link at once. The field reports its change only
+// when the click takes the focus from it, so the change is sent while the page is closing.
+// Only a real browser orders those events and decides what happens to the request.
+test(
+  'a quantity typed just before clicking a link is saved',
+  { tag: '@regression' },
+  async ({ page, seedCart, cartPage }) => {
+    await seedCart([{ title: 'Kind of Blue', quantity: 1 }]);
+    await cartPage.goto();
+
+    // Not `setQuantity`: it leaves the field, and here only the click may do that.
+    await cartPage.line('Kind of Blue').quantity.fill('4');
+    await cartPage.header.catalogueLink.click();
+    // The cart page has the same header: only the address tells that it was left.
+    await expect(page).toHaveURL('/');
+
+    // Opened again until it shows the change: the page after the click may read the cart
+    // a moment before the shop has finished saving. A change that was lost never appears.
+    await expect(async () => {
+      await cartPage.goto();
+      await expect(cartPage.line('Kind of Blue').quantity).toHaveValue('4', { timeout: 1_000 });
+    }).toPass({ timeout: 10_000 });
+    // 4 x 24.90
+    await expect(cartPage.total).toHaveText('€99.60');
   },
 );
