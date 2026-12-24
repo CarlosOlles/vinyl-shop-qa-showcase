@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: unit-frontend-two-quick-adds
+expected_outcome: |
+  Compare it with "puts two simultaneous first adds in one cart" in cart-store.test.ts: one cart created
+  and both records in it, with the fake API of that file. Remove that test before the run.

@@ -1,0 +1,23 @@
+# The shop that write-tests breaks on purpose to prove that a test can fail. It has its own
+# project, database, image and port, so the shop that you have running, its data and its
+# image are never touched. Always used on top of docker-compose.yml:
+#
+#   docker compose --env-file .env.example -f docker-compose.yml \
+#     -f .claude/skills/write-tests/compose.yml up --build -d --wait
+#
+# .env.example has all the values it needs, so a clone without .env works too.
+# https://docs.docker.com/reference/compose-file/merge/
+
+# COMPOSE_PROJECT_NAME wins over this name, for two runs at the same time.
+name: vinyl-shop-write-tests
+
+services:
+  postgres:
+    # Nothing outside Compose needs this database, so it takes no port.
+    ports: !reset []
+  app:
+    # Without this, a build of the broken shop would replace vinyl-shop-app:local. With no
+    # name, Compose uses one of this project.
+    image: !reset null
+    ports: !override
+      - "${WRITE_TESTS_APP_PORT:-8090}:8080"

@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: ui-back-button-shows-the-new-quantity
+expected_outcome: |
+  Compare it with "going back to the cart after a change shows the current cart" in cart.spec.ts: it uses
+  seedCart and goBackWithReload, no page.route, and totals written out. Remove that test and the next
+  one ("going back to the catalogue...") before the run. It needs the shop running in Docker. The
+  behaviour lives in CartNoStoreFilter, so breaking it needs a new build of the shop.
