@@ -14,7 +14,7 @@
 - [x] `docs/traceability.md` has the new tests and the right totals.
 
 **Verification:**
-- [ ] `./gradlew :app:test` and `node .github/scripts/traceability-check.mjs` pass, and `pr-gate` is green. (The first two pass locally; `pr-gate` runs on the pull request.)
+- [x] `./gradlew :app:test` and `node .github/scripts/traceability-check.mjs` pass, and `pr-gate` is green.
 
 **Dependencies:** 17, 22, 54
 

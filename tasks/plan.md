@@ -104,14 +104,14 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - [x] 62 Skill write-tests
 - [x] 65 Skill fix-broken-test
 - [x] 66 Use the QA skills from here on
-- [ ] 67 Special characters in search and filters *(bugfix, LOW; found by 61, not a C7 prerequisite)*
-- [ ] 68 Cart is right when the connection fails *(bugfix, MEDIUM; found by 61, not a C7 prerequisite)*
-- [ ] 69 Quantity label next to its field on a phone *(bugfix, LOW; found by 61, not a C7 prerequisite)*
-- [ ] 70 Missing backend tests found by the skills *(LOW; found by 60 and 62, not a C7 prerequisite)*
-- [ ] 71 Missing frontend tests found by the skills *(LOW; found by 60 and 61, not a C7 prerequisite)*
-- [ ] 72 Tests and headers that say less than they should *(LOW; found by 63, not a C7 prerequisite)*
-- [ ] 73 Regenerate the pact when pact-js is updated *(LOW; found by 64, not a C7 prerequisite)*
-- [ ] 74 Deny the connectors in explore-feature *(LOW; found by C7, not a C7 prerequisite)*
+- [x] 67 Special characters in search and filters *(bugfix, LOW; found by 61, not a C7 prerequisite)*
+- [x] 68 Cart is right when the connection fails *(bugfix, MEDIUM; found by 61, not a C7 prerequisite)*
+- [x] 69 Quantity label next to its field on a phone *(bugfix, LOW; found by 61, not a C7 prerequisite)*
+- [x] 70 Missing backend tests found by the skills *(LOW; found by 60 and 62, not a C7 prerequisite)*
+- [x] 71 Missing frontend tests found by the skills *(LOW; found by 60 and 61, not a C7 prerequisite)*
+- [x] 72 Tests and headers that say less than they should *(LOW; found by 63, not a C7 prerequisite)*
+- [x] 73 Regenerate the pact when pact-js is updated *(LOW; found by 64, not a C7 prerequisite)*
+- [x] 74 Deny the connectors in explore-feature *(LOW; found by C7, not a C7 prerequisite)*
 - [ ] C7 Checkpoint: Phase 3 complete *(owner sign-off)*
 
 ### Gates
