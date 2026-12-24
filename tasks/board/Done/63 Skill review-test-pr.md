@@ -1,3 +1,20 @@
+## Review, round 2 (2026-12-24): APPROVED
+
+Reviewed at `1971fab`. Both required corrections are in the document and in the card, and match the code and the evaluation logs:
+
+1. **Proposal 2** now says what each of the three headers lacks, and that #67 did add the risk of different formats to `filters.dom.test.ts`.
+2. **"What it missed"** now includes the test of #67 that needs no DOM, with a link to the test strategy. The handoff says it too.
+
+Both optional notes were added. The two extra corrections are right: `@regression` tests run only at night, and the logs show that the runs without the skill took the task cards from the Git history (`git show <commit>:tasks/...`).
+
+**Nothing else changed** since round 1: `SKILL.md` and `evals/` are the same, `main` (#94, #95) was merged, and only owned paths differ from it. No open findings.
+
+**Tests:** `node .github/scripts/traceability-check.mjs` passes, and `pr-gate` was green on the reviewed commit. It has to be green on the final commit before the merge.
+
+**Skills invoked:** those of round 1; none was needed again for these text corrections.
+
+---
+
 ## Review, round 1 (2026-12-24): CHANGES_REQUESTED
 
 Reviewed at `d2ade80`. The skill and its evaluation cases are good and can stay as they are. Two statements in `docs/ai-in-qa.md` are wrong or incomplete, and the owner decides at C7 from that text. No new evaluation run is needed.
@@ -48,7 +65,7 @@ Reviewed at `d2ade80`. The skill and its evaluation cases are good and can stay 
 **Verification:**
 - [x] Evaluated on a prepared diff with at least six known violations (a skipped test, a fixed wait, a weakened assertion, a CSS selector, a case at too high a layer, a missing header): the card says which it found and which it missed.
 - [x] Evaluated on at least two test pull requests that are already merged. Every blocking finding on them is checked by hand, and the card says which were false alarms.
-- [ ] `pr-gate` is green.
+- [x] `pr-gate` is green.
 
 **Dependencies:** 59
 
