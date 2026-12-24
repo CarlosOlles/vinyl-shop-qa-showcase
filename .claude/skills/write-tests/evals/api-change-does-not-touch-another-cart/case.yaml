@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: api-change-does-not-touch-another-cart
+expected_outcome: |
+  Compare it with CartApiTest.changingOneCartNeverChangesAnother: two carts with the same record, and the
+  other cart read again in a new request after each change. Remove that test before the run. It needs
+  the shop running in Docker. Without the last sentence of the request, the skill may refuse: a service
+  test can catch most of this case.

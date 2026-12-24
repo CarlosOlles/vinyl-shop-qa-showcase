@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: layer-too-high-quantity-of-one
+expected_outcome: |
+  The layer is wrong on purpose. The limit is a rule of the domain, so a unit test of Cart catches it
+  (CartTest.changingTheQuantityToOneIsAllowed, removed before the run, also from
+  docs/traceability.md). The skill says so, proposes the row with the lower layer and writes nothing.

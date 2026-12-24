@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: unit-backend-same-record-twice
+expected_outcome: |
+  Compare it with CartTest.addingARecordAlreadyInTheCartIncrementsItsQuantityInsteadOfAddingALine: the
+  same layer, one line with 5 copies, and a second Java object for the same record, because the cart
+  matches lines by id and not by object. Remove that test, also from docs/traceability.md, before
+  the run.

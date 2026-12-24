@@ -305,7 +305,59 @@ Every bug in this table was repeated by hand, with the browser or with `curl`.
 
 ### `write-tests`
 
-Not written yet.
+**What it does.** From an accepted case and its layer, it writes the test in the file where it belongs, runs it, and proves that it can fail: it breaks the shop for a moment, looks at the message of the failure, and puts the code back. Before writing, it checks the layer. If a lower layer can catch the problem, or a test already does, it writes nothing and returns the corrected row. The instructions are in [`SKILL.md`](../.claude/skills/write-tests/SKILL.md).
+
+**When to use it.** When a person has accepted a case, usually a row of the table of `story-to-test-cases`. Pass the whole row with the header of the table. If you have already thought about the layer and want to keep it, say that it is confirmed.
+
+**What it must not do.** Decide what to test, change the code of the shop, weaken a test, or commit. If the shop does not do what the case says, it leaves the test red and says so. For the API and browser tests it starts its own shop in Docker ([`compose.yml`](../.claude/skills/write-tests/compose.yml)), so the one that you have running is not touched.
+
+**Evaluation.** Five cases in [`evals/`](../.claude/skills/write-tests/evals/), run with Sonnet on 24 December 2026, once per case. Four of them write a test of this repository again after the original was removed. In the fifth, the layer is wrong on purpose. Each run worked in its own temporary copy without the Git history, the task cards or this document. Nothing that they wrote was merged.
+
+| Case | With the skill | Without it |
+|---|---|---|
+| Backend, unit: the same record added twice | 6 of 6 checks | 5 of 6 |
+| Frontend, unit: two quick adds | 6 of 6 | 6 of 6 |
+| API: a change in one cart does not touch another | 7 of 7 | 6 of 7 |
+| Browser: Back shows the new quantity | 7 of 7 | 7 of 7 |
+| A rule of the domain, asked as a browser test | 4 of 4 | 0 of 4 |
+
+- **What it adds:** the question about the layer. Without the skill, Claude wrote the browser test of the fifth case with no objection. The skill also runs the whole module and the lower layers on the broken shop, breaks the code and not the database, and always returns the same proof.
+- **What it does not add:** better tests. Without the skill, Claude also followed the conventions and proved that every test can fail, because `CLAUDE.md`, the documents and the neighbouring tests already say how. It also had the general skill `test-driven-development` of the owner's computer, so it was not Claude alone.
+- **Compared with the originals:** the four tests are at the same layer and check at least the same, except that the original browser test has a second record in the cart. No convention was broken, no line was corrected by hand, and the tests, the lint and the type check of each module pass.
+- **What it got wrong:** the first version refused the browser test, because a lower test checks the `no-store` header. That proves what the shop sends, not what the browser shows. Step 2 now makes that difference, and the second run wrote the test. The first version also had no way to confirm a layer, so it refused the API test. The sentence that confirms it was added to that case afterwards, and the run without the skill did not have it. The two unit cases ran only with the first version.
+- **Limits:** not tested with this skill. The runs were agents that were given the path of `SKILL.md`, because the permissions of the working session blocked separate Claude Code sessions. The frontmatter was only read with two YAML parsers: every field is there, and the 34 denied entries are the same as in this document, which were tested with `story-to-test-cases`. The runs used a version whose frontmatter was not valid YAML. The review found it, and these runs could not.
+- **Not evaluated:** contract tests, one of the five kinds, and inside the backend the slice and service tests. Also a shop with a real bug, a case without a layer, whether Claude chooses the skill by itself, other models, and how often the result changes between runs.
+
+**Real run**
+
+The request was "Write the test for this case", with a row that asked for a browser test: "The quantity of a line with 3 copies can be changed to exactly 1". This is an extract of the answer:
+
+> **Not written: 12-13, quantity of a line with 3 copies changed to exactly 1**
+>
+> **Reason:** layer too high. Accepting 1 is a validation rule, and the shopper doing it on the cart page is no reason for a browser test.
+>
+> **Domain:** `Cart.changeQuantity` through `requireAtLeastOne`. **No test changes a quantity to exactly 1.**
+
+For the API case, it wrote `changesToOneCartLeaveAnotherWithTheSameRecordAsItWas` and returned this proof, among others:
+
+| Step | What was done | Result |
+|---|---|---|
+| Can fail (change) | `CartService.changeQuantity`: also set the quantity in every cart holding the record | `JSON path items.quantity doesn't match. Expected: iterable containing [<2>] Actual: <[7]>`. No lower test noticed |
+| Restored | `git diff --exit-code -- app/`, shop rebuilt, and the test again | no changes; passed |
+
+**Proposals**
+
+The tests of proposals 1 to 4 are copies of tests that already exist, so accepting one means that it is as good as the original, not that it is added.
+
+| ID | Proposal | Right or wrong | Decision | Reason |
+|---|---|---|---|---|
+| `write-tests-1` | Unit test (backend): adding 3 copies to a line of 2 leaves one line of 5 | Right. Like the original, it uses two Java objects for the same record | `pending` | |
+| `write-tests-2` | Unit test (frontend): two records added at the same time end in one cart | Right. It also checks which cart id is stored | `pending` | |
+| `write-tests-3` | API test: adding, changing and removing in one cart leaves the other as it was | Right. It was proved with three breaks, one for each operation | `pending` | |
+| `write-tests-4` | Browser test: Back shows the new quantity, total and count | Right. It fails if `no-store` is changed to `no-cache` | `pending` | |
+| `write-tests-5` | Test that two carts do not affect each other at the service layer, not only in the API | Right. With a change of quantity that reached every cart, the 358 tests of `:app:test` still passed. The API test that catches it runs only at night, so the pull request with this bug would probably be green (the contract and smoke tests were not run with it, but none of them compares two carts) | `pending` | |
+| `write-tests-6` | A quantity of exactly 1: unit test of `Cart` and not a browser test | Right. The original is there | `pending` | |
+| `write-tests-7` | First version: do not write the browser test of Back, because lower tests are enough | Wrong. They do not check what the browser shows. Corrected in the skill | `pending` | |
 
 ### `review-test-pr`
 
