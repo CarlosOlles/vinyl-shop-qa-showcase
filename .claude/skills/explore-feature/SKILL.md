@@ -25,6 +25,13 @@ disallowed-tools:
   - mcp__scheduled-tasks__*
   - mcp__claude_ai_*
   - mcp__plugin_*
+  # Connectors of claude.ai whose name is an identifier (8-4-4-4-12): they can
+  # send mail or publish. It matches any server name with four hyphens or more
+  - mcp__*-*-*-*-*__*
+  # Servers of the desktop app that no line above matches
+  - mcp__claude-artifacts__*
+  - mcp__mcp-registry__*
+  - mcp__visualize__*
   # Runs any code in the MCP server's own process, outside the browser
   - mcp__playwright__browser_run_code_unsafe
   # It explores and reports, so it changes no files
