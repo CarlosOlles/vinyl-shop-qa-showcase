@@ -69,3 +69,34 @@ The first three breaks ran together. The add break also made two older tests of 
 **Considered and skipped:** `incremental-implementation` (three independent tests, no code of the shop changed).
 
 **Remaining issues:** none.
+
+## Review report (2026-12-24, round 1): APPROVED
+
+Reviewed: PR #107 at 0fa935a, then again after merging `main` (with #105, Task 67) into the branch.
+
+**No blocking findings.** The three tests are at the right layer, each fails for the fault it names, and nothing outside the owned paths changed.
+
+**Breaks repeated by the reviewer** (restored with `git checkout`; run at 0fa935a):
+
+| Break | Result |
+|---|---|
+| `Cart.add` throws when the stock is lower than the quantity | `addItemAcceptsARecordWithStock0` fails |
+| `@Min(value = 2)` on `size` | `sizeOfOneIsAcceptedAndPassedToTheService` fails: expected 200 |
+| `addItem` also updates every line of the record | The two-carts test fails at line 148, with two older tests |
+| `changeQuantity` also updates every line of the record | Only the two-carts test fails, at line 152 |
+| `removeItem` also deletes every line of the record | Only the two-carts test fails, at line 156 |
+| `changeQuantity` marks its transaction as rollback-only | The two-carts test fails at line 151, so it reads what was really committed |
+
+**Committed transactions:** the class is not `@Transactional`, each service call commits on its own, and the last break confirms it.
+
+**Checks:** `./gradlew :app:test`: 361 of 361, 0 skipped, both at 0fa935a (`--rerun`) and after the merge. `traceability-check.mjs` passes after the merge. The merge needs `pr-gate` green again before the squash.
+
+**Traceability:** stock 0, `size=1` and two carts are in the closest rows, which is right because no scenario names them. The Service total of #12 is 6. The conflict with #105 was in the summary table: #11 comes from `main`, #12 from this branch.
+
+**Findings, not blocking**
+1. **Optional:** `CartServiceIntegrationTest`, line 146. The changed cart gets the record only once, so the branch of `Cart.add` for a record already in the cart is not covered with two carts. An increment that reached every line of the record would be caught only by the nightly `CartApiTest.changingOneCartNeverChangesAnother`. A second `addItem(changedCart, record, 2)`, with a check of both carts, would close it.
+2. **Nit:** the "Why this layer" part of that header does not say why the new risk is tested here (it depends on the SQL that the use case runs).
+
+**Skill record of the worker:** complete, with evidence for `test-driven-development` and `write-tests`.
+
+**Skills invoked in the review:** `review-test-pr` (0 blocking, 2 not blocking: the findings above), `test-driven-development`; `code-review-and-quality` was preloaded.
