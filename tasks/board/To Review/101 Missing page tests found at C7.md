@@ -55,3 +55,4 @@
 - **Limit:** jsdom shows the role, the text and `aria-busy`, not what a screen reader says.
 - **Skills used:** `test-driven-development` (each test seen failing with the page broken, table above); `incremental-implementation` (the two test files alone first, then the whole suite); `fixing-accessibility` (its rules on focus and announcements: focus on the heading, `status` role and `aria-busy` are checked).
 - **Remaining issues:** none.
+- **Pull request:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/124
