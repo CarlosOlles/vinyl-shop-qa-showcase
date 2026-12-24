@@ -1,3 +1,18 @@
+## Review report (2026-12-24, round 2): APPROVED
+
+Reviewed `d719ea2` (PR #100), up to date with `main`. No blocking issues.
+
+- **Finding 1, frontmatter: fixed.** Parsed again by the reviewer with `js-yaml` and `yaml`: both accept it, with `context: fork`, `agent: general-purpose`, `background: false` and 34 denied entries, the same list as in `docs/ai-in-qa.md`. Only the wording of the description changed in `SKILL.md`.
+- **Finding 2, numbers: fixed.** The totals are now the number of files in `graders/` (6, 6, 7, 7 and 4) in the document, the card and the PR: 30 of 30 with the skill, 24 of 30 without it. The card says which check failed in each case.
+- **Other changes since `d06cd2f`:** the merge of `main`, and the paragraph "Limits" of the document, which now also says that the runs used a version with an invalid frontmatter. It is accurate. Only owned paths differ from `main`, and there are no secrets.
+- **Still not tested, and the document says it:** the limits with this skill, whether Claude chooses it by itself, and contract, slice and service tests.
+
+**Tests:** `traceability-check.mjs` passes, and every check of the PR, `pr-gate` included, is green on `d719ea2`. The suites were not run again locally: no code or test changed since round 1.
+
+**Skills invoked:** none new in this round. In round 1: `test-driven-development`, `anthropic-skills:skill-creator`, `documentation-and-adrs`; `code-review-and-quality` preloaded.
+
+---
+
 ## Review report (2026-12-24, round 1): CHANGES_REQUESTED
 
 Reviewed `a5bfdac` (PR #100). The skill, the evaluation cases and the isolation of the shop are good. Two corrections are required.
@@ -40,7 +55,7 @@ Reviewed `a5bfdac` (PR #100). The skill, the evaluation cases and the isolation 
 **Verification:**
 - [x] Evaluated by writing again, in throwaway worktrees, at least one existing test each of a backend, an API and a UI scenario, after removing the original. The card compares both: assertions, layer, conventions broken. None of this is merged. The skill's section in `docs/ai-in-qa.md` says which of the five kinds of test were not evaluated.
 - [x] The lint and the tests of the module pass with what the skill wrote, with no correction by hand, or the card lists the corrections.
-- [ ] `pr-gate` is green.
+- [x] `pr-gate` is green.
 
 **Dependencies:** 59, 60
 
