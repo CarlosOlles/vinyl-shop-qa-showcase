@@ -34,7 +34,8 @@ import org.springframework.test.util.ReflectionTestUtils;
  * record that is not in the cart and being told it worked (the domain only returns
  * {@code false}); a use case that forgets to apply the change, applies it to the
  * wrong line or returns something other than the changed cart; a quantity overflow
- * that would surface as a 500; a change made on a cart that was not locked.
+ * that would surface as a 500; a change made on a cart that was not locked; a
+ * sold-out record refused, when v1 does not check stock.
  *
  * <p><b>Why this layer:</b> these are decisions made in the service. PIT mutates
  * {@code service} with unit tests only (Task 33), so each one needs a test here.
@@ -119,6 +120,23 @@ class CartServiceTest {
         service.addItem(CART_ID, 7, 1);
 
         assertThat(cart.getLines()).singleElement().extracting(CartLine::getQuantity).isEqualTo(2);
+    }
+
+    @Test
+    void addItemAcceptsARecordWithStock0() {
+        // Edge case: issue #12 leaves stock control for v2, so a sold-out record can
+        // still be added. Here and not in CartTest, because a stock check could be
+        // added to the service or to the domain, and this test runs both.
+        Cart cart = lockedCart();
+        Record soldOut = aRecord().withStock(0).build();
+        ReflectionTestUtils.setField(soldOut, "id", 7L);
+        when(records.findById(7L)).thenReturn(Optional.of(soldOut));
+
+        service.addItem(CART_ID, 7, 1);
+
+        assertThat(cart.getLines())
+                .extracting(line -> line.getRecord().getId(), CartLine::getQuantity)
+                .containsExactly(tuple(7L, 1));
     }
 
     @Test
