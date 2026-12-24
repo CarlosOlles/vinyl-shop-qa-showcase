@@ -5,7 +5,8 @@
  * - Pyramid layer: unit, with an emulated DOM (Vitest and jsdom, `npm test`).
  * - Risk covered: a double click removes two records; an old answer puts an old
  *   quantity back on screen, or overwrites one being typed; a failed change looks
- *   like it worked; the keyboard focus is lost when a line disappears.
+ *   like it worked, or a lost answer looks like nothing changed; the shopper leaves with
+ *   a change that was never sent; the keyboard focus is lost when a line disappears.
  * - Why this layer: these rules depend on events and on the order of the answers,
  *   which a test controls here and could only provoke in a browser. What the page
  *   says for a cart is tested without a DOM (cart.test.ts); the cart across real page
@@ -55,6 +56,9 @@ const twoBlue = cartItem(kindOfBlue, 2, '39.98');
 const threeBlue = cartItem(kindOfBlue, 3, '59.97');
 const oneLeyenda = cartItem(laLeyenda, 1, '24.50');
 const bothRecords = cart('44.49', oneBlue, oneLeyenda);
+
+const CHANGE_NOT_SEEN =
+  'The connection failed during a change. The cart below is the one saved in the shop now. If it is not right, change it again.';
 
 let api: FakeApi;
 
@@ -234,7 +238,7 @@ describe('changing a quantity', () => {
   it('replaces the error of a failed change when a new change works', async () => {
     await openCartWithBothRecords();
     api.on(PUT_BLUE, offline, ok(cart('64.48', twoBlue, oneLeyenda)));
-    const error = 'The cart could not be changed. Check your connection and try again.';
+    const error = CHANGE_NOT_SEEN;
 
     enter(BLUE_QUANTITY, '2');
     await vi.waitFor(() => {
@@ -280,6 +284,127 @@ describe('changing a quantity', () => {
     expect(field(BLUE_QUANTITY).value).toBe('2');
     expect(field(LEYENDA_QUANTITY).value).toBe('1');
     expect(amount('cart-total')).toEqual(['€64.48']);
+  });
+
+  // Edge case: the 404 does not say whether the record or the whole cart is gone, so the
+  // cart is read to find out, and that read fails. The refused change was answered, so the
+  // page must not say that it may have been saved, as it does when the answer is lost.
+  it('says that the change failed when it is refused and the cart cannot be read', async () => {
+    await openCartWithBothRecords();
+    api.on(PUT_BLUE, problem(404, 'Not in the cart.')).on(GET_CART, offline);
+
+    enter(BLUE_QUANTITY, '3');
+
+    const error = 'The cart could not be changed. Check your connection and try again.';
+    await vi.waitFor(() => {
+      expect(announced('status')).toEqual([error]);
+    });
+    expect(shownAsErrors()).toEqual([error]);
+    expect(titles()).toEqual(['Kind of Blue', 'La leyenda del tiempo']);
+    expect(field(BLUE_QUANTITY).value).toBe('1');
+    expect(field(LEYENDA_QUANTITY).value).toBe('1');
+    expect(amount('cart-total')).toEqual(['€44.49']);
+  });
+});
+
+// To the page, a request that never arrived and an answer that got lost are the same
+// failure; what the cart holds when it is read again is what tells them apart.
+describe('a change whose answer is lost', () => {
+  it('shows the new quantity when the shop saved it', async () => {
+    await openCartWithBothRecords();
+    api.on(PUT_BLUE, offline).on(GET_CART, ok(cart('84.47', threeBlue, oneLeyenda)));
+
+    enter(BLUE_QUANTITY, '3');
+
+    await vi.waitFor(() => {
+      expect(announced('status')).toEqual(['Kind of Blue: quantity 3. Cart total: €84.47.']);
+    });
+    expect(field(BLUE_QUANTITY).value).toBe('3');
+    expect(amount('cart-total')).toEqual(['€84.47']);
+    expect(control('Cart (4)')).toBeDefined();
+    expect(shownAsErrors()).toEqual([]);
+    // Asked once: the change itself is not sent again.
+    expect(api.changes()).toEqual([`${PUT_BLUE} {"quantity":3}`]);
+  });
+
+  it('shows the cart of the shop, with an error, when it does not have the change', async () => {
+    await openCartWithBothRecords();
+    // Another tab took the other record out: the cart shown is the one just read.
+    api.on(PUT_BLUE, offline).on(GET_CART, ok(cart('19.99', oneBlue)));
+
+    enter(BLUE_QUANTITY, '3');
+
+    await vi.waitFor(() => {
+      expect(announced('status')).toEqual([CHANGE_NOT_SEEN]);
+    });
+    expect(shownAsErrors()).toEqual([CHANGE_NOT_SEEN]);
+    expect(titles()).toEqual(['Kind of Blue']);
+    expect(field(BLUE_QUANTITY).value).toBe('1');
+    expect(amount('cart-total')).toEqual(['€19.99']);
+  });
+
+  it('says that it does not know when the cart cannot be read either', async () => {
+    await openCartWithBothRecords();
+    api.on(PUT_BLUE, offline).on(GET_CART, offline);
+
+    enter(BLUE_QUANTITY, '3');
+
+    const error =
+      'The connection failed, so it is not certain that the change was saved. Reload the page to see your cart.';
+    await vi.waitFor(() => {
+      expect(announced('status')).toEqual([error]);
+    });
+    expect(shownAsErrors()).toEqual([error]);
+  });
+
+  it('takes the line out when the shop removed the record', async () => {
+    await openCartWithBothRecords();
+    api.on(DELETE_BLUE, offline).on(GET_CART, ok(cart('24.50', oneLeyenda)));
+
+    click('Remove Kind of Blue from cart');
+
+    await vi.waitFor(() => {
+      expect(announced('status')).toEqual(['Removed Kind of Blue from your cart.']);
+    });
+    expect(titles()).toEqual(['La leyenda del tiempo']);
+  });
+});
+
+describe('leaving the page', () => {
+  /** Whether the browser would ask the shopper before leaving. */
+  function asksBeforeLeaving(): boolean {
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  }
+
+  // Changes are sent one at a time, so a second one waits in the page and is lost with it.
+  // One that is on its way reaches the shop without the page: asking would only annoy.
+  it('asks first while a change is waiting to be sent, and only then', async () => {
+    await openCartWithBothRecords();
+    const first = held(ok(cart('64.48', twoBlue, oneLeyenda)));
+    const second = held(ok(cart('84.47', threeBlue, oneLeyenda)));
+    api.on(PUT_BLUE, first.answer, second.answer);
+    expect(asksBeforeLeaving()).toBe(false);
+
+    enter(BLUE_QUANTITY, '2');
+    await vi.waitFor(() => {
+      expect(api.changes()).toHaveLength(1);
+    });
+    expect(asksBeforeLeaving()).toBe(false);
+
+    enter(BLUE_QUANTITY, '3');
+    expect(asksBeforeLeaving()).toBe(true);
+
+    first.release();
+    await vi.waitFor(() => {
+      expect(api.changes()).toHaveLength(2);
+    });
+    expect(asksBeforeLeaving()).toBe(false);
+    second.release();
+    await vi.waitFor(() => {
+      expect(amount('cart-total')).toEqual(['€84.47']);
+    });
   });
 });
 

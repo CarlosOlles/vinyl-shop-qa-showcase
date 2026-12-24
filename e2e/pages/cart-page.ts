@@ -36,6 +36,8 @@ export class CartPage {
 export class CartLine {
   readonly link: Locator;
   readonly quantity: Locator;
+  /** The visible text that names the field, found by that text and not through the field. */
+  readonly quantityLabel: Locator;
   readonly total: Locator;
   readonly removeButton: Locator;
 
@@ -46,6 +48,8 @@ export class CartLine {
     const line = content.getByRole('listitem').filter({ has: link });
     this.link = line.getByRole('link', { name: title, exact: true });
     this.quantity = line.getByRole('spinbutton', { name: 'Quantity' });
+    // Only the start: the title that follows it is for screen readers.
+    this.quantityLabel = line.getByText(/^Quantity\b/);
     this.total = line.getByTestId('line-total');
     this.removeButton = line.getByRole('button', { name: 'Remove' });
   }

@@ -12,7 +12,7 @@ import { errorMessage } from '../api/client';
 import { renderHeader } from '../layout/header';
 import { element, focusHeading, link } from '../shared/dom';
 import { appRoot } from '../shared/page';
-import { cartStore } from '../state/cart-store';
+import { UnconfirmedChangeError, cartStore } from '../state/cart-store';
 import { cartView, parseQuantity, quantityMessage, type CartLineView } from './cart-view';
 
 interface Row {
@@ -60,6 +60,9 @@ function createRow(line: CartLineView): Row {
   const label = element('label', 'Quantity');
   label.htmlFor = input.id;
   label.append(element('span', ` of ${title}`, 'visually-hidden'));
+  // One item of the line, so that a narrow screen cannot put them on different rows.
+  const quantityField = element('div', undefined, 'quantity');
+  quantityField.append(label, input);
   const inputError = element('p', undefined, 'error');
   inputError.id = `${input.id}-error`;
   inputError.setAttribute('role', 'alert');
@@ -110,7 +113,7 @@ function createRow(line: CartLineView): Row {
   });
 
   const item = element('li', undefined, 'cart-line');
-  item.append(record, label, input, lineTotal, remove, inputError);
+  item.append(record, quantityField, lineTotal, remove, inputError);
   return {
     item,
     update(current) {
@@ -180,11 +183,18 @@ async function change(
     // Not the last cart shown: a change before this one may have succeeded
     // without being shown, because this one was already waiting.
     if (thisChange === latestChange) showCart(cartStore.lastConfirmed());
-    notify(
-      errorMessage(error, 'The cart could not be changed. Check your connection and try again.'),
-      true,
-    );
+    notify(changeErrorMessage(error), true);
   }
+}
+
+/** Never says that nothing changed when the answer is missing: the shop may have saved it. */
+function changeErrorMessage(error: unknown): string {
+  if (error instanceof UnconfirmedChangeError) {
+    return error.cart === undefined
+      ? 'The connection failed, so it is not certain that the change was saved. Reload the page to see your cart.'
+      : 'The connection failed during a change. The cart below is the one saved in the shop now. If it is not right, change it again.';
+  }
+  return errorMessage(error, 'The cart could not be changed. Check your connection and try again.');
 }
 
 function errorContent(error: unknown): HTMLElement[] {

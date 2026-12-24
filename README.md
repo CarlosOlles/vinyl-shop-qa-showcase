@@ -83,7 +83,7 @@ Six Claude Code skills, versioned in [`.claude/skills/`](.claude/skills/), help 
 | `triage-failure` | Finds out why a run failed and drafts the bug issue |
 | `fix-broken-test` | Repairs a test, only when the test is what is wrong |
 
-**A real example.** `explore-feature` was asked to explore the cart. It lost the answer to a change of quantity on purpose, and the page said "The cart could not be changed", with 2 copies. After a reload there were 7: the server had saved the change. The bug was repeated by hand, and the owner decides what to do with it.
+**A real example.** `explore-feature` was asked to explore the cart. It lost the answer to a change of quantity on purpose, and the page said "The cart could not be changed", with 2 copies. After a reload there were 7: the server had saved the change. The bug was repeated by hand, the owner accepted it, and it is fixed (Task 68).
 
 **They also get things wrong.** In its first version, `fix-broken-test` rightly refused to change a test that had found a bug. The session that had called it then changed the test itself. The skill was corrected, and two of the six (`review-test-pr` and `triage-failure`) still add little to what Claude does without them.
 

@@ -104,7 +104,17 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - [x] 62 Skill write-tests
 - [x] 65 Skill fix-broken-test
 - [x] 66 Use the QA skills from here on
-- [ ] 67 Special characters in search and filters *(bugfix, LOW; found by 61, not a C7 prerequisite)*
+- [x] 67 Special characters in search and filters *(bugfix, LOW; found by 61, not a C7 prerequisite)*
+- [x] 68 Cart is right when the connection fails *(bugfix, MEDIUM; found by 61, not a C7 prerequisite)*
+- [x] 69 Quantity label next to its field on a phone *(bugfix, LOW; found by 61, not a C7 prerequisite)*
+- [x] 70 Missing backend tests found by the skills *(LOW; found by 60 and 62, not a C7 prerequisite)*
+- [x] 71 Missing frontend tests found by the skills *(LOW; found by 60 and 61, not a C7 prerequisite)*
+- [x] 72 Tests and headers that say less than they should *(LOW; found by 63, not a C7 prerequisite)*
+- [x] 73 Regenerate the pact when pact-js is updated *(LOW; found by 64, not a C7 prerequisite)*
+- [x] 74 Deny the connectors in explore-feature *(LOW; found by C7, not a C7 prerequisite)*
+- [x] 75 Cart count is right after leaving the page quickly *(MEDIUM; found by 68, not a C7 prerequisite)*
+- [x] 76 Test the message of a refused cart change *(LOW; found by 68, not a C7 prerequisite)*
+- [x] 77 Pin the limit of the cart wait *(LOW; found by 75, not a C7 prerequisite)*
 - [ ] C7 Checkpoint: Phase 3 complete *(owner sign-off)*
 
 ### Gates
@@ -124,6 +134,8 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - After C3: the cart backend (21→22, then 23 once 18, 20 and 22 are in) and the frontend pages (24→25→26) run in parallel; 27 joins them, serialised with 26 because both edit the catalogue page.
 - After C4: 28→29, 30, 31→32 and 33 run in parallel.
 - After 59: 60→62, 61, 63 and 64→65 run in parallel, each in its own worktree. They share `docs/ai-in-qa.md`: this is the one exception to "no two agents edit the same file at the same time", because each task has its own copy of the file and edits only its skill's section, which Task 59 creates. The branches still merge one at a time. 66 joins them.
+- 67 to 74 do not depend on each other. Two pairs edit the same files, so they cannot run at the same time: 68 and 69 (the cart page and `cart.spec.ts`), and 71 and 72 (two test files). 67, 68, 70 and 71 also edit `docs/traceability.md`: each has its own copy, changes only the rows of its tests and, before merging, corrects the summary table with `traceability-check.mjs`.
+- 75 and 76 can run at the same time, each in its own worktree. Both edit the rows of story #12 in `docs/traceability.md`: 76 merges first, and 75 then corrects the summary table.
 
 ## Risks and Mitigations
 | Risk | Impact | Mitigation |

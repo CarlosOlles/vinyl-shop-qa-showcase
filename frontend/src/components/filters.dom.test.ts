@@ -5,16 +5,22 @@
  * - Pyramid layer: unit, with an emulated DOM (Vitest and jsdom, `npm test`).
  * - Risk covered: a control says "Any" while its filter applies, so the next Apply
  *   drops it; the options arriving late undo a choice; a year mistake is sent, or is
- *   not explained; the search stops working because its options did not load; the page
- *   and the API know different formats, so choosing one of them filters nothing.
- * - Why this layer: these cases depend on when the options arrive, which a test
- *   controls here. The mapping between filters and address is tested without a DOM
- *   (query.test.ts); that the browser really opens the address, and what it puts back
- *   into the form on Back, in e2e/tests/filters.spec.ts.
+ *   not explained; the search stops working, or drops the active filters, because its
+ *   options did not load; a new filter keeps the page number of the old results, which
+ *   the new ones may not have; the page and the API know different formats, so choosing
+ *   one of them filters nothing or is refused.
+ * - Why this layer: many of these cases depend on when the options arrive, or on their
+ *   not arriving, which a test controls here. The two lists of formats are compared
+ *   here because that only needs to read two files: a browser would add nothing, and
+ *   could not show a format that only the page knows. The mapping between filters
+ *   and address is tested without a DOM (query.test.ts); that the browser really opens
+ *   the address, and what it puts back into the form on Back, in
+ *   e2e/tests/filters.spec.ts.
  * - Real / mocked: the form and the API client are real. `fetch` is a fake
  *   (test-support/fake-api.ts), jsdom stands in for the browser, and `location` is
  *   replaced to record the address, because jsdom does not navigate. The formats of the
- *   API contract are read from docs/openapi.yaml.
+ *   API contract are read from docs/openapi.yaml, and the ones the page knows from the
+ *   source of state/query.ts, which does not export them (test-support/formats.ts).
  */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { FakeApi, held, offline, ok } from '../../test-support/fake-api';
@@ -216,6 +222,23 @@ it('still searches when the options cannot be loaded', async () => {
   click('Apply');
 
   expect(openedAddresses).toEqual(['/?q=coltrane']);
+});
+
+// Edge case: without the options, each list only has the active value to offer. Losing it
+// would drop that filter from the next search without a word.
+it('keeps the active filters when the options cannot be loaded and another is added', async () => {
+  api.on(GET_FACETS, offline);
+  await openForm({ yearFrom: 1959, label: 'Columbia', style: 'Jazz', format: 'LP' });
+  await vi.waitFor(() => {
+    expect(announced('status')).toEqual([
+      'The label, style and format options could not be loaded. Reload the page to try again.',
+    ]);
+  });
+  field('Search artist or title').value = 'miles';
+
+  click('Apply');
+
+  expect(openedAddresses).toEqual(['/?q=miles&yearFrom=1959&label=Columbia&style=Jazz&format=LP']);
 });
 
 it('offers to clear the filters only when there are any', async () => {
