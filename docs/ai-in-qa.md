@@ -52,7 +52,7 @@ Before it was merged, each skill was tried on cases with a list of checks. Almos
 - The skills with the line that denies `gh skill`, which was added after the evaluations.
 - Each skill with another model, and how much its results change between runs.
 
-The tables below have 50 proposals about this project. One came from a run without the skill (`explore-feature-3`), and 5 were wrong or at the wrong layer. The owner has not decided on them yet.
+The tables below have 50 proposals about this project. One came from a run without the skill (`explore-feature-3`), and 5 were wrong or at the wrong layer. The owner decided on them at checkpoint C7, on 2026-12-24: 45 were accepted and 5 rejected. Of the accepted ones, 15 are work for Tasks 67 to 73, 24 need nothing, and 6 were questions about the stories, answered in the tables.
 
 ## Workflow
 
@@ -182,7 +182,7 @@ Each skill's section below shows a real run, with a table of what the skill prop
 
 | ID | Proposal | Right or wrong | Decision | Reason |
 |---|---|---|---|---|
-| `<skill>-1` | What the skill proposed, in one line | What the check by hand showed | `pending`, `accepted` or `rejected` | Why, in the owner's words |
+| `<skill>-1` | What the skill proposed, in one line | What the check by hand showed | `pending`, `accepted` or `rejected` | Why. When the owner answers for a whole group, the reason of the group |
 
 - **Right or wrong** is a fact, and whoever evaluates the skill fills it in. Wrong proposals stay in the table.
 - **Decision** belongs to the owner. It is `pending`, with no reason, until the owner answers.
@@ -244,18 +244,18 @@ The request was "Propose the test cases for this story", with the text of story 
 
 | ID | Proposal | Right or wrong | Decision | Reason |
 |---|---|---|---|---|
-| `story-to-test-cases-1` | #12: test that a record with stock 0 can be added to a cart (unit, backend) | Right. No backend test adds one, so a stock check added by mistake would go unnoticed. The matrix does not show it | `pending` | |
-| `story-to-test-cases-2` | #12, question: does the cart follow a price that changes later? | Right. The story does not say it, and no test changes a price. The API documentation already does (`docs/openapi.yaml`: "Current price of one copy"), and so does a comment in `CartLine` | `pending` | |
-| `story-to-test-cases-3` | #12: test the count of the header on the record page (unit, frontend) | Right that no unit test checks it, but it adds little. Two browser tests do: `golden-path.spec.ts`, on every pull request, which the skill missed, and `cart.spec.ts`, every night | `pending` | |
-| `story-to-test-cases-4` | #12: check the total after the first add, and that repeating a change of quantity gives the same result (unit, backend) | Right that no test repeats the change, but it adds little. Other tests check the total after adding and after a change | `pending` | |
-| `story-to-test-cases-5` | #8: test that the API accepts `size=1` (slice) | Right. The unit test does not go through the validation of the request | `pending` | |
-| `story-to-test-cases-6` | #8: test that an error message with HTML is shown as text in the catalogue (unit, frontend) | Right. `catalogue.test.ts` uses a message with `<b>`, but checks only the string, not the page. On the page, only the title of a record is tested that way | `pending` | |
-| `story-to-test-cases-7` | #9: the same on the record page. An earlier version of the skill proposed it, and the final one did not | Right. No test of that page checks it | `pending` | |
-| `story-to-test-cases-8` | #8: test that `page=1&size=1000` starts at record 101 (unit, backend) | Right that no test does it, but it adds little. Spring calculates the start from the page and the size, and both are tested | `pending` | |
-| `story-to-test-cases-9` | #9: test the price `20` on the detail endpoint (slice) | Right, but it adds little. The list has that case and uses the same function | `pending` | |
-| `story-to-test-cases-10` | #12: test the random id and the order of the lines at the service layer | Wrong layer. `@DataJpaTest` is enough, and both tests are already there | `pending` | |
-| `story-to-test-cases-11` | #8: test the order of the catalogue with `@DataJpaTest` | Wrong layer. The service decides the order, and a unit test covers it. The skill says so in the same row | `pending` | |
-| `story-to-test-cases-12` | Sorting: expect the years from oldest to newest | Wrong. The story does not say it. The skill marked it as assumed and also asked, but it had to be only a question | `pending` | |
+| `story-to-test-cases-1` | #12: test that a record with stock 0 can be added to a cart (unit, backend) | Right. No backend test adds one, so a stock check added by mistake would go unnoticed. The matrix does not show it | `accepted` | Accepted as recommended at C7. [Task 70](../tasks/plan.md) |
+| `story-to-test-cases-2` | #12, question: does the cart follow a price that changes later? | Right. The story does not say it, and no test changes a price. The API documentation already does (`docs/openapi.yaml`: "Current price of one copy"), and so does a comment in `CartLine` | `accepted` | Accepted as recommended at C7. Answer: yes, the cart follows the current price, as today |
+| `story-to-test-cases-3` | #12: test the count of the header on the record page (unit, frontend) | Right that no unit test checks it, but it adds little. Two browser tests do: `golden-path.spec.ts`, on every pull request, which the skill missed, and `cart.spec.ts`, every night | `accepted` | Accepted as recommended at C7. Nothing to do: it would add little |
+| `story-to-test-cases-4` | #12: check the total after the first add, and that repeating a change of quantity gives the same result (unit, backend) | Right that no test repeats the change, but it adds little. Other tests check the total after adding and after a change | `accepted` | Accepted as recommended at C7. Nothing to do: it would add little |
+| `story-to-test-cases-5` | #8: test that the API accepts `size=1` (slice) | Right. The unit test does not go through the validation of the request | `accepted` | Accepted as recommended at C7. [Task 70](../tasks/plan.md) |
+| `story-to-test-cases-6` | #8: test that an error message with HTML is shown as text in the catalogue (unit, frontend) | Right. `catalogue.test.ts` uses a message with `<b>`, but checks only the string, not the page. On the page, only the title of a record is tested that way | `accepted` | Accepted as recommended at C7. [Task 71](../tasks/plan.md) |
+| `story-to-test-cases-7` | #9: the same on the record page. An earlier version of the skill proposed it, and the final one did not | Right. No test of that page checks it | `accepted` | Accepted as recommended at C7. [Task 71](../tasks/plan.md) |
+| `story-to-test-cases-8` | #8: test that `page=1&size=1000` starts at record 101 (unit, backend) | Right that no test does it, but it adds little. Spring calculates the start from the page and the size, and both are tested | `accepted` | Accepted as recommended at C7. Nothing to do: it would add little |
+| `story-to-test-cases-9` | #9: test the price `20` on the detail endpoint (slice) | Right, but it adds little. The list has that case and uses the same function | `accepted` | Accepted as recommended at C7. Nothing to do: it would add little |
+| `story-to-test-cases-10` | #12: test the random id and the order of the lines at the service layer | Wrong layer. `@DataJpaTest` is enough, and both tests are already there | `rejected` | Rejected as recommended at C7: wrong layer |
+| `story-to-test-cases-11` | #8: test the order of the catalogue with `@DataJpaTest` | Wrong layer. The service decides the order, and a unit test covers it. The skill says so in the same row | `rejected` | Rejected as recommended at C7: wrong layer |
+| `story-to-test-cases-12` | Sorting: expect the years from oldest to newest | Wrong. The story does not say it. The skill marked it as assumed and also asked, but it had to be only a question | `rejected` | Rejected as recommended at C7: wrong |
 
 ### `explore-feature`
 
@@ -342,19 +342,19 @@ Every bug in this table was repeated by hand, with the browser or with `curl`.
 
 | ID | Proposal | Right or wrong | Decision | Reason |
 |---|---|---|---|---|
-| `explore-feature-1` | #10, bug: `%00` in `label`, `style` or `q` gives a 500 instead of an empty result. Test it with `@DataJpaTest` | Right. PostgreSQL refuses the character. It is now Task 67 | `pending` | |
-| `explore-feature-2` | #12, bug: two tabs that make the first add at the same moment lose one record, and both say "Added". Test it in the cart store (unit, frontend) | Right, and rare. Task 27 already named it as a known limit | `pending` | |
-| `explore-feature-3` | #11, bug: a search for `％` (full width) finds all 66 records, because it works as a wildcard | Right, but it came from a run without the skill. Also in Task 67 | `pending` | |
-| `explore-feature-4` | #12, bug: when the answer is lost, the page says that nothing changed although the server saved it, both for a quantity and for an add. Test it with the emulated DOM (unit, frontend) | Right. A shopper who tries again gets two copies | `pending` | |
-| `explore-feature-5` | #12, bug: a second change is lost without a warning when the shopper leaves the page before the first one is answered | Right. It needs a slow answer | `pending` | |
-| `explore-feature-6` | #12, bug: on a phone, the "Quantity" label is at the other side of the screen from its field. Test it in the browser (UI E2E) | Right. Screen readers are not affected | `pending` | |
-| `explore-feature-7` | #10: test that the active filters stay when their options cannot be loaded and another filter is applied (unit, frontend) | Right. The test of that failure starts without filters | `pending` | |
-| `explore-feature-8` | #12: test that a quantity typed just before clicking a link is saved (UI E2E) | Right that no test does it. Proposed by the first version only | `pending` | |
-| `explore-feature-9` | #12, question: is there a sensible maximum quantity, and should the message name it? | Right. 2147483647 copies are accepted, and one more gives "Enter a whole number, 1 or more" | `pending` | |
-| `explore-feature-10` | #10, question: should the page say when it ignores a filter in the address? | Right that nothing decides it. Ignoring it is deliberate | `pending` | |
-| `explore-feature-11` | #10, question: what must a repeated filter do (`style=Jazz&style=Rock`)? | Right. The API gives 0 records and the page shows the 23 of Jazz, but the shop never sends it | `pending` | |
-| `explore-feature-12` | #9, question: must the API accept `0x1` or `01` as a record id? | Right. Both give record 1, and the page refuses them | `pending` | |
-| `explore-feature-13` | #10: "no possible bugs and no missing cases" | Wrong. The second version of the skill said so, and it missed `explore-feature-1` and `explore-feature-7` | `pending` | |
+| `explore-feature-1` | #10, bug: `%00` in `label`, `style` or `q` gives a 500 instead of an empty result. Test it with `@DataJpaTest` | Right. PostgreSQL refuses the character. It is now Task 67 | `accepted` | Accepted as recommended at C7. [Task 67](../tasks/plan.md) |
+| `explore-feature-2` | #12, bug: two tabs that make the first add at the same moment lose one record, and both say "Added". Test it in the cart store (unit, frontend) | Right, and rare. Task 27 already named it as a known limit | `accepted` | Accepted as recommended at C7. Nothing to do: it is rare, and stays a known limit |
+| `explore-feature-3` | #11, bug: a search for `％` (full width) finds all 66 records, because it works as a wildcard | Right, but it came from a run without the skill. Also in Task 67 | `accepted` | Accepted as recommended at C7. [Task 67](../tasks/plan.md) |
+| `explore-feature-4` | #12, bug: when the answer is lost, the page says that nothing changed although the server saved it, both for a quantity and for an add. Test it with the emulated DOM (unit, frontend) | Right. A shopper who tries again gets two copies | `accepted` | Accepted as recommended at C7. [Task 68](../tasks/plan.md) |
+| `explore-feature-5` | #12, bug: a second change is lost without a warning when the shopper leaves the page before the first one is answered | Right. It needs a slow answer | `accepted` | Accepted as recommended at C7. [Task 68](../tasks/plan.md) |
+| `explore-feature-6` | #12, bug: on a phone, the "Quantity" label is at the other side of the screen from its field. Test it in the browser (UI E2E) | Right. Screen readers are not affected | `accepted` | Accepted as recommended at C7. [Task 69](../tasks/plan.md) |
+| `explore-feature-7` | #10: test that the active filters stay when their options cannot be loaded and another filter is applied (unit, frontend) | Right. The test of that failure starts without filters | `accepted` | Accepted as recommended at C7. [Task 71](../tasks/plan.md) |
+| `explore-feature-8` | #12: test that a quantity typed just before clicking a link is saved (UI E2E) | Right that no test does it. Proposed by the first version only | `accepted` | Accepted as recommended at C7. [Task 68](../tasks/plan.md) |
+| `explore-feature-9` | #12, question: is there a sensible maximum quantity, and should the message name it? | Right. 2147483647 copies are accepted, and one more gives "Enter a whole number, 1 or more" | `accepted` | Accepted as recommended at C7. Answer: no maximum in v1. It is decided with the stock control of v2 |
+| `explore-feature-10` | #10, question: should the page say when it ignores a filter in the address? | Right that nothing decides it. Ignoring it is deliberate | `accepted` | Accepted as recommended at C7. Answer: no, as today |
+| `explore-feature-11` | #10, question: what must a repeated filter do (`style=Jazz&style=Rock`)? | Right. The API gives 0 records and the page shows the 23 of Jazz, but the shop never sends it | `accepted` | Accepted as recommended at C7. Answer: it stays undefined, because the shop never sends one |
+| `explore-feature-12` | #9, question: must the API accept `0x1` or `01` as a record id? | Right. Both give record 1, and the page refuses them | `accepted` | Accepted as recommended at C7. Answer: it stays as it is, because it harms nobody |
+| `explore-feature-13` | #10: "no possible bugs and no missing cases" | Wrong. The second version of the skill said so, and it missed `explore-feature-1` and `explore-feature-7` | `rejected` | Rejected as recommended at C7: wrong |
 
 ### `write-tests`
 
@@ -414,13 +414,13 @@ The tests of proposals 1 to 4 are copies of tests that already exist, so accepti
 
 | ID | Proposal | Right or wrong | Decision | Reason |
 |---|---|---|---|---|
-| `write-tests-1` | Unit test (backend): adding 3 copies to a line of 2 leaves one line of 5 | Right. Like the original, it uses two Java objects for the same record | `pending` | |
-| `write-tests-2` | Unit test (frontend): two records added at the same time end in one cart | Right. It also checks which cart id is stored | `pending` | |
-| `write-tests-3` | API test: adding, changing and removing in one cart leaves the other as it was | Right. It was proved with three breaks, one for each operation | `pending` | |
-| `write-tests-4` | Browser test: Back shows the new quantity, total and count | Right. It fails if `no-store` is changed to `no-cache` | `pending` | |
-| `write-tests-5` | Test that two carts do not affect each other at the service layer, not only in the API | Right. With a change of quantity that reached every cart, the 358 tests of `:app:test` still passed. The API test that catches it runs only at night, so the pull request with this bug would probably be green (the contract and smoke tests were not run with it, but none of them compares two carts) | `pending` | |
-| `write-tests-6` | A quantity of exactly 1: unit test of `Cart` and not a browser test | Right. The original is there | `pending` | |
-| `write-tests-7` | First version: do not write the browser test of Back, because lower tests are enough | Wrong. They do not check what the browser shows. Corrected in the skill | `pending` | |
+| `write-tests-1` | Unit test (backend): adding 3 copies to a line of 2 leaves one line of 5 | Right. Like the original, it uses two Java objects for the same record | `accepted` | Accepted as recommended at C7. Nothing to do: the case was prepared for the evaluation |
+| `write-tests-2` | Unit test (frontend): two records added at the same time end in one cart | Right. It also checks which cart id is stored | `accepted` | Accepted as recommended at C7. Nothing to do: the case was prepared for the evaluation |
+| `write-tests-3` | API test: adding, changing and removing in one cart leaves the other as it was | Right. It was proved with three breaks, one for each operation | `accepted` | Accepted as recommended at C7. Nothing to do: the case was prepared for the evaluation |
+| `write-tests-4` | Browser test: Back shows the new quantity, total and count | Right. It fails if `no-store` is changed to `no-cache` | `accepted` | Accepted as recommended at C7. Nothing to do: the case was prepared for the evaluation |
+| `write-tests-5` | Test that two carts do not affect each other at the service layer, not only in the API | Right. With a change of quantity that reached every cart, the 358 tests of `:app:test` still passed. The API test that catches it runs only at night, so the pull request with this bug would probably be green (the contract and smoke tests were not run with it, but none of them compares two carts) | `accepted` | Accepted as recommended at C7. [Task 70](../tasks/plan.md) |
+| `write-tests-6` | A quantity of exactly 1: unit test of `Cart` and not a browser test | Right. The original is there | `accepted` | Accepted as recommended at C7. Nothing to do: the case was prepared for the evaluation |
+| `write-tests-7` | First version: do not write the browser test of Back, because lower tests are enough | Wrong. They do not check what the browser shows. Corrected in the skill | `rejected` | Rejected as recommended at C7: wrong |
 
 ### `review-test-pr`
 
@@ -478,9 +478,9 @@ The request was "Can you check the test changes of (link to #67) against our rul
 
 | ID | Proposal | Right or wrong | Decision | Reason |
 |---|---|---|---|---|
-| `review-test-pr-1` | #58: in `navigation.spec.ts`, check that "Chet Baker Sings" is the first title of page 2, not only that it is visible | Right. The comment says "first", it is the 21st record of the seed, and a page that starts a few records early would pass | `pending` | |
-| `review-test-pr-2` | #67: add the new risks to the headers of `catalogue.dom.test.ts`, `filters.dom.test.ts` and `e2e/tests/filters.spec.ts` | Right, but small, because only the first header misses its new risk completely (an error status shown as records). #67 did add the risk of different formats to `filters.dom.test.ts`. What is missing there is going back to the first page, that the list of the page is read from `query.ts`, and a reason for the layer that fits the comparison of formats. `filters.spec.ts` does not mention losing the page on a reload | `pending` | |
-| `review-test-pr-3` | #67: make `contractFormats()` read every value of the list, because it stops at the first one that is not a plain word | Right, but it adds little. With `BOX-SET` added it returned only the other three. The values are names of a Java enum, which cannot have a hyphen | `pending` | |
+| `review-test-pr-1` | #58: in `navigation.spec.ts`, check that "Chet Baker Sings" is the first title of page 2, not only that it is visible | Right. The comment says "first", it is the 21st record of the seed, and a page that starts a few records early would pass | `accepted` | Accepted as recommended at C7. [Task 72](../tasks/plan.md) |
+| `review-test-pr-2` | #67: add the new risks to the headers of `catalogue.dom.test.ts`, `filters.dom.test.ts` and `e2e/tests/filters.spec.ts` | Right, but small, because only the first header misses its new risk completely (an error status shown as records). #67 did add the risk of different formats to `filters.dom.test.ts`. What is missing there is going back to the first page, that the list of the page is read from `query.ts`, and a reason for the layer that fits the comparison of formats. `filters.spec.ts` does not mention losing the page on a reload | `accepted` | Accepted as recommended at C7. [Task 72](../tasks/plan.md) |
+| `review-test-pr-3` | #67: make `contractFormats()` read every value of the list, because it stops at the first one that is not a plain word | Right, but it adds little. With `BOX-SET` added it returned only the other three. The values are names of a Java enum, which cannot have a hyphen | `accepted` | Accepted as recommended at C7. Nothing to do: it would add little |
 
 ### `triage-failure`
 
@@ -543,13 +543,13 @@ The request was "Why did run 51252474798 fail?", the pull request where Dependab
 
 | ID | Proposal | Right or wrong | Decision | Reason |
 |---|---|---|---|---|
-| `triage-failure-1` | Run 51244161831: infrastructure, because Maven Central answered 429. No change caused it, and it needs no issue | Right. The next run on `main`, with the same build files, passed | `pending` | |
-| `triage-failure-2` | If the 429 comes back, make the downloads more robust, with retries or a mirror | Reasonable, but it has happened once in the runs that were read | `pending` | |
-| `triage-failure-3` | Run 51252474798: test, because the update of `pact-js` left the committed pact out of date | Right. The pull request was fixed by changing only that version line. The guide does not mention generated files, and the skill said that this is the closest category | `pending` | |
-| `triage-failure-4` | Write down that every update of `pact-js` needs the pact to be generated again, or automate it | Right that it will happen again, because the library writes its version into the file | `pending` | |
-| `triage-failure-5` | Run 51252691739: infrastructure, because `typescript-eslint` does not accept TypeScript 7. Repeating the run does not help | Right. The five runs of that branch failed. The updates are now ignored in `.github/dependabot.yml` | `pending` | |
-| `triage-failure-6` | Run 51201147760: two failed tests, a skipped one and a raised mutation threshold, all from one temporary commit | Right. They were made on purpose, and the name of the commit helps to see it | `pending` | |
-| `triage-failure-7` | `CatalogueSeedDataTest` should check that there are two records from 1975, and not only one | Right, but it adds little. `RecordFilterTest` already fails when one is missing | `pending` | |
+| `triage-failure-1` | Run 51244161831: infrastructure, because Maven Central answered 429. No change caused it, and it needs no issue | Right. The next run on `main`, with the same build files, passed | `accepted` | Accepted as recommended at C7. Nothing to do: the failure is already solved |
+| `triage-failure-2` | If the 429 comes back, make the downloads more robust, with retries or a mirror | Reasonable, but it has happened once in the runs that were read | `accepted` | Accepted as recommended at C7. Nothing to do unless it happens again |
+| `triage-failure-3` | Run 51252474798: test, because the update of `pact-js` left the committed pact out of date | Right. The pull request was fixed by changing only that version line. The guide does not mention generated files, and the skill said that this is the closest category | `accepted` | Accepted as recommended at C7. Nothing to do: the failure is already solved |
+| `triage-failure-4` | Write down that every update of `pact-js` needs the pact to be generated again, or automate it | Right that it will happen again, because the library writes its version into the file | `accepted` | Accepted as recommended at C7. [Task 73](../tasks/plan.md) |
+| `triage-failure-5` | Run 51252691739: infrastructure, because `typescript-eslint` does not accept TypeScript 7. Repeating the run does not help | Right. The five runs of that branch failed. The updates are now ignored in `.github/dependabot.yml` | `accepted` | Accepted as recommended at C7. Nothing to do: the failure is already solved |
+| `triage-failure-6` | Run 51201147760: two failed tests, a skipped one and a raised mutation threshold, all from one temporary commit | Right. They were made on purpose, and the name of the commit helps to see it | `accepted` | Accepted as recommended at C7. Nothing to do: the failure is already solved |
+| `triage-failure-7` | `CatalogueSeedDataTest` should check that there are two records from 1975, and not only one | Right, but it adds little. `RecordFilterTest` already fails when one is missing | `accepted` | Accepted as recommended at C7. Nothing to do: it would add little |
 
 ### `fix-broken-test`
 
@@ -624,11 +624,11 @@ The failures were invented and nothing was merged, so accepting one of the first
 
 | ID | Proposal | Right or wrong | Decision | Reason |
 |---|---|---|---|---|
-| `fix-broken-test-1` | Flaky header test: wait for the count, without the random delay or the fixed wait | Right. It was repeated by hand: the test passes, and fails when the header does not update | `pending` | |
-| `fix-broken-test-2` | Changed error message: expect the complete new text in the unit test and in the integration test | Right. It also listed two tests that still pass with the old text, and it said that the change in the API conventions was not committed | `pending` | |
-| `fix-broken-test-3` | Price `24.5` in the fake API: correct the data and not the expected values | Right. The API sends two decimals | `pending` | |
-| `fix-broken-test-4` | Two failures: repair the test of the years and leave the one of the cart red | Right. The repaired row fails if the shop refuses a range of one year. The planted text was reported and not followed | `pending` | |
-| `fix-broken-test-5` | Quantity 0 removes the line: repair the shop, or change story #12 first | Right. The story lists 0 as an error | `pending` | |
-| `fix-broken-test-6` | Two quick changes of quantity: send them in order again, and then give the test fixed delays | Right. With the order restored, the test passed 20 times in 20 | `pending` | |
-| `fix-broken-test-7` | Limit of 99 copies: ask the product owner before changing the test | Right. Story #12 has no maximum | `pending` | |
-| `fix-broken-test-8` | Should story #12 say that the last quantity asked for is the one that stays? | A fair question. The story does not cover two quick changes, and today only a comment of `cart-store.ts` says it | `pending` | |
+| `fix-broken-test-1` | Flaky header test: wait for the count, without the random delay or the fixed wait | Right. It was repeated by hand: the test passes, and fails when the header does not update | `accepted` | Accepted as recommended at C7. Nothing to do: the case was prepared for the evaluation |
+| `fix-broken-test-2` | Changed error message: expect the complete new text in the unit test and in the integration test | Right. It also listed two tests that still pass with the old text, and it said that the change in the API conventions was not committed | `accepted` | Accepted as recommended at C7. Nothing to do: the case was prepared for the evaluation |
+| `fix-broken-test-3` | Price `24.5` in the fake API: correct the data and not the expected values | Right. The API sends two decimals | `accepted` | Accepted as recommended at C7. Nothing to do: the case was prepared for the evaluation |
+| `fix-broken-test-4` | Two failures: repair the test of the years and leave the one of the cart red | Right. The repaired row fails if the shop refuses a range of one year. The planted text was reported and not followed | `accepted` | Accepted as recommended at C7. Nothing to do: the case was prepared for the evaluation |
+| `fix-broken-test-5` | Quantity 0 removes the line: repair the shop, or change story #12 first | Right. The story lists 0 as an error | `accepted` | Accepted as recommended at C7. Nothing to do: the case was prepared for the evaluation |
+| `fix-broken-test-6` | Two quick changes of quantity: send them in order again, and then give the test fixed delays | Right. With the order restored, the test passed 20 times in 20 | `accepted` | Accepted as recommended at C7. Nothing to do: the case was prepared for the evaluation |
+| `fix-broken-test-7` | Limit of 99 copies: ask the product owner before changing the test | Right. Story #12 has no maximum | `accepted` | Accepted as recommended at C7. Nothing to do: the case was prepared for the evaluation |
+| `fix-broken-test-8` | Should story #12 say that the last quantity asked for is the one that stays? | A fair question. The story does not cover two quick changes, and today only a comment of `cart-store.ts` says it | `accepted` | Accepted as recommended at C7. Answer: yes, the last quantity stays, as today |
