@@ -37,6 +37,8 @@ updates:
 
   # npm: the frontend (Vite + Vitest + Pact JS), the Playwright suite (e2e/) and the test
   # report (allure/) each have their own package.json and lockfile.
+  # An update of @pact-foundation/pact fails in the `contract` job until the pact is
+  # generated again: docs/test-strategy.md, "Contract testing", "Updating `pact-js`".
   - package-ecosystem: "npm"
     directories:
       - "/frontend"
