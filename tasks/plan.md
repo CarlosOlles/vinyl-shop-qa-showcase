@@ -115,7 +115,7 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - [x] 75 Cart count is right after leaving the page quickly *(MEDIUM; found by 68, not a C7 prerequisite)*
 - [x] 76 Test the message of a refused cart change *(LOW; found by 68, not a C7 prerequisite)*
 - [x] 77 Pin the limit of the cart wait *(LOW; found by 75, not a C7 prerequisite)*
-- [ ] C7 Checkpoint: Phase 3 complete *(owner sign-off)*
+- [x] C7 Checkpoint: Phase 3 complete *(owner sign-off)*
 
 ### Phase 4: v2 and the first simulated bugs
 *Proposed on 2026-12-25. The cards follow the recommended answers to the [open questions](#open-questions-of-phase-4); another answer changes the cards that it names. Nothing starts before C7.*
