@@ -1,3 +1,18 @@
+## Review report (2026-12-24, round 2): APPROVED
+
+Reviewed `8fd8d05` (PR #102), up to date with `main`. No blocking issues. Only "Summary" in `docs/ai-in-qa.md` and this card changed since round 1.
+
+- **Finding 1, mixed versions: fixed.** The summary now names the three totals that join runs of different versions, with the 28 of 35 of the first `fix-broken-test`. The numbers match the sections and cards 62, 64 and 65: 8 + 27 checks, the two unit cases of `write-tests`, and two of the eight results of `triage-failure`. "What has not been tested" says that four of the eight cases of `fix-broken-test` and of `triage-failure` have run with the final text, and that is right.
+- **Finding 2, the 50 proposals: fixed.** The text says that `explore-feature-3` came from a run without the skill.
+- **Findings 3 and 4, optional: also done.** The requests are "almost the same", and the line for `gh skill` is in the list of what has not been tested.
+- Only owned paths differ from `main`, and there are no secrets.
+
+**Tests:** `traceability-check.mjs` passes, no relative link is broken, and the six frontmatters parse. The Gradle and npm suites were not run locally, because no code changed. The pull request is merged only if `pr-gate` is green on the final commit.
+
+**Skills invoked:** none new in this round. In round 1: `documentation-and-adrs`, `anthropic-skills:skill-creator`; `code-review-and-quality` preloaded.
+
+---
+
 ## Review report (2026-12-24, round 1): CHANGES_REQUESTED
 
 Reviewed `2d25f85` (PR #102), up to date with `main`, clean working copy, `pr-gate` green. The numbers add up and the documents fit together. The summary, which is what most readers will read, needs two corrections. Both are in `docs/ai-in-qa.md`, "Summary".
@@ -52,7 +67,7 @@ Reviewed `2d25f85` (PR #102), up to date with `main`, clean working copy, `pr-ga
 **Verification:**
 - [x] Every statement about a skill matches its `SKILL.md`, and every example matches the card it comes from.
 - [x] Every relative link in the changed documents resolves, and `node .github/scripts/traceability-check.mjs` passes.
-- [ ] `pr-gate` is green.
+- [x] `pr-gate` is green.
 
 **Dependencies:** 60, 61, 62, 63, 64, 65
 
