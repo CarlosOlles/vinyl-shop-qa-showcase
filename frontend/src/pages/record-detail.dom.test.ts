@@ -4,7 +4,8 @@
  *
  * - Pyramid layer: unit, with an emulated DOM (Vitest and jsdom, `npm test`).
  * - Risk covered: a wrong link looks like a broken shop; "Try again" does nothing, or
- *   loses the keyboard focus; the tab keeps the title of something else.
+ *   loses the keyboard focus; the tab keeps the title of something else; an error
+ *   message from the API runs as HTML.
  * - Why this layer: it is the code between the logic and the screen, and every answer
  *   can be prepared here. What to show for each answer is tested without a DOM
  *   (record-detail.test.ts); deep links and reloads in e2e/tests/navigation.spec.ts.
@@ -96,6 +97,18 @@ it('says that a record does not exist and leads back to the catalogue', async ()
   expect(heading()).toBe('Record not found');
   expect(document.title).toBe('Record not found | Vinyl Shop');
   expect(control('Back to the catalogue').getAttribute('href')).toBe('/');
+});
+
+// Edge case: an error detail that holds HTML. As markup, the image would fail to load and
+// run its `onerror`; as text, the shopper just sees it.
+it('shows the detail of an error as text, never as HTML', async () => {
+  const detail = 'No record for <img src="x" onerror="alert(1)"> today.';
+  api.on('GET /api/records/42', problem(400, detail));
+
+  await openRecord('/record.html?id=42');
+
+  expect(announced('alert')).toEqual([detail]);
+  expect(document.querySelector('main img')).toBeNull();
 });
 
 it('offers to try again when the record cannot be loaded, and then shows it', async () => {
