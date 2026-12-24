@@ -1,3 +1,29 @@
+## Review report (2026-12-24, round 1): CHANGES_REQUESTED
+
+Reviewed `a5bfdac` (PR #100). The skill, the evaluation cases and the isolation of the shop are good. Two corrections are required.
+
+### Required
+
+1. **The frontmatter of `SKILL.md` is not valid YAML** (line 3, `description`). The text is not quoted and contains `implement its test: unit, slice, ...`; a colon followed by a space starts a new key. `js-yaml` ("bad indentation of a mapping entry", column 363) and `yaml` ("Nested mappings are not allowed in compact mappings") both reject the whole block. The other three skills parse with both. How Claude Code treats it was not checked. If it drops the block, `context: fork` and `disallowed-tools` go with it, and with them the limits of ADR 0009. The evaluation could not see this, because its agents were given the path of the file. It also takes the ground from "the list is identical to the one that was tested": the list is identical, but the block around it does not parse.
+   **Fix:** reword it without a colon and a space (for example "its test, which can be unit, slice, ..."), or quote the value. Then parse the frontmatter with a YAML parser, check that `context` and the 34 entries of `disallowed-tools` are there, and record it in the card.
+2. **The results of the API and browser cases do not match their checks.** `docs/ai-in-qa.md` says 8 of 8 and 7 of 8 (API), and 8 of 8 twice (browser). Each of these cases has 7 files in `graders/`. For the other three cases, and for every case of the other skills, the total is the number of files. The same numbers are in the card and in the text of the PR (32 of 32 and 26 of 32; the graders add up to 30).
+   **Fix:** go back to the grading and correct the numbers in the three places. If an eighth check was really used, add it to `graders/`. Do not only change the total: say which checks passed.
+
+### Checked, no problem
+
+- **Gap of the two carts (`write-tests-5`): confirmed.** In a scratch copy, with `CartService.changeQuantity` also applied to every other cart, `:app:test` passes 358 of 358. No test in `CartServiceTest`, `CartServiceIntegrationTest` or `CartRepositoryTest` compares two carts that hold the same record. Against a shop built with that bug, `CartApiTest` fails 1 of 10, in the quantity of the other cart (expected 4, actual 7). That test is only `regression`, so it runs at night. The proposal for a new card is justified.
+- **`compose.yml`: isolated.** Started, rebuilt with the bug and removed with `down -v --rmi local`, with its own project name and port 8162. The database takes no port on the host. The list of images, with the id of `vinyl-shop-app:local`, and the list of volumes are the same before and after.
+- **What was not tested is said** in the document: the limits, whether Claude chooses the skill by itself, contract, slice and service tests, and that the two unit cases ran only with the first version.
+- **Rewritten tests:** the diffs of the four were compared with the originals, and the comparison in the card is right. The two unit tests were run again next to the originals and pass (`CartTest` 24 of 24, `cart-store.test.ts` 21 of 21). The rewritten API and browser tests were read, not run.
+- The list of denied tools is the same as in the document. `traceability-check.mjs` passes. `pr-gate` is green on `a5bfdac`, but the branch is behind `main`: update it before the next handoff.
+- Only owned paths changed, and there are no secrets. The record of skills has evidence for each one.
+
+**Tests:** `:app:test` 358 of 358 (with the bug, on purpose); `CartApiTest` 10 of 10 on the correct shop.
+
+**Skills invoked:** `test-driven-development`, `anthropic-skills:skill-creator`, `documentation-and-adrs`; `code-review-and-quality` preloaded.
+
+---
+
 # Task 62: Skill write-tests
 
 **Priority:** MEDIUM
