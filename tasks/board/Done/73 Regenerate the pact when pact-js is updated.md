@@ -13,7 +13,7 @@
 
 **Verification:**
 - [x] The command in the text, run with another version of `pact-js` in a temporary worktree, changes only the version line, and the `contract` checks then pass.
-- [ ] `pr-gate` is green.
+- [x] `pr-gate` is green.
 
 **Dependencies:** 28, 34
 
@@ -29,6 +29,34 @@
 
 **Notes:**
 - The proposal was to write it down or to automate it. Writing it down is enough: a workflow that commits to the pull requests of Dependabot would need permission to write, for something that takes one command.
+
+## Review report (round 1, 2026-12-24): APPROVED
+
+Reviewed at `72ca254`. No blocking findings.
+
+**Trial, repeated in my own temporary worktree** (never committed, removed afterwards). I changed `package.json` and the lockfile as Dependabot does, starting from 17.1.5.
+
+| | 17.1.6 | 17.1.4 |
+|---|---|---|
+| `./gradlew contractTest` | passes (run in PowerShell) | passes (run in Bash) |
+| Lines changed in the pact | 3: `pact-js`, `ffi` 0.5.8 to 0.5.14, `models` 1.3.16 to 1.3.18 | 1: `pact-js` |
+| Drift check before staging the new pact | fails | not repeated |
+| `./gradlew contractTest :app:openApiCheck --rerun-tasks`, with the new pact staged | passes: 14 consumer tests, 14 provider tests | not repeated |
+| Drift check with the new pact staged | passes | not repeated |
+
+**Different from the card, and right.** The card says that only the version line differs. With 17.1.6 that is false, so the text also allows the versions of `ffi` and `models`. The handoff and the pull request say so. `interactions` and `pactSpecification` do not change with either version.
+
+**Text**
+- The example is the real difference of run 51252474798, and the name of the step matches `pr.yml`.
+- `contractTest` installs the new version, writes the pact and then verifies the API, as step 1 says (`app/build.gradle.kts`).
+- The comment in `dependabot.yml` names an existing section. No setting changed.
+- Only the owned paths change. No secrets.
+
+**Skill record:** complete, with evidence. Skipping `test-driven-development` is right, because no behaviour changes.
+
+**`pr-gate`:** green at `72ca254`. `main` had moved, so it is merged into the branch, and the pull request is merged only if `pr-gate` is green again on the last commit.
+
+**Skills used in the review:** `code-review-and-quality` (preloaded), `documentation-and-adrs`.
 
 ## Handoff (2026-12-24, round 1)
 
