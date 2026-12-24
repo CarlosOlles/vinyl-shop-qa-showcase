@@ -70,6 +70,25 @@ One Allure report has every test of every layer, with its duration and its histo
 |---|---|
 | [<img src="docs/images/allure-report.png" alt="Allure report: 626 tests, 100% passed, grouped by layer, with the UI E2E specs unfolded.">](https://carlosolles.github.io/vinyl-shop-qa-showcase/allure/) | [<img src="docs/images/allure-test-steps.png" alt="The golden path test in Allure: a shopper searches, filters, adds two records and gets the right total. It shows the steps, their durations and the history of three runs.">](https://carlosolles.github.io/vinyl-shop-qa-showcase/allure/) |
 
+## AI in QA
+
+Six Claude Code skills, versioned in [`.claude/skills/`](.claude/skills/), help with the testing work:
+
+| Skill | What it does |
+|---|---|
+| `story-to-test-cases` | Proposes the test cases of a story, each at the lowest layer that can catch the problem |
+| `explore-feature` | Tries a feature of the running shop in a browser and looks for bugs and missing cases |
+| `write-tests` | Writes the test of an accepted case and proves that it can fail |
+| `review-test-pr` | Reviews the tests of a pull request against the quality bar |
+| `triage-failure` | Finds out why a run failed and drafts the bug issue |
+| `fix-broken-test` | Repairs a test, only when the test is what is wrong |
+
+**A real example.** `explore-feature` was asked to explore the cart. It lost the answer to a change of quantity on purpose, and the page said "The cart could not be changed", with 2 copies. After a reload there were 7: the server had saved the change. The bug was repeated by hand, and the owner decides what to do with it.
+
+**They also get things wrong.** In its first version, `fix-broken-test` rightly refused to change a test that had found a bug. The session that had called it then changed the test itself. The skill was corrected, and two of the six (`review-test-pr` and `triage-failure`) still add little to what Claude does without them.
+
+**A person decides.** No skill merges a pull request or opens an issue: they propose, and their changes stay uncommitted. [AI in QA](docs/ai-in-qa.md) has the evaluation of each skill, with and without it, and what it got wrong.
+
 ## Where to look
 
 - [Test strategy](docs/test-strategy.md): what is tested at each layer, when it runs and why.
@@ -77,6 +96,7 @@ One Allure report has every test of every layer, with its duration and its histo
 - [How the report is built](allure/README.md), and what is kept out of a public page.
 - [Project plan](vinyl-shop-qa-showcase-plan.md): scope, test pyramid, pipelines and the binding decisions (D1–D12).
 - [Backlog](tasks/README.md): the task board and its workflow; the ordered index is in [`tasks/plan.md`](tasks/plan.md).
+- [AI in QA](docs/ai-in-qa.md): the six QA skills, how they were evaluated and what they got wrong.
 - [AI-assisted development](docs/ai-assisted-development.md): how Claude Code skills, the board and the orchestrator work together.
 
 ## Running it locally

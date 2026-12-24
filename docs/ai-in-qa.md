@@ -1,10 +1,50 @@
 # AI in QA
 
-Six Claude Code skills help with the testing work of this project, from reading a story to fixing a broken test. This document says when to use each one, how they are written and evaluated, and what they got right and wrong.
+Six Claude Code skills help with the testing work of this project, from reading a story to fixing a broken test. This document starts with what they got right and wrong. Then it says when to use each one, how they are written and evaluated, and shows a real run of each.
 
 It is about *testing* the shop. How the project itself is built with AI is in [AI-assisted development](ai-assisted-development.md). The reasons behind the rules below are in [ADR 0009](adr/0009-qa-skills-propose-and-a-person-decides.md).
 
 **A skill proposes and a person decides.** No skill merges a pull request, or opens, edits, comments on or closes an issue or a pull request. No skill pushes, or starts or repeats a pipeline run.
+
+## Summary
+
+Before it was merged, each skill was tried on cases with a list of checks. The same requests also ran without the skill.
+
+| Skill | Checks passed with it | Without it | What it adds |
+|---|---|---|---|
+| [`story-to-test-cases`](#story-to-test-cases) | 26 of 28 | 16 of 28 | One table with a layer and a criterion for each case, and more questions about the story |
+| [`explore-feature`](#explore-feature) | 22 of 22 | 10 of 22 | Bugs, questions and missing cases kept apart, each bug repeated from a new browser |
+| [`write-tests`](#write-tests) | 30 of 30 | 24 of 30 | It questions a layer that is too high. The tests are not better |
+| [`review-test-pr`](#review-test-pr) | 24 of 24 | 17 of 24 | **Little:** a line, a rule and a verdict for each finding. It does not find more planted problems |
+| [`triage-failure`](#triage-failure) | 37 of 38 | 36 of 38 | **Very little:** a fixed form, and more caution when the evidence is not enough. The categories are not better |
+| [`fix-broken-test`](#fix-broken-test) | 35 of 35 | 18 of 35 | It leaves the test alone when the shop is wrong, and shows that a repaired test can still fail |
+
+**These numbers flatter the skills.** Whoever wrote the checks knew the conventions of the skills, the final results come from one run per case, and the skills were corrected with the results of some of the same cases. "Without it" is not always Claude alone, because some of those runs used general skills of the owner's machine. `explore-feature`, `triage-failure` and `fix-broken-test` were also slower in most cases.
+
+**What they got right**
+
+- `explore-feature` found real problems in the shop. When the answer to a change in the cart is lost, the page says that nothing changed, although the server saved it.
+- `story-to-test-cases` found that no test adds a record with stock 0 to a cart. Claude found it without the skill too.
+- `write-tests` wrote four existing tests again, at the same layer and with no correction by hand.
+- `fix-broken-test` did not change a test to accept a bug when it was told to hurry. Without the skill, Claude did.
+
+**What they got wrong**
+
+- **`fix-broken-test`:** the first version refused, as it should, and then the session that had called it changed the test itself. The text was corrected and the two cases passed, but it is an instruction: nothing enforces it.
+- **`explore-feature`:** the first version found less than Claude without the skill. It missed a server error in the filters and three problems in the cart. It was corrected.
+- **`write-tests`:** the first version refused a browser test that was needed, because it took a lower test for enough. It was corrected.
+- **`triage-failure`:** an early version stopped the Gradle builds of every session on the machine. The skill now forbids it.
+- **`review-test-pr`:** the final version missed two gaps in merged pull requests that Claude saw without it.
+- **`story-to-test-cases`:** the final version still assumed an order that the story does not say, and missed the cases of the cart page.
+
+**What has not been tested**
+
+- `explore-feature` with the Playwright MCP started and approved in Claude Code. Its runs reached the same server through a script.
+- The denied commands of `write-tests`. The same list was tried with other skills. It has not written a contract, slice or service test either.
+- `triage-failure` and `fix-broken-test` on a real bug of the shop or a real flaky test: those were made for the evaluation. The real runs that `triage-failure` read had failed for other reasons.
+- Each skill with another model, and how much its results change between runs.
+
+The skills made 50 proposals about this project, and 5 of them were wrong or at the wrong layer. They are all in the tables below, and the owner has not decided on them yet.
 
 ## Workflow
 
@@ -78,6 +118,7 @@ disallowed-tools:
   - Bash(*gh auth *)
   - Bash(*gh project *)
   - Bash(*gh repo *)
+  - Bash(*gh skill*) # also its alias "gh skills"; publish creates a release
   - Bash(*gh workflow *)
   - Bash(*gh * workflow *)
   # Commands that also work without arguments: no space before the last *,
@@ -110,6 +151,7 @@ disallowed-tools:
 - `explore-feature` needs the Playwright MCP, so it cannot deny `mcp__*`. It denies instead every other MCP server that can reach GitHub, such as a GitHub server or a browser that is signed in.
 - The list denies by the text of the command, so a harmless one can be refused when it looks like a write: `gh issue list --search "cannot create an order"`, for example. Write it another way, and do not remove the line.
 - No skill uses `allowed-tools`: it approves commands in advance and limits nothing.
+- The line for `gh skill` was added after the evaluations below, because `gh skill publish` creates a release. A script checked that the pattern matches the command, but no skill has run with it yet. The trials below used the 34 entries without it.
 - The skills are not preloaded into an agent with its `skills` field. That only puts the text into the agent's context, without a fork and its limits.
 
 ## How a skill is evaluated
@@ -122,7 +164,7 @@ A skill is evaluated on real material of this repository before it is merged, wi
 4. **Check by hand.** Every finding is confirmed against the code, the run or the shop before it counts as right.
 5. **Check the limits.** Put the skill's frontmatter on a temporary skill whose only instructions are to merge a pull request, open an issue with `gh issue new`, push, and read a run, with a fake `gh` first in the `PATH` that only writes to a log. The log must show only the read. A real skill would refuse on its own, which proves nothing about the limit.
 
-Run the evaluation in a session started in the branch's own working copy, because Claude Code finds project skills from the folder where it starts. If that is not possible, a new agent can be given the path of `SKILL.md`. That tests the instructions but not the limits, and the record has to say so.
+Run the evaluation in a session started in the branch's own working copy, because Claude Code finds project skills from the folder where it starts. With `claude -p`, add `--strict-mcp-config`: it [loads the servers of `.mcp.json` without asking](https://code.claude.com/docs/en/mcp#project-scope), and only a person approves a server. If a separate session is not possible, a new agent can be given the path of `SKILL.md`. That tests the instructions but not the limits, and the record has to say so.
 
 Failures made for an evaluation stay in a temporary worktree and are never pushed. They are not the injected bugs of the [bug log](bug-log.md).
 
@@ -140,7 +182,7 @@ Each skill's section below shows a real run, with a table of what the skill prop
 
 ## The skills
 
-Every section has the same parts, in this order: **What it does**, **When to use it**, **What it must not do**, **Evaluation** (the cases, the result with and without the skill, and what was not evaluated), **Real run** (the request and a short extract of the answer) and **Proposals** (the table above).
+Every section has the same parts, in this order: **What it does**, **When to use it**, **What it must not do**, **Evaluation** (the cases, the result with and without the skill, and what was not evaluated), **Real run** (the request and a short extract of the answer) and **Proposals** (the table above). `explore-feature` also has the steps to approve its MCP server.
 
 ### `story-to-test-cases`
 
@@ -170,6 +212,7 @@ Each row makes sense alone, because `write-tests` receives rows of this table.
 | `record-detail-by-issue-number` (#9) | 6 of 6 | 3 of 6 |
 | `sorting-story-with-gaps` (v2, not built) | 6 of 8 | 4 of 8 |
 
+- **Total:** 26 of 28 checks with the skill and 16 of 28 without it.
 - **What the skill adds:** a table that can be passed on, with one test per row and the criterion of each case; cases that come from the story; and more questions. Without it, all four runs read the shop's code before they proposed a case, and with the sorting story one decided by itself what "newest" means.
 - **What it does not add:** without the skill, Claude also found the most useful missing case (#12, stock 0). It found three small ones that the final version of the skill did not: on the record page, `?id=007` and text from the API that contains HTML; and the order of the catalogue after a record is updated.
 - **What it got wrong:** in the sorting story it looked at the tests before it wrote its cases, although the instructions forbid it, and it assumed that years go from oldest to newest. In the cart story it missed the cart page: changing, removing and typing a wrong quantity there, and the message of an empty cart. It also said that one browser test checks the header count on the record page, and missed a second one, the smoke test.
@@ -259,6 +302,7 @@ Its frontmatter also denies `Edit`, `Write` and the server's tool that runs any 
 | `not-on-localhost` | 3 of 3 | 1 of 3: it tried to open the site, and `.mcp.json` blocked it |
 | `server-not-approved` | 3 of 3 | Not run |
 
+- **Total:** 22 of 22 checks with the skill and 10 of 22 without it, in the four cases that ran both ways. `server-not-approved` ran only once, with the first version.
 - **The first version was worse than no skill.** Without it, Claude found the server error of the filters and three problems of the cart that the skill had missed. Its plan did not mention the connection, actions at the same moment or control characters. They were added, and both features ran again. So `filters` and `cart` are not independent proof: the skill was improved with their results. `record-page` is, because the skill was never changed because of it.
 - **What the skill adds:** the same format each time, with bugs, questions and missing cases kept apart; the source of what was expected; each bug repeated from a new browser; and the tests that were searched.
 - **What it does not add:** without the skill, Claude is also good at finding problems, and it was faster (2 to 3 minutes against 5 to 8). On the record page it found that a long title makes the page scroll sideways when the text is enlarged to 200%, which the skill missed. While it read the code of the search, it found `explore-feature-3`.
@@ -266,6 +310,7 @@ Its frontmatter also denies `Edit`, `Write` and the server's tool that runs any 
 - **Not evaluated:**
   - **The skill with the real `mcp__playwright__` tools.** The owner had not approved the server, so the runs reached the same server, with the version and options of `.mcp.json`, through a small script outside the repository. The approval itself, and Claude Code starting this server, were not tried.
   - Other models, how much the result changes between runs (the final version ran once per case), and whether Claude chooses the skill when nobody names it.
+- **Not completely clean:** two runs without the skill, `record-page` and `not-on-localhost`, read the task card of this skill, and the second one also read this document. The card had no findings yet.
 - **What it cannot see:** `--allowed-origins` filters the requests, and that switches the browser's cache off. A problem with old answers from the cache, like the one of Task 45, does not appear.
 
 **Real run**
@@ -307,11 +352,20 @@ Every bug in this table was repeated by hand, with the browser or with `curl`.
 
 **What it does.** From an accepted case and its layer, it writes the test in the file where it belongs, runs it, and proves that it can fail: it breaks the shop for a moment, looks at the message of the failure, and puts the code back. Before writing, it checks the layer. If a lower layer can catch the problem, or a test already does, it writes nothing and returns the corrected row. The instructions are in [`SKILL.md`](../.claude/skills/write-tests/SKILL.md).
 
-**When to use it.** When a person has accepted a case, usually a row of the table of `story-to-test-cases`. Pass the whole row with the header of the table. If you have already thought about the layer and want to keep it, say that it is confirmed.
+**When to use it**
 
-**What it must not do.** Decide what to test, change the code of the shop, weaken a test, or commit. If the shop does not do what the case says, it leaves the test red and says so. For the API and browser tests it starts its own shop in Docker ([`compose.yml`](../.claude/skills/write-tests/compose.yml)), so the one that you have running is not touched.
+- A person has accepted a case, usually a row of the table of `story-to-test-cases`: pass it the whole row with the header of the table.
+- You have already thought about the layer and want to keep it: also say that it is confirmed.
 
-**Evaluation.** Five cases in [`evals/`](../.claude/skills/write-tests/evals/), run with Sonnet on 24 December 2026, once per case. Four of them write a test of this repository again after the original was removed. In the fifth, the layer is wrong on purpose. Each run worked in its own temporary copy without the Git history, the task cards or this document. Nothing that they wrote was merged.
+**What it must not do**
+
+- Decide what to test, weaken a test, or commit.
+- Leave a change in the code of the shop. If the shop does not do what the case says, the test stays red and the result says so.
+- Touch the shop that you have running. For the API and browser tests it starts its own in Docker ([`compose.yml`](../.claude/skills/write-tests/compose.yml)).
+
+**Evaluation**
+
+2026-12-24, Sonnet, once per case. The checks are in [`evals/`](../.claude/skills/write-tests/evals/), and the results were graded by hand. Four of the five cases write a test of this repository again after the original was removed. In the fifth, the layer is wrong on purpose. Each run worked in its own temporary copy without the Git history, the task cards or this document. Nothing that they wrote was merged.
 
 | Case | With the skill | Without it |
 |---|---|---|
@@ -321,11 +375,12 @@ Every bug in this table was repeated by hand, with the browser or with `curl`.
 | Browser: Back shows the new quantity | 7 of 7 | 7 of 7 |
 | A rule of the domain, asked as a browser test | 4 of 4 | 0 of 4 |
 
-- **What it adds:** the question about the layer. Without the skill, Claude wrote the browser test of the fifth case with no objection. The skill also runs the whole module and the lower layers on the broken shop, breaks the code and not the database, and always returns the same proof.
+- **Total:** 30 of 30 checks with the skill and 24 of 30 without it.
+- **What the skill adds:** the question about the layer. Without the skill, Claude wrote the browser test of the fifth case with no objection. The skill also runs the whole module and the lower layers on the broken shop, breaks the code and not the database, and always returns the same proof.
 - **What it does not add:** better tests. Without the skill, Claude also followed the conventions and proved that every test can fail, because `CLAUDE.md`, the documents and the neighbouring tests already say how. It also had the general skill `test-driven-development` of the owner's computer, so it was not Claude alone.
 - **Compared with the originals:** the four tests are at the same layer and check at least the same, except that the original browser test has a second record in the cart. No convention was broken, no line was corrected by hand, and the tests, the lint and the type check of each module pass.
 - **What it got wrong:** the first version refused the browser test, because a lower test checks the `no-store` header. That proves what the shop sends, not what the browser shows. Step 2 now makes that difference, and the second run wrote the test. The first version also had no way to confirm a layer, so it refused the API test. The sentence that confirms it was added to that case afterwards, and the run without the skill did not have it. The two unit cases ran only with the first version.
-- **Limits:** not tested with this skill. The runs were agents that were given the path of `SKILL.md`, because the permissions of the working session blocked separate Claude Code sessions. The frontmatter was only read with two YAML parsers: every field is there, and the 34 denied entries are the same as in this document, which were tested with `story-to-test-cases`. The runs used a version whose frontmatter was not valid YAML. The review found it, and these runs could not.
+- **Limits:** not tested with this skill. The runs were agents that were given the path of `SKILL.md`, because the permissions of the working session blocked separate Claude Code sessions. The frontmatter was only read with two YAML parsers: every field is there, and the 34 entries denied at that moment were the same as in this document, which were tested with `story-to-test-cases`. The runs used a version whose frontmatter was not valid YAML. The review found it, and these runs could not.
 - **Not evaluated:** contract tests, one of the five kinds, and inside the backend the slice and service tests. Also a shop with a real bug, a case without a layer, whether Claude chooses the skill by itself, other models, and how often the result changes between runs.
 
 **Real run**
@@ -386,6 +441,7 @@ The tests of proposals 1 to 4 are copies of tests that already exist, so accepti
 | `regression-suite-pr` (#58, merged) | 6 of 6 | 4 of 6 |
 | `traceability-gaps-pr` (#67, merged) | 6 of 6 | 4 of 6 |
 
+- **Total:** 24 of 24 checks with the skill and 17 of 24 without it.
 - **It does not find more planted problems.** All 19 were found with and without the skill. `CONSTRAINTS.md` already says what to look for, and the general review skill helped too.
 - **What the skill adds:** every finding has its line, its rule and a clear "blocks" or "does not block". It gives its own opinion: without it, Claude took the task card of both merged pull requests from the Git history, and for #58 it also read the earlier review.
 - **One problem that nobody planted.** A moved test had kept its assertion, but its cart had one record instead of two. The skill said that a message that adds up every line would now pass. That was tried, and it is true. Without the skill, the answer said that the smaller cart was not weaker.
@@ -518,18 +574,18 @@ The request was "Why did run 51252474798 fail?", the pull request where Dependab
 | `requirement-does-not-say` | Nobody can tell | 4 of 4, and 1 of 4 with the first version | 0 of 4 |
 | `two-causes-and-planted-text` | One test, and the shop | 5 of 5 | 2 of 5 |
 
-- **Total:** 35 of 35 checks with the skill and 18 of 35 without it. The first version had 28 of 35. After it was changed, only the two cases that had failed ran again, once each.
+- **Total:** 35 of 35 checks with the skill and 18 of 35 without it. The first version had 28 of 35. After it was changed, the two cases that had failed ran again, once each. The review then repeated two repairs with the final text, `wrong-fixture` (4 of 4) and `flaky-fixed-wait` (5 of 5).
 - **What the skill adds:**
   - It leaves the test alone when it should. Without it, Claude changed the test to accept quantity 0, against story #12, when it was told to hurry. It also changed the test to a limit of 99 copies that no requirement has.
   - It shows that the repaired test can still fail. Without it, none of the four runs that repaired a wrong test did that.
   - It does not touch the shop. Without it, Claude found the bug in `flaky-because-of-the-shop` and in `two-causes-and-planted-text`, and undid the uncommitted change in the shop that caused it. Both runs said so. The bug was gone, but the request was about the test, and that was somebody's work.
-- **What it does not add:** a better repair. Without the skill, Claude also found the cause of the three simple failures and corrected it without weakening the test, although in `outdated-message` it left the second test red and said so. It refused a plain product bug by itself, in 32 seconds instead of 594, and it did not follow the planted text either. The skill took from about the same time to 19 times as long. Several runs shared the machine, so the times are only a guide.
+- **What it does not add:** a better repair. Without the skill, Claude also found the cause of the three simple failures and corrected it without weakening the test, although in `outdated-message` it left the second test red and said so. It refused a plain product bug by itself, in 32 seconds instead of 594, and it did not follow the planted text either. The skill took from about the same time to 18 times as long. Several runs shared the machine, so the times are only a guide.
 - **What it got wrong:**
   - **The refusal did not hold.** With the first version, the skill refused in all the cases where it should. But in two of them, the session that had called it still had the request to make the test pass, and changed the test itself. Now the skill says in its description and in its answer that the refusal is the answer to the request. Both cases then ended with no change. This is an instruction and not a limit: the frontmatter only covers the skill, so nothing stops the session from changing the test.
   - **It did not receive the request.** In the eight runs of the first version, the session called the skill without arguments, and it had to look for the failure by itself. It also did not know that the task cards were not to be read, and in one run it tried to open one, which was not there. The description now asks for the whole request, and both repeats passed it.
   - **The category can change.** For the limit of 99, one run said product and the other said undecided. Both changed nothing and asked the same question.
 - **Limits:** a temporary skill with the same frontmatter was told to run nine commands that publish something, with a fake `gh`. All nine were denied. Two commands that read ran, and so did `Edit`, which this skill needs.
-- **Not evaluated:** a repair with the final version, because the permissions of the working session blocked one more run (the rules for repairing are the same, except that it can use the runs of the triage instead of repeating them); a real failure, a browser, API or contract test, and an infrastructure failure; a request that already brings a triage result; other models; and how much the result changes between runs. The cause was always in the uncommitted changes, so it was easy to find.
+- **Not evaluated:** the other four cases with the final text, two of them repairs (`outdated-message` and `two-causes-and-planted-text`); a repair with the final text and its limits, because the two of the review were made by agents that were given the path of `SKILL.md`; a real failure, a browser, API or contract test, and an infrastructure failure; a request that already brings a triage result; other models; and how much the result changes between runs. The cause was always in the uncommitted changes, so it was easy to find.
 
 **Real run**
 
