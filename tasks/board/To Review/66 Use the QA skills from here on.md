@@ -33,7 +33,7 @@
 
 ## Handoff (2026-12-24, round 1)
 
-**PR:** PR_URL
+**PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/102
 
 **Done**
 - `docs/ai-in-qa.md`: a summary at the start (checks with and without each skill, what was right, wrong and not tested), a total in every evaluation, and the `write-tests` section in the same format as the others.
