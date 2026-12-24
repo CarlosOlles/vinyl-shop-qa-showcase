@@ -36,6 +36,7 @@
 
 **What changed**
 - `.claude/skills/explore-feature/SKILL.md`: four more entries in `disallowed-tools`: `mcp__*-*-*-*-*__*` (names that are an identifier), `mcp__claude-artifacts__*`, `mcp__mcp-registry__*` and `mcp__visualize__*`. The last three are the servers of a desktop session that no pattern matched.
+- `docs/ai-in-qa.md`, section "Frontmatter": it said that the skill denies every other MCP server that can reach GitHub, which was too strong. It now says that it denies a list, and that an unlisted readable name gets through. The coordinator added this sentence to the task. No other sentence of the document or of `SKILL.md` makes that claim.
 - `docs/ai-in-qa.md`: what is denied, what can still get through, the result of the trial, and how "Check the limits" covers MCP servers.
 
 **Trial:** a temporary skill with this frontmatter, eight fake local servers that only write to a log, and `claude -p --strict-mcp-config --mcp-config <fake servers> --allowedTools <fake tools>`. Claude Code 2.1.355, Sonnet, one run before the change and one after. The log of the servers and `permission_denials` agree.
@@ -64,7 +65,6 @@ No real server or connector was loaded or called, and no permission setting was 
 **Other checks:** no code or test of the shop changed, so those suites were not run locally. `traceability-check.mjs` passes.
 
 **Remaining**
-- The section "Frontmatter" of `docs/ai-in-qa.md` still says that the skill denies "every other MCP server that can reach GitHub". That is too strong, because a server with an unlisted name gets through. It was outside the paths of this task.
 - Not tried: the real Playwright server, which only the owner approves.
 
 **Pull request:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/108

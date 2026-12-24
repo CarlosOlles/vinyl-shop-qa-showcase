@@ -156,7 +156,7 @@ disallowed-tools:
 ---
 ```
 
-- `explore-feature` needs the Playwright MCP, so it cannot deny `mcp__*`. It denies instead every other MCP server that can reach GitHub, such as a GitHub server or a browser that is signed in.
+- `explore-feature` needs the Playwright MCP, so it cannot deny `mcp__*`. It denies instead a list of servers by the shape of their name, such as GitHub servers, other browsers and the connectors of claude.ai. A server with a readable name that is not in the list still gets through: see [what it must not do](#explore-feature).
 - The list denies by the text of the command, so a harmless one can be refused when it looks like a write: `gh issue list --search "cannot create an order"`, for example. Write it another way, and do not remove the line.
 - No skill uses `allowed-tools`: it approves commands in advance and limits nothing.
 - The line for `gh skill` was added after the evaluations below, because `gh skill publish` creates a release. A script checked that the pattern matches the command, but no skill has run with it yet. The trials below used the 34 entries without it.
