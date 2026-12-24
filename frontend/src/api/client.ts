@@ -48,7 +48,9 @@ export function getJson<T>(path: string, fetchFn: typeof fetch = fetch): Promise
 }
 
 /**
- * Sends a change to `/api<path>` and returns the parsed JSON body.
+ * Sends a change to `/api<path>` and returns the parsed JSON body. The browser goes on
+ * sending it when the page closes: `keepalive`, for bodies up to 64 KiB
+ * (https://developer.mozilla.org/en-US/docs/Web/API/RequestInit#keepalive).
  *
  * @param method the HTTP method
  * @param path the endpoint path, starting with `/`
@@ -64,9 +66,10 @@ export function sendJson<T>(
 ): Promise<T> {
   const init: RequestInit =
     body === undefined
-      ? { method, headers: { Accept: 'application/json' } }
+      ? { method, keepalive: true, headers: { Accept: 'application/json' } }
       : {
           method,
+          keepalive: true,
           headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
           body: JSON.stringify(body),
         };

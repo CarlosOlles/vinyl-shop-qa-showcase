@@ -60,6 +60,9 @@ function createRow(line: CartLineView): Row {
   const label = element('label', 'Quantity');
   label.htmlFor = input.id;
   label.append(element('span', ` of ${title}`, 'visually-hidden'));
+  // One item of the line, so that a narrow screen cannot put them on different rows.
+  const quantityField = element('div', undefined, 'quantity');
+  quantityField.append(label, input);
   const inputError = element('p', undefined, 'error');
   inputError.id = `${input.id}-error`;
   inputError.setAttribute('role', 'alert');
@@ -110,7 +113,7 @@ function createRow(line: CartLineView): Row {
   });
 
   const item = element('li', undefined, 'cart-line');
-  item.append(record, label, input, lineTotal, remove, inputError);
+  item.append(record, quantityField, lineTotal, remove, inputError);
   return {
     item,
     update(current) {
