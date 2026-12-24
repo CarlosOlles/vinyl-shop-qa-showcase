@@ -32,7 +32,7 @@
 
 ## Handoff (2026-12-24, round 1)
 
-**PR:** PR_URL
+**PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/111
 
 **Done**
 - `cart.ts`: the label and its field are inside one `<div class="quantity">`, so they are a single item of the flex line and cannot wrap onto different rows. The `for`/`id` pair, the names and the order of the elements did not change.
@@ -56,7 +56,7 @@ At 375 pixels "Remove" no longer fits beside the amount and moves to its own row
 **Tests**
 - Red before the fix, against a stack built from the old code: `apart: label x 298-359, y 243-267; field x 16-120, y 304-334`, and the same for the second line. Green after it, and 10 of 10 with `--repeat-each=10`.
 - `npm --prefix e2e test` against the rebuilt stack: 17 of 17. `npm --prefix frontend test`: 196 of 196. Lint and type check pass in both. `traceability-check.mjs` passes.
-- `pr-gate`: GATE
+- `pr-gate`: see the checks of the pull request.
 
 **Skills used**
 - `write-tests`: wrote the test and the locator, and left the test red because the shop had the bug.
