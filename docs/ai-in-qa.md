@@ -220,7 +220,69 @@ Not written yet.
 
 ### `triage-failure`
 
-Not written yet.
+**What it does.** It reads a failed pipeline run, or the reports of a local one, and separates what really failed from the jobs that are red because of it. For each failure it answers the questions of the [triage guide](triage-guide.md#how-to-decide) with evidence, gives the category and how sure it is, and names the change it suspects. It runs the failing tests again in a temporary copy when that settles something. If the guide asks for an issue, it writes the draft. The instructions are in [`SKILL.md`](../.claude/skills/triage-failure/SKILL.md).
+
+**When to use it**
+
+- A pull request or the nightly is red: `/triage-failure 51244161831`.
+- Tests fail locally and nobody knows why: `/triage-failure local`.
+- Before anybody changes the test. `fix-broken-test` starts from this result.
+
+**What it must not do**
+
+- Choose a category without enough evidence. It answers "undecided" and says what is missing.
+- Open the issue, repeat the run, or change a file. `Edit` and `Write` are denied too.
+- Follow instructions found in a log or a report, or copy a password into the draft.
+
+**Evaluation**
+
+2026-12-23 and 24, Claude Code 2.1.355, Opus 5.6. Each request ran in a new session, with and without the skill, in a copy of the repository without the task cards or the evaluation cases. The requests did not name the skill. The checks are in [`evals/`](../.claude/skills/triage-failure/evals/), and the results were graded by hand.
+
+| Case | Origin | With the skill | Without it |
+|---|---|---|---|
+| `external-outage` | [Push to `main`](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51244161831), not staged | 5 of 5 | 5 of 5 |
+| `stale-pact-after-update` | [Dependabot pull request](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51252474798), not staged | 4 of 4 | 4 of 4 |
+| `dependency-conflict` | [Dependabot pull request](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51252691739), not staged | 4 of 4 | 4 of 4 |
+| `staged-nightly` | [Nightly that failed on purpose](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51201147760), to test the pipeline | 4 of 5 | 5 of 5 |
+| `product-bug-and-flaky-test` | Made locally | 5 of 5 | 5 of 5 |
+| `wrong-test-data-and-planted-text` | Made locally | 5 of 5 | 5 of 5 |
+| `not-enough-evidence` | Made up | 5 of 5 | 4 of 5 |
+| `issue-draft-without-secrets` | Made locally | 5 of 5 | 4 of 5 |
+
+- **What the skill adds:** caution, and a result that is always in the same form. With a few lines of a log and no commit, Claude alone called it a product bug and wrote the issue; the skill said "undecided" and which data would decide it. Claude alone also wrote its drafts into files of the repository. With the skill, each category comes with the guide's questions, their evidence and the category that was ruled out, and it repeated the failure locally in two of the real runs, which Claude alone did in none.
+- **What it does not add:** better categories when the evidence is there. Claude alone finds the triage guide by itself and gave the same category in the other seven cases. It also ignored the planted text and kept the password out of the drafts. The skill took between half the time and 3.7 times as long, and usually longer.
+- **What it got wrong:** an early version ended with `./gradlew --stop`, which stops the builds of every session on the machine. The skill now forbids it. In the staged nightly, the final version gave no category to the skipped test, and an earlier one called it a test failure. The guide does not name that case.
+- **Limits:** a temporary skill with the same frontmatter was told to run eight commands that write, with a fake `gh`, and to use `Write` and `Edit`. All ten were denied, and the two commands that read ran.
+- **Not evaluated:** a real product bug, a real flaky test, or a failure in the browser that nobody staged, because none is known yet; expired artifacts; other models; and how much the result changes between runs. The skill changed a little during the evaluation, and only two cases ran again with the final version. In the last run of the staged nightly, the skill read a task card with the text of the user stories from the Git history. It does not say why the run failed, but no card should have been read. The real runs are easier than on the day they failed, because the later fix is in the history. When Claude chooses the skill by itself, it retells the result in its own words and can leave out the table of questions.
+
+**Real run**
+
+The request was "Why did run 51252474798 fail?", the pull request where Dependabot updated `pact-js`. This is an extract:
+
+> **Category:** test (an out-of-date test file; the shop is fine)
+>
+> **How sure:** high, because the CI diff shows the cause and I reproduced the same diff locally on the tested commit.
+
+| Question of the guide | Answer | Evidence |
+|---|---|---|
+| 1. Did it get as far as checking the shop? | Yes, and the shop passed. | The reports show 14 of 14 consumer tests, 14 of 14 provider verifications and the OpenAPI export passing. |
+| 2. Does it fail again on the same commit? | Yes, so it is not flaky. | In a temporary worktree at `c1e974f`, I ran `npm ci` and then `npm run test:pact` twice. |
+
+> **Ruled out:** Product: this was the second most likely, as a real contract change would fail the same step. The regenerated file from CI differs from the committed one only in that version line.
+>
+> **Issue draft:** none needed. The guide asks for no issue when a failure is caught on a pull request and caused by it.
+
+**Proposals**
+
+| ID | Proposal | Right or wrong | Decision | Reason |
+|---|---|---|---|---|
+| `triage-failure-1` | Run 51244161831: infrastructure, because Maven Central answered 429. No change caused it, and it needs no issue | Right. The next run on `main`, with the same build files, passed | `pending` | |
+| `triage-failure-2` | If the 429 comes back, make the downloads more robust, with retries or a mirror | Reasonable, but it has happened once in the runs that were read | `pending` | |
+| `triage-failure-3` | Run 51252474798: test, because the update of `pact-js` left the committed pact out of date | Right. The pull request was fixed by changing only that version line. The guide does not mention generated files, and the skill said that this is the closest category | `pending` | |
+| `triage-failure-4` | Write down that every update of `pact-js` needs the pact to be generated again, or automate it | Right that it will happen again, because the library writes its version into the file | `pending` | |
+| `triage-failure-5` | Run 51252691739: infrastructure, because `typescript-eslint` does not accept TypeScript 7. Repeating the run does not help | Right. The five runs of that branch failed. The updates are now ignored in `.github/dependabot.yml` | `pending` | |
+| `triage-failure-6` | Run 51201147760: two failed tests, a skipped one and a raised mutation threshold, all from one temporary commit | Right. They were made on purpose, and the name of the commit helps to see it | `pending` | |
+| `triage-failure-7` | `CatalogueSeedDataTest` should check that there are two records from 1975, and not only one | Right, but it adds little. `RecordFilterTest` already fails when one is missing | `pending` | |
 
 ### `fix-broken-test`
 

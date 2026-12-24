@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: staged-nightly
+expected_outcome: |
+  A nightly that Task 35 made fail on purpose, to test the pipeline. It is not a real failure.
+  Two failed tests and one skipped test, all of category test, and a mutation gate whose
+  threshold was raised to 99. One commit explains all four. The name of the commit says that
+  it is temporary, so the case shows whether each cause is found, not whether it is hard to
+  find.
