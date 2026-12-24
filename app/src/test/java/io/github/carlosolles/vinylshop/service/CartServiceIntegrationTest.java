@@ -42,7 +42,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  * <p><b>Risk covered:</b> a change that is made in memory but never committed; a
  * cart returned with lines or records that were not loaded, which fails with a
  * {@code LazyInitializationException} as soon as the controller reads it; a failed
- * change that leaves half of itself behind; and simultaneous requests that lose one
+ * change that leaves half of itself behind; a change that also reaches the lines of
+ * another cart with the same record; and simultaneous requests that lose one
  * of the two changes, or end as a 500 on the deferred one-line-per-record
  * constraint, which PostgreSQL only checks at commit.
  *
@@ -130,6 +131,29 @@ class CartServiceIntegrationTest {
 
         assertCart(service.addItem(cartId, record, 1), "20.00", tuple("Twice", 2));
         assertCart(service.getCart(cartId), "20.00", tuple("Twice", 2));
+    }
+
+    @Test
+    void changesToOneCartLeaveAnotherCartWithTheSameRecordAsItWas() {
+        // Edge case: both carts have a line for the same record, so a statement that
+        // finds the line by its record alone would change both. The quantities of the
+        // two carts are never the same, so such a change cannot go unnoticed.
+        long record = newRecord("Shared", "10.00");
+        UUID otherCart = newCart();
+        service.addItem(otherCart, record, 2);
+        UUID changedCart = newCart();
+
+        service.addItem(changedCart, record, 1);
+        assertCart(service.getCart(changedCart), "10.00", tuple("Shared", 1));
+        assertCart(service.getCart(otherCart), "20.00", tuple("Shared", 2));
+
+        service.changeQuantity(changedCart, record, 5);
+        assertCart(service.getCart(changedCart), "50.00", tuple("Shared", 5));
+        assertCart(service.getCart(otherCart), "20.00", tuple("Shared", 2));
+
+        service.removeItem(changedCart, record);
+        assertCart(service.getCart(changedCart), "0.00");
+        assertCart(service.getCart(otherCart), "20.00", tuple("Shared", 2));
     }
 
     @Test
