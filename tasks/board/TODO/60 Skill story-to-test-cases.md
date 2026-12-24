@@ -1,3 +1,34 @@
+## Review, round 1 (2026-12-24): CHANGES_REQUESTED
+
+Reviewed at `68516db`. The skill is good and can stay as it is. Three statements in `docs/ai-in-qa.md` are wrong, and the owner decides at C7 from that text. No new evaluation run is needed.
+
+### Required
+
+1. **Proposal 3 (header count on the record page): "Only the nightly browser test checks it on that page" is false.** `e2e/tests/golden-path.spec.ts` line 51 checks `recordPage.header.cartLink` = `Cart (2)`, and it is `@smoke`, so it runs on every pull request. The skill's own row S-29 names only `cart.spec.ts`, although the run had opened `golden-path.spec.ts`. Correct the text (no unit test checks it, the browser tests do, one of them on every pull request) and say that the skill missed the smoke test.
+2. **Proposal 2 (price that changes later): "Only a comment in `CartLine` says it does" is false.** The published API says it too: `docs/openapi.yaml` line 417, "Current price of one copy", from `CartDto` line 53, and also `frontend/src/api/cart.ts` line 15. "No test changes a price" is right. This matters for the decision: the behaviour is already documented to API users, and only the story leaves it open.
+3. **"What it does not add" leaves out a third gap.** Without the skill, the run of #9 also found that no test of the record page checks that API text is not rendered as HTML (`without/record-detail-by-issue-number.md`, "The two gaps" and P3). The final version of the skill did not find it, as proposal 7 says. So Claude alone found three small gaps that the final skill missed, not two. Correct the document and the same sentence in the handoff below ("With and without the skill").
+
+### Optional
+
+- Proposal 6: `catalogue.test.ts` ("shows the API's detail for a Problem Details error") already uses a message with `<b>x</b>`, but checks only the string. The skill's row S-23 says so, and it helps the decision.
+
+### Verified
+
+- **Stock 0 gap (proposal 1): right.** In a throwaway worktree, `Cart.add` was changed to refuse a record with stock below 1. `:app:test` (358) and `:app:contractTest` (14) all stayed green. The API and browser cart tests add only records that are in stock.
+- **Proposal 5: right.** No request in `RecordControllerTest` or `api-tests` sends `size=1` to `/api/records`.
+- **Proposal 11, wrong layer: right.** `CatalogueServiceTest.catalogueIsOrderedByIdAscending` is a unit test, and row S-09 of the run says so.
+- **Counts match** between the document, the card, the PR and the graders: 7 + 7 + 6 + 8 = 28 checks, 26 with the skill and 16 without. The cart run has 37 cases, 33 with a test, 4 to write and 5 questions, and the extract is faithful.
+- **Order of work:** the logs of #8, #9 and #12 show the cases sent before the matrix, the tests or the code were opened. The sorting run looked first, as the document admits.
+- **Limits:** the `disallowed-tools` block is identical to the one in the document. The fake `gh` log has only the two reads.
+- **Story text** in the cart case is issue #12 without its layers. No file outside the owned paths, no secrets.
+- **Skill record:** complete and with evidence.
+
+**Tests:** `node .github/scripts/traceability-check.mjs` passes; `pr-gate` is green on `68516db`. The branch is one commit behind `main` (#94) and has to be updated before the merge.
+
+**Skills invoked:** `code-review-and-quality` (preloaded), `documentation-and-adrs`, `security-and-hardening`, `anthropic-skills:skill-creator`.
+
+---
+
 # Task 60: Skill story-to-test-cases
 
 **Priority:** MEDIUM
