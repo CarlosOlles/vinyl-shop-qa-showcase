@@ -4,8 +4,9 @@
  *
  * - Pyramid layer: unit, with an emulated DOM (Vitest and jsdom, `npm test`).
  * - Risk covered: the page asks for other records than its address says; a card or a
- *   link shows the wrong record; text from the API, error messages included, runs as
- *   HTML; "Try again" does nothing, or loses the keyboard focus.
+ *   link shows the wrong record; an answer with an error status is shown as records, or
+ *   as nothing; text from the API, error messages included, runs as HTML; "Try again"
+ *   does nothing, or loses the keyboard focus.
  * - Why this layer: it is the code between the logic and the screen, and every answer
  *   can be prepared here. What to show for each answer is tested without a DOM
  *   (catalogue.test.ts); real links, reloads and Back in e2e/tests/navigation.spec.ts.

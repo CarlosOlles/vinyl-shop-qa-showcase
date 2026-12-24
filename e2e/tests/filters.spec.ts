@@ -3,8 +3,9 @@
  *
  * - Layer: UI E2E, `@regression` (nightly).
  * - Risk covered: the form and the results disagree. A filter is not sent, an empty
- *   result looks like a broken page, or the controls stop showing the filters that
- *   apply and the next Apply silently drops them.
+ *   result looks like a broken page, a reload loses the filters or the page of the
+ *   results, or the controls stop showing the filters that apply and the next Apply
+ *   silently drops them.
  * - Why this layer: only a real browser opens the address the form builds and puts form
  *   values back on Back. The form's own behaviour is unit tested with an emulated DOM
  *   (filters.dom.test.ts), which does not navigate, and the filter queries against
