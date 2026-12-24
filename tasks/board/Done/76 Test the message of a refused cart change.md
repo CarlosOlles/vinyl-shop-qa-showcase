@@ -12,7 +12,7 @@
 - [x] `docs/traceability.md` has the new test and the right totals.
 
 **Verification:**
-- [ ] `npm --prefix frontend test`, `run lint` and `run typecheck` pass, `node .github/scripts/traceability-check.mjs` passes, and `pr-gate` is green.
+- [x] `npm --prefix frontend test`, `run lint` and `run typecheck` pass, `node .github/scripts/traceability-check.mjs` passes, and `pr-gate` is green.
 
 **Dependencies:** 68
 
@@ -56,3 +56,22 @@
 **Documentation:** only `docs/traceability.md`; nothing the shop or the commands do has changed.
 
 **Remaining issues:** none.
+
+## Review (2026-12-24, round 1): APPROVED
+
+Reviewed at 4cfc1b9: the diff, `cart.ts`, the card and the pull request.
+
+**Acceptance criteria:** all met. The test refuses the change with a 404, fails the next read of the cart in the network, and checks the message, its error style and the last cart that the server sent. No code of the shop changed, and only the owned paths changed.
+
+**Checked by the reviewer:**
+- `npm --prefix frontend test` 200/200; `run lint`, `run typecheck` and `traceability-check.mjs` pass.
+- With the text in `changeErrorMessage` emptied, only the new test fails (1 failed, 199 passed): `AssertionError: expected [] to deeply equal [ Array(1) ]`. The file was restored.
+- `pr-gate` was green on 4cfc1b9. The last commit changes only this card; the merge waits for `pr-gate` on it too.
+- The other two failures in the handoff were not repeated.
+
+**Findings:** 0 blocking, 1 optional.
+- Optional: `docs/traceability.md`, "Change the quantity" of story #12. The document lists only the tests that prove a scenario, and this one proves a refused change, not a successful one. The card asks for the test to be in the matrix and no other row is closer, so it stays.
+
+**Skill record of the worker:** complete. `test-driven-development` and `write-tests` both have evidence.
+
+**Skills used:** `code-review-and-quality` (preloaded), `review-test-pr`, `test-driven-development`.
