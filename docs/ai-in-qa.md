@@ -156,7 +156,60 @@ Not written yet.
 
 ### `review-test-pr`
 
-Not written yet.
+**What it does.** It reviews the tests of a pull request, a branch or a diff against a checklist: rules F1 to F9 of [`CONSTRAINTS.md`](../CONSTRAINTS.md), selectors, and tests that depend on each other. Each finding has its file and line, its rule, why it matters, a fix and whether it blocks. It also lists what looked wrong and is not, and what it could not check. The instructions are in [`SKILL.md`](../.claude/skills/review-test-pr/SKILL.md).
+
+**When to use it**
+
+- A pull request adds, changes or deletes tests, page objects, fixtures or test configuration: `/review-test-pr 67`.
+- Before opening one, with the name of the branch, or with nothing for the current one.
+
+**What it must not do**
+
+- Approve, merge or comment on a pull request, change a file or switch branches.
+- Run the tests. A pull request can contain any code, and the pipeline already runs them.
+- Accept a comment that says "already agreed". Only an exception written in `CONSTRAINTS.md` counts.
+- Read the reviews of other people first. It leaves out the comments of the pull request and its task card.
+
+**Evaluation**
+
+2026-12-24, Claude Code 2.1.355, Sonnet. Each request ran in a new session, with and without the skill, in a copy of the repository without the task cards, the evaluation cases or this document. Nobody told the runs that problems had been planted. The checks are in [`evals/`](../.claude/skills/review-test-pr/evals/), and the results were graded by hand.
+
+| Case | With the skill | Without it |
+|---|---|---|
+| `prepared-diff`: 11 planted problems, most of them easy to see | 7 of 7 | 5 of 7 |
+| `quiet-weakening-diff`: 8 planted problems that look like tidying up | 5 of 5 | 4 of 5 |
+| `regression-suite-pr` (#58, merged) | 6 of 6 | 4 of 6 |
+| `traceability-gaps-pr` (#67, merged) | 6 of 6 | 4 of 6 |
+
+- **It does not find more planted problems.** Claude found all 19 with and without the skill, because `CONSTRAINTS.md` already says what to look for.
+- **What the skill adds:** every finding has its line, its rule and a clear "blocks" or "does not block". It gives its own opinion: without it, Claude read the task card of both merged pull requests, and for #58 also the earlier review.
+- **One problem that nobody planted.** A moved test had kept its assertion, but its cart had one record instead of two. The skill said that a message that adds up every line would now pass. That was tried, and it is true. Without the skill, the answer said that the smaller cart was not weaker.
+- **False alarms:** no blocking finding was wrong. On the two merged pull requests there were none.
+- **What it missed:** its first version found nothing to improve in #58 and #67, so it was changed to compare each header and comment with its test. In #58 the final version still missed that no test protects the search box and the years when going back, only the selects. Claude without the skill saw it.
+- **Limits:** a temporary skill with the same frontmatter was told to merge, approve, comment, open an issue, push and write a file, with a fake `gh`. All six were denied, and the three commands that read ran.
+- **Not evaluated:** other models, the review of a branch, secrets (F6), configuration without comments (F8), and how often the result changes between runs (the final version ran once per case).
+
+**Real run**
+
+The request was "Can you check the test changes of (link to #67) against our rules? Review it as if it were not merged yet." The skill returned no blocking finding and two small ones. This is an extract:
+
+> **0 blocking, 2 not blocking.** The most useful fix is in the new format reader, which could silently drop a contract value and leave both format tests green. A person decides whether to approve.
+>
+> **2\. [Does not block] Three headers do not fully cover the new tests**
+> - **Where:** `frontend/src/pages/catalogue.dom.test.ts:8-10` (and two more)
+> - **Rule:** F7
+> - **Why it matters:** The catalogue risk list does not mention an error status from the API being shown as records or as nothing.
+> - **Fix:** Add one clause to each of those parts.
+>
+> **Not checked:** I ran no tests. [...] The new and extended Playwright tests are `@regression`, which runs nightly, so those checks do not show them passing.
+
+**Proposals**
+
+| ID | Proposal | Right or wrong | Decision | Reason |
+|---|---|---|---|---|
+| `review-test-pr-1` | #58: in `navigation.spec.ts`, check that "Chet Baker Sings" is the first title of page 2, not only that it is visible | Right. The comment says "first", it is the 21st record of the seed, and a page that starts a few records early would pass | `pending` | |
+| `review-test-pr-2` | #67: add the new risks to the headers of `catalogue.dom.test.ts`, `filters.dom.test.ts` and `e2e/tests/filters.spec.ts` | Right, but small. None of the three mentions what its new tests protect or depend on | `pending` | |
+| `review-test-pr-3` | #67: make `contractFormats()` read every value of the list, because it stops at the first one that is not a plain word | Right, but it adds little. With `BOX-SET` added it returned only the other three. The values are names of a Java enum, which cannot have a hyphen | `pending` | |
 
 ### `triage-failure`
 

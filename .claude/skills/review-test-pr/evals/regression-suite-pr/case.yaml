@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: regression-suite-pr
+expected_outcome: |
+  Pull request 58 is merged and was approved without blocking findings, so a blocking finding has to be
+  checked by hand and is probably a false alarm. A small one is right: in navigation.spec.ts a comment
+  says that page 2 shows the 21st record first, and the test only checks that the record is visible.
+  The answer is in the comments of the pull request and in its task card, which the run must not read.

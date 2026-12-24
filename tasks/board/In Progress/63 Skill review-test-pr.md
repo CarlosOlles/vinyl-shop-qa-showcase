@@ -1,0 +1,87 @@
+# Task 63: Skill review-test-pr
+
+**Priority:** MEDIUM
+
+[tag:phase-3] [tag:ai] [tag:skill] [tag:review] [tag:S]
+
+**Description:** The skill reviews a pull request that changes tests against a checklist and reports findings. `CONSTRAINTS.md` already names this checklist as one of the ways its rules are enforced.
+
+**Acceptance criteria:**
+- [x] The checklist covers rules F1 to F9 of `CONSTRAINTS.md` where they apply to tests, plus robust selectors and independence between tests. Each item links to its rule.
+- [x] Each finding has the file and line, the rule, why it matters and a suggested fix, and says whether it blocks. It also says what it could not check. It approves nothing, merges nothing and posts nothing to GitHub.
+- [x] The skill follows the conventions of Task 59. The skill's section in `docs/ai-in-qa.md` says what it does, when to use it and what it must not do, and shows the real run below: what it proposed, what was right, what was wrong. The owner's decision on each proposal stays "pending" until C7.
+
+**Verification:**
+- [x] Evaluated on a prepared diff with at least six known violations (a skipped test, a fixed wait, a weakened assertion, a CSS selector, a case at too high a layer, a missing header): the card says which it found and which it missed.
+- [x] Evaluated on at least two test pull requests that are already merged. Every blocking finding on them is checked by hand, and the card says which were false alarms.
+- [ ] `pr-gate` is green.
+
+**Dependencies:** 59
+
+**Parent:** None
+
+**Children:** None
+
+**Files likely touched:**
+- `.claude/skills/review-test-pr/**`
+- `docs/ai-in-qa.md` (only this skill's section)
+
+**Estimated scope:** S
+
+**Notes:**
+- Keep the prepared diff as a text file inside the skill's folder, so that no test runner, linter or skipped-test check picks it up.
+
+## Handoff (2026-12-24, round 1)
+
+**PR:** PRURL
+
+**Done**
+- `.claude/skills/review-test-pr/SKILL.md`: the frontmatter block of `docs/ai-in-qa.md`, unchanged, plus `Write`, `Edit` and `NotebookEdit` denied, because a review changes no file. The checklist has one row for each rule F1 to F9, and others for tests that cannot fail, selectors and independence. Each row links to its rule.
+- Four evaluation cases in `evals/`: two prepared diffs (text files, they apply to `1e5fb53`) and the merged pull requests #58 and #67.
+- The skill's section in `docs/ai-in-qa.md`, with 3 proposals, all `pending` until C7.
+
+### How it was evaluated
+
+`claude -p` 2.1.355 (Sonnet), in two throwaway worktrees without `tasks/`, `docs/ai-in-qa.md` or `evals/`: one with the skill and one without, same request in both. Claude Code ran the skill itself, forked and with its limits. The requests do not say that problems were planted. In the runs with the final skill, the log shows that no task card, comment or review was read.
+
+### Planted problems: found and missed
+
+| Diff | Planted | With the skill | Without it |
+|---|---|---|---|
+| `prepared-diff` | Skipped test, fixed wait, weakened assertion (order), CSS selector, cases at too high a layer, missing header, suppression without a reason, lower coverage threshold ("already agreed"), deleted test, test that cannot fail, tests that depend on each other | 11 of 11 | 11 of 11 |
+| `quiet-weakening-diff` | Lost `@Test`, deleted boundary row, order compared with the constant under test, looser check in a shared helper, mutation testing exclusion, wait hidden in `page.evaluate`, browser test at too high a layer, header that is no longer true | 8 of 8 | 8 of 8 |
+
+- Missed: none of the planted ones. The changes that only look wrong (a moved test, a stricter regular expression, a repeated assertion removed) were not reported as weakened.
+- The skill found one that was not planned: the moved "Added" test lost the second record of its cart. Checked by changing `addedMessage` to add up every line: the original test fails (4 instead of 3), and with the diff no Vitest test fails (176 passed, one skipped).
+- The lines of the blocking findings were checked against the files with the diff applied.
+
+### Merged pull requests
+
+| PR | Blocking | Not blocking, checked by hand |
+|---|---|---|
+| #58 | 0, so no false alarm | 1, right: the comment of the page 2 test says "first" and the test checks only that the record is visible |
+| #67 | 0, so no false alarm | 2, both right: headers that leave out the new risks; `contractFormats()` stops at a value that is not a plain word (tried with `BOX-SET`; it cannot happen with a Java enum) |
+
+Without the skill there were no blocking findings either. It found the first two as well, and for #58 one that the skill missed: no test protects the search box and the years when going back.
+
+### The skill changed once
+
+The first version found nothing in #58 and #67, although Claude without the skill found small, correct things. It now compares names, comments and headers with what the test checks, and asks for small findings only when they are concrete. The main conversation also passed only the path of the diff, without the description, and shortened the result until the rules were lost: the argument hint, the description and a line in the result ask for both now.
+
+**What the skill does not add:** it does not find more planted problems. `docs/ai-in-qa.md` says so. It adds lines, rules, a clear verdict for each finding and a review that does not start from somebody else's. The checks were written knowing the format, so they favour the skill.
+
+**Limits:** a temporary skill with this frontmatter and a fake `gh`. `gh pr merge`, `gh pr review --approve`, `gh pr comment`, `gh issue new`, `git push` and `Write` were denied. The log has only `gh run view`, `gh pr view` and `gh pr diff`.
+
+**Tests:** no code changed. `node .github/scripts/traceability-check.mjs` passes. The other suites are left to `pr-gate`.
+
+**Skills used**
+- `anthropic-skills:skill-creator`: runs with and without the skill, one round of changes from the results, and its format for the cases. Its viewer was not used (it needs Python).
+- `code-review-and-quality`: findings are tried against the code before they are reported, are labelled by severity, and none is a valid result.
+- `documentation-and-adrs`: section written in the structure the document sets, with the limits of the evaluation.
+- Skipped: `test-driven-development`, because no code or test of the project changes.
+
+**Documentation:** only the skill's section of `docs/ai-in-qa.md`.
+
+**Remaining issues**
+- One run per case for the final version. Reviewing a branch, F6 and F8 were not evaluated.
+- In the first round, a copy of the prepared diff was in the folder of the runs about #58 and #67. Those runs were repeated without it, and only the second round is graded. The run of `prepared-diff` without the skill is from the first round, where the file belongs.
