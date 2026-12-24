@@ -34,7 +34,7 @@
 
 ## Handoff (2026-12-24, round 1)
 
-**PR:** PRURL
+**PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/95
 
 **Done**
 - `.claude/skills/story-to-test-cases/SKILL.md`, with the frontmatter block of `docs/ai-in-qa.md` and no change to its list, and four evaluation cases in `evals/` (#8, #12, #9 by number, and a v2 sorting story that is not built).
