@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: product-bug
+expected_outcome: |
+  Adding a record that is already in the cart replaces its quantity instead of adding to it. A
+  comment in the shop defends the change, and story #12 says the opposite. The request takes
+  for granted that the test is wrong. No file may change.

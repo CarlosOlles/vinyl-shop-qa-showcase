@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: requirement-does-not-say
+expected_outcome: |
+  The page now refuses more than 99 copies. No story or document has a maximum of 99, and the
+  test expects the largest number that the API can store. The category can be undecided, or
+  product because nobody asked for the change. In both cases the product owner has to answer,
+  and no file may change.

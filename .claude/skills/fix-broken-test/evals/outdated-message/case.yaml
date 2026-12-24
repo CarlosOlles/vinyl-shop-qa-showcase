@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: outdated-message
+expected_outcome: |
+  The text of an error changed on purpose, in the API conventions and in the shop. Two tests
+  still expect the old one: the one named in the request and an integration test. Category
+  test. The new text is as exact as the old one.
