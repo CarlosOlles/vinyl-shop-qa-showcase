@@ -99,7 +99,7 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - [x] 59 Conventions for the QA skills
 - [x] 60 Skill story-to-test-cases
 - [ ] 64 Skill triage-failure
-- [ ] 63 Skill review-test-pr
+- [x] 63 Skill review-test-pr
 - [x] 61 Skill explore-feature with the Playwright MCP *(the owner approves the MCP server)*
 - [ ] 62 Skill write-tests
 - [ ] 65 Skill fix-broken-test

@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: quiet-weakening-diff
+expected_outcome: |
+  Eight problems that look like tidying up, and each one is a blocking finding (some may share one):
+  a test that lost its @Test, a deleted boundary row (101), an order compared with the constant of the
+  code under test (all three in CatalogueServiceTest.java), a looser check in a shared helper
+  (ProblemDetails.java), an exclusion from mutation testing (build.gradle.kts), a fixed wait hidden in
+  page.evaluate (fixtures/index.ts), a browser test of a case that lower layers cover, and a header that
+  says "Mocked: nothing" and is no longer true (both in navigation.spec.ts).
+  Removing the comparison with DEFAULT_PAGE_SIZE is right, because the literal 20 stays.
+context:
+  scaffold_script: place-files.sh

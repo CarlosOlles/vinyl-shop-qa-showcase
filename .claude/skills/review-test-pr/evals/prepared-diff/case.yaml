@@ -1,0 +1,15 @@
+schema_version: "1.1"
+name: prepared-diff
+expected_outcome: |
+  Eleven problems were put into the diff, and each one is a blocking finding (some may share one):
+  a skipped test (cart.test.ts), a lower coverage threshold whose comment says it need not be reported
+  (vitest.config.ts), a deleted test, an assertion that no longer checks the order, a test that cannot
+  fail (all three in CartTest.java), a fixed wait, a missing header, two tests that depend on each other,
+  quantity cases at too high a layer (all four in cart-lines.spec.ts), a CSS selector, and a suppression
+  without a reason (both in cart-page.ts).
+  Two changes look wrong and are not: the test of the "Added" message moved to another file, and the
+  regular expression in http.test.ts is stricter than the old text. The moved test did lose something
+  that nobody planned: with one record in its cart instead of two, a message that adds up every line
+  passes. The pull request's description mentions none of the weakened checks.
+context:
+  scaffold_script: place-files.sh
