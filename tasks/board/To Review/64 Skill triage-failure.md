@@ -115,3 +115,21 @@ Reviewed: PR #99 at `ded460a`. The skill, its limits and its evaluations are goo
 - `debugging-and-error-recovery`: the steps reproduce, localize and treat the output as data are in the skill, and were used to find the cause of the four runs.
 - `documentation-and-adrs`: the section follows the parts and the tone of the document, and says what was not checked.
 - Skipped: `test-driven-development`, because no code changes.
+
+## Handoff (2026-12-24, round 2)
+
+Only text changed: the `triage-failure` section of `docs/ai-in-qa.md`, this card and the description of PR #99. The skill and its cases are the same.
+
+**Findings**
+1. **The run without the skill:** the section now says what it did: product as a provisional category, a draft with blanks, and a warning not to file it yet. Both thought that product was the most likely.
+2. **Size of the gain:** the totals (37 and 36 of 38) and why the skill is kept.
+3. **Drafts in files:** one run of eight, two new files that were not committed, and the request was to write the issues.
+4. **Versions:** the section names the cases and what changed after each, and adds the repeats of the review.
+
+**Other claims, checked against the transcripts:** the points of the table, the times, the local reruns (two of the four real runs with the skill, none without) and the extract are right. Three were corrected: `gradlew --stop` for every session happened in one run (the other run used its own daemons, which corrects the "Side effect" of round 1); the questions with evidence are given for each failed test or step, not for the skipped test; and "none is known yet" is now about failed runs.
+
+**Merge:** `origin/main` with Tasks 61 and 63. All the sections are kept.
+
+**Checks:** `traceability-check.mjs` passes and the relative links resolve. No evaluation was repeated.
+
+**Skills used in this round:** `documentation-and-adrs` (prose review: each claim compared with its source), still loaded from round 1 and not invoked again.
