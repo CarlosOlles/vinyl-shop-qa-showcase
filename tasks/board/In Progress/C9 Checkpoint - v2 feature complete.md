@@ -91,6 +91,8 @@ docker image rm vinyl-shop-app:c9
 - `browser-testing-with-devtools`: console, network answers and screenshots checked in every visit, in a browser profile of its own. The script used Playwright and not the DevTools server.
 - Not used: `test-driven-development`, because no code or test changed.
 
+**Pull request:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/146
+
 **Files:** this card, and the missing line of Task 102 in `tasks/plan.md`. No other document changes, because the shop did not change.
 
 ### Questions for the owner
