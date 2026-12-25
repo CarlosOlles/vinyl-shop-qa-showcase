@@ -147,6 +147,7 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - [x] 99 Back returns to the same place in the catalogue *(LOW; found by C7, not a C8 prerequisite)*
 - [x] 100 Missing search tests found at C7 *(LOW; found by C7, not a C8 prerequisite)*
 - [x] 101 Missing page tests found at C7 *(LOW; found by C7, not a C8 prerequisite)*
+- [x] 102 Discount code: length limit and API example *(MEDIUM; found by 86, before C9)*
 
 ### Gates
 | Checkpoint | Waits for | Blocks |
