@@ -13,7 +13,7 @@
 
 **Verification:**
 - [x] Every Playwright test passes against the stack, and the new one passes with `--repeat-each=20`.
-- [ ] `npm --prefix frontend run lint` passes, and `pr-gate` is green.
+- [x] `npm --prefix frontend run lint` passes, and `pr-gate` is green.
 
 **Dependencies:** C7
 
@@ -32,7 +32,7 @@
 
 ## Handoff (2026-12-25, round 1)
 
-- **Pull request:** #126. The box of `pr-gate` above is for the reviewer, once the last run is green.
+- **Pull request:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/126. The box of `pr-gate` above is for the reviewer, once the last run is green.
 
 - **Cause:** the probable cause of the card was right, but it was not the only one. With `min(14rem, 100%)` alone, the page fits at 375 pixels and is still 336 wide at 320: the heading "Catalogue" and the title "Disintegration" (page 3) are single words wider than their line, and the pagination does not wrap.
 - **Fix, in `frontend/src/styles.css`:** `min(14rem, 100%)` in `.record-list`, `overflow-wrap: break-word` in `main`, and `flex-wrap: wrap` in `.pagination`. `main` is shared, so the record and cart pages also break a word that does not fit. Nothing else changes there.
@@ -44,3 +44,7 @@
 - **Not run locally:** the unit tests of the frontend and the backend; the pull request runs them. The new tests are `@regression`, so the pull request does not run them: the first run on Linux is the nightly.
 - **Documentation:** none needed. No v1 scenario describes the layout, so `docs/traceability.md` stays the same.
 - **Skills used:** `test-driven-development` (tests seen failing before the fix), `frontend-ui-engineering` (checked at 320, 768, 1024 and 1440 pixels), `fixing-accessibility` (smallest change, no new ARIA), `playwright-best-practices` (assertions that wait, page object).
+
+## Review (2026-12-25): APPROVED
+
+No blocking findings. Checked again by the reviewer against a stack of this branch (project `r98`, removed): 20 of 20 Playwright tests, the two new ones 20 of 20 repeated, and both lints. In screenshots, the cards are whole at 320 pixels with large text, and at 1280 pixels there are four columns. Failing without the fix was not repeated: the handoff shows it, and the 480 pixels were also measured by hand at C7.
