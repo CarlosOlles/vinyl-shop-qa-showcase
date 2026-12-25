@@ -135,7 +135,7 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - [x] 88 Rules for the simulated bugs
 - [x] 89 Simulated bug: accents in the search *(caught on the pull request)*
 - [ ] 90 Simulated bug: discount applied twice *(caught on the pull request)*
-- [ ] 91 Simulated bug: renamed order value *(caught on the pull request)*
+- [x] 91 Simulated bug: renamed order value *(caught on the pull request)*
 - [ ] 92 Simulated bug: record repeated across pages *(caught by the nightly; owner confirms the merge)*
 - [ ] 93 Triage and fix the repeated record *(owner confirms the issue)*
 - [ ] 94 Simulated bug: wrong order shown after Back *(caught by the nightly; owner confirms the merge)*
