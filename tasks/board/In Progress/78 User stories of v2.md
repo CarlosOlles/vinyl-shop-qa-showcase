@@ -7,8 +7,8 @@
 **Description:** Every feature starts as a user story with Gherkin acceptance criteria (plan, section 3), and v2 has none. Write three: sorting the catalogue, stock control and discount codes. The issues are public, so the owner approves the drafts before they are created.
 
 **Acceptance criteria:**
-- [ ] Three drafts in this card, from the user story template, with the edge cases and the proposed test layer of each scenario. The skill `story-to-test-cases` is run on each one, and the card says which of its cases were taken.
-- [ ] The drafts follow the owner's answers to the questions of Phase 4 in `tasks/plan.md`.
+- [x] Three drafts in this card, from the user story template, with the edge cases and the proposed test layer of each scenario. The skill `story-to-test-cases` is run on each one, and the card says which of its cases were taken.
+- [x] The drafts follow the owner's answers to the questions of Phase 4 in `tasks/plan.md`.
 - [ ] After the owner's yes, the issues exist with the labels `user-story`, `enhancement` and `v2` and are on the Projects board. The feature cards of Phase 4 have their `**Issue:** #n` line.
 - [ ] The owner has decided whether stories #8 and #12 of v1, still open, are closed.
 
@@ -31,17 +31,32 @@
 **Notes:**
 - Stops with `NEEDS-OWNER` before creating anything on GitHub.
 
----
+## Owner question (round 1, 2026-12-25): approve the three stories
 
-## Drafts (2026-12-25), work in progress
+Nothing is on GitHub yet. **Do you approve the drafts below, with these answers?** The drafts already have them.
 
-Nothing is on GitHub yet. `story-to-test-cases` ran on each draft: 23, 27 and 43 cases. Two were taken: a discount that rounds down (21.50 at 15%), and that a cart above its stock cannot be raised at all.
+| Story | Question | Recommended |
+|---|---|---|
+| Sorting | When does a new order apply? | With "Apply", like the filters. "Clear" removes it |
+| Sorting | Records with the same price, from high to low? | In the order they were added |
+| Stock | How is a sold out record blocked? | It says "Sold out", as today, and has no button |
+| Discounts | What does the API answer to a code that it refuses? | 404 when it does not exist, 409 when it has expired, 400 when it is empty |
+| Discounts | Which values can a code have? | A whole percentage from 1 to 100, or a fixed amount above 0.00 |
+| Discounts | Can an empty cart have a code? | Yes, but its page does not show it until there is a record |
 
-**Still to do:** settle these questions, correct the drafts, and ask the owner.
+With your yes, this is created: the label `v2`, three public issues with the labels `user-story`, `enhancement` and `v2`, and their entries on the private Projects board.
 
-- **Sorting:** does an order apply at once or with "Apply"; does "Clear" remove it; do ties in a descending order go by ascending id; what does an empty `sort` do.
-- **Stock:** how is a sold out record blocked; "Sold out" or "out of stock"; is a sum too large for an integer a 400 or a 409.
-- **Discounts:** the status of a refused code; allowed values (0%, 100%, decimals); a code on an empty cart; removing a code when there is none.
+**Also:** stories #8 (catalogue) and #12 (cart) of v1 are still open, although all their tasks are done. Recommended: close them.
+
+### What `story-to-test-cases` found
+
+It ran once on each first draft and proposed 23 cases for sorting, 27 for stock and 43 for discounts.
+
+- **Taken into the drafts:** the answers of the table; a discount that rounds down (without it, the examples would also pass with the wrong rounding); an empty order; the count in the header after a refused add; and that a cart above its stock cannot be raised at all.
+- **Left for Task 79:** the names of the parameter values, the new paths and the members of the cart.
+- **Left for the feature tasks:** the cases themselves. Each task runs the skill on its story again.
+
+### Drafts
 
 <details>
 <summary>[Story]: Sort the catalogue</summary>
@@ -77,6 +92,7 @@ Feature: Sort the catalogue
     When I order by price and walk every page
     Then every record appears exactly once
     And two visits show the same order
+    And records with the same price go by the order they were added, also from high to low
 
   Scenario: Order combined with search, filters and pages
     Given a search and filters that match more than one page of records
@@ -86,9 +102,14 @@ Feature: Sort the catalogue
 
   Scenario: Choosing an order starts at the first page
     Given I am on page 2 of a filtered search
-    When I choose another order
+    When I choose another order and apply it
     Then I see the first page in that order
     And the search and the filters are kept
+
+  Scenario: Clear the form
+    Given I ordered a filtered search by price
+    When I clear the search and the filters
+    Then the order is the default one again
 
   Scenario: The address keeps the order
     Given I ordered a filtered search by price
@@ -101,6 +122,10 @@ Feature: Sort the catalogue
     When I go back
     Then the results are ordered by price again
     And the control shows price
+
+  Scenario: An empty order
+    When a client asks the API for an order with no value
+    Then it gets the default order, like an empty filter
 
   Scenario: An order that does not exist
     When a client asks the API for an unknown order
@@ -131,7 +156,7 @@ Feature: Sort the catalogue
 ### Notes
 
 - "Newest" means the last record added to the shop, not the release year.
-- One order at a time.
+- One order at a time. It is part of the filter form and changes with "Apply", like the filters: a control that reloads the page when it changes surprises people who use a keyboard or a screen reader.
 - Tasks: 81, 82.
 
 </details>
@@ -177,6 +202,7 @@ Feature: Stock control in the cart
     When a client asks for more copies than the stock
     Then it gets a 409 error in the common error format
     And the error says how many copies there are
+    And it is the same error for any quantity above the stock, however large
     And the cart is unchanged
 
   Scenario: A cart that already holds more than the stock
@@ -202,8 +228,14 @@ Feature: Stock control in the cart
   Scenario: Sold out records in the shop
     Given a record with no copies in stock
     When I see it in the catalogue or on its page
-    Then it says that it is out of stock
-    And I cannot add it to my cart
+    Then it says "Sold out"
+    And there is no button to add it to my cart
+
+  Scenario: The page after a refused add
+    Given I changed my cart in another tab
+    When the shop refuses to add a record
+    Then the page shows the message of the shop
+    And the count in the header is the one my cart really has
 
   Scenario: The page after a refused change
     Given my cart holds 1 copy of a record with 3 in stock
@@ -285,13 +317,13 @@ Feature: Discount codes
   Scenario Outline: A code that cannot be used
     Given my cart has a valid code
     When I apply <case>
-    Then I am told why
+    Then I get a <status> error in the common error format, which says why
     And my cart keeps the code and the total it had
     Examples:
-      | case                     |
-      | a code that does not exist |
-      | a code that has expired  |
-      | an empty code            |
+      | case                       | status |
+      | a code that does not exist | 404    |
+      | a code that has expired    | 409    |
+      | an empty code              | 400    |
 
   Scenario Outline: The last day is included
     Given a code whose last day is 31 January, in Madrid time
@@ -312,12 +344,14 @@ Feature: Discount codes
     Given my cart has a code
     When I remove it
     Then the total is the subtotal
+    But removing it again gives a 404 error, like a record that is not in the cart
 
   Scenario: An empty cart
     Given my cart has a code and one line
     When I remove the line
     Then the subtotal, the discount and the total are 0.00
     And the code is still there for the next record
+    And a code can also be applied before adding any record
 
   Scenario: The cart page
     Given I applied a code on the cart page
@@ -347,7 +381,9 @@ Feature: Discount codes
 
 ### Notes
 
-- A code is a percentage or a fixed amount, and has a last day. There is no minimum order.
+- A code is a whole percentage from 1 to 100 or a fixed amount above 0.00, and has a last day. There is no minimum order.
+- The page of an empty cart says only that it is empty, as today. The code is shown again with the next record.
+- `total` is what the shopper pays, after the discount.
 - The discount applies to the subtotal of the cart, not to each line.
 - Tasks: 85, 86, 87.
 
