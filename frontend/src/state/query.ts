@@ -1,5 +1,5 @@
 /**
- * The catalogue's search and filters as the address bar holds them. The query
+ * The catalogue's search, filters and order as the address bar holds them. The query
  * string is the only place this state lives, so a reload, a shared link and
  * back/forward all show the same results (D10: no client-side routing). Free of
  * the DOM so it can be unit tested in Node.
@@ -7,13 +7,13 @@
  * The page's parameters have the same names as the API's: one vocabulary, and
  * one function (`filterParams`) that writes it.
  */
-import { filterParams, type Format, type RecordFilters } from '../api/records';
+import { filterParams, RECORD_SORTS, type Format, type RecordFilters } from '../api/records';
 
 const FORMATS: readonly Format[] = ['LP', 'EP', 'SINGLE'];
 
 /**
- * The search and filters in a query string. An empty value means "not filtered"
- * (D9), and so does one the API would refuse (`yearFrom=abc`, `format=CD`): a
+ * The search, filters and order in a query string. An empty value means "not filtered"
+ * (D9), and so does one the API would refuse (`yearFrom=abc`, `format=CD`, `sort=CHEAPEST`): a
  * hand-edited address shows the catalogue instead of an error.
  */
 export function filtersFromSearch(search: string): RecordFilters {
@@ -34,17 +34,21 @@ export function filtersFromSearch(search: string): RecordFilters {
   if (style.trim() !== '') filters.style = style;
   const format = FORMATS.find((known) => known === read('format'));
   if (format !== undefined) filters.format = format;
+  const sort = RECORD_SORTS.find((known) => known === read('sort'));
+  if (sort !== undefined) filters.sort = sort;
   return filters;
 }
 
-/** Whether anything narrows the catalogue. */
+/** Whether anything narrows the catalogue. An order does not. */
 export function hasFilters(filters: RecordFilters): boolean {
-  return filterParams(filters).size > 0;
+  const params = filterParams(filters);
+  params.delete('sort');
+  return params.size > 0;
 }
 
 /**
- * Address of the catalogue with these filters. Without `displayPage` (one-based)
- * it is the first page, which is where a changed search or filter must lead.
+ * Address of the catalogue with these filters and order. Without `displayPage` (one-based)
+ * it is the first page, which is where a changed search, filter or order must lead.
  */
 export function catalogueHref(filters: RecordFilters, displayPage?: number): string {
   const params = filterParams(filters);

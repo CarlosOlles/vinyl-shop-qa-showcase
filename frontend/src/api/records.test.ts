@@ -3,8 +3,8 @@
  *
  * - Pyramid layer: unit (Vitest, `npm test`).
  * - Risk covered: the catalogue asks for the wrong page or a malformed query
- *   string (docs/api-conventions.md, section 5: `page` is zero-based), a filter is lost
- *   or badly encoded on its way to the API, or the detail page asks for the wrong
+ *   string (docs/api-conventions.md, section 5: `page` is zero-based), a filter or the
+ *   order is lost or badly encoded on its way to the API, or the detail page asks for the wrong
  *   record.
  * - Why this layer: building the request is pure logic; the response shape the
  *   real API returns is pinned by the Pact consumer tests (Task 28).
@@ -86,6 +86,14 @@ describe('listRecords', () => {
     expect(seen).toEqual([
       '/api/records?page=0&q=davis&yearFrom=1950&yearTo=1960&label=Columbia&style=Jazz&format=LP',
     ]);
+  });
+
+  it('sends the order next to the filters', async () => {
+    const seen: string[] = [];
+
+    await listRecords({ page: 1, style: 'Jazz', sort: 'PRICE_DESC' }, recordingFetch(seen));
+
+    expect(seen).toEqual(['/api/records?page=1&style=Jazz&sort=PRICE_DESC']);
   });
 
   // Edge case: `&`, `%`, `+` and accents are ordinary characters in names; sent

@@ -5,7 +5,8 @@
  * - Risk covered: the form and the results disagree. A filter is not sent, an empty
  *   result looks like a broken page, a reload loses the filters or the page of the
  *   results, or the controls stop showing the filters that apply and the next Apply
- *   silently drops them.
+ *   silently drops them. The same for the order: after Back, "Sort by" names an order
+ *   that is not the one of the records.
  * - Why this layer: only a real browser opens the address the form builds and puts form
  *   values back on Back. The form's own behaviour is unit tested with an emulated DOM
  *   (filters.dom.test.ts), which does not navigate, and the filter queries against
@@ -132,6 +133,56 @@ test(
         'Head Hunters',
         'Heavy Weather',
       ]);
+    });
+  },
+);
+
+// Issue #131, scenario "Going back". Edge case: the browser puts back the order chosen
+// just before leaving. Unlike the filters above, that order is an option from the start,
+// so the control would show it next to records in another order. Both searches find the
+// same six records, so only their order can tell which one applies.
+test(
+  'going back keeps the order in the records and in the control',
+  { tag: '@regression' },
+  async ({ page, cataloguePage, goBackWithReload }) => {
+    const cheapestFirst = [
+      'Time Out',
+      'Heavy Weather',
+      'Mingus Ah Um',
+      'Head Hunters',
+      'Kind of Blue',
+      'Bitches Brew',
+    ];
+
+    await test.step('filter and sort by price, then sort by year', async () => {
+      await cataloguePage.goto();
+      await cataloguePage.filterBy({
+        label: 'Columbia',
+        style: 'Jazz',
+        format: 'LP',
+        sort: 'Price: low to high',
+      });
+      await expect(cataloguePage.recordTitles).toHaveText(cheapestFirst);
+      await cataloguePage.filterBy({ sort: 'Year: new to old' });
+      await expect(cataloguePage.recordTitles).toHaveText([
+        'Heavy Weather',
+        'Head Hunters',
+        'Bitches Brew',
+        'Kind of Blue',
+        'Mingus Ah Um',
+        'Time Out',
+      ]);
+    });
+
+    await test.step('go back: the address, the records and the control have the first order', async () => {
+      await goBackWithReload();
+      await expect(page).toHaveURL('/?label=Columbia&style=Jazz&format=LP&sort=PRICE_ASC');
+      await expect(cataloguePage.recordTitles).toHaveText(cheapestFirst);
+      await expect(cataloguePage.sort).toHaveValue('PRICE_ASC');
+      // The text too: it is what the shopper reads.
+      await expect(cataloguePage.sort.getByRole('option', { selected: true })).toHaveText(
+        'Price: low to high',
+      );
     });
   },
 );

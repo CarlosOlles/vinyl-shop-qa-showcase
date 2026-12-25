@@ -3,7 +3,8 @@
  * shopper sees for the answer, and how they recover from a failure.
  *
  * - Pyramid layer: unit, with an emulated DOM (Vitest and jsdom, `npm test`).
- * - Risk covered: the page asks for other records than its address says; a card or a
+ * - Risk covered: the page asks for other records than its address says, or shows another
+ *   order than the one it asked for; a card or a
  *   link shows the wrong record; an answer with an error status is shown as records, or
  *   as nothing; text from the API, error messages included, runs as HTML; "Try again"
  *   does nothing, loses the keyboard focus, or leaves the page loading when it fails too.
@@ -33,6 +34,7 @@ import {
   click,
   closePage,
   control,
+  field,
   isBusy,
   mainText,
   openPage,
@@ -110,6 +112,33 @@ it('asks for the page and the filters of the address and shows the records', asy
   expect(control('La leyenda del tiempo').getAttribute('href')).toBe('/record.html?id=7');
   expect(control('Previous page').getAttribute('href')).toBe('/?style=Jazz&page=1');
   expect(control('Next page').getAttribute('href')).toBe('/?style=Jazz&page=3');
+});
+
+it('asks for the order of the address, shows it and keeps it in the links', async () => {
+  const records = page([kindOfBlue], { page: 1, totalElements: 42, totalPages: 3 });
+  api.on('GET /api/records?page=1&style=Jazz&sort=PRICE_DESC', ok(records));
+
+  await openCatalogue('/?style=Jazz&sort=PRICE_DESC&page=2');
+
+  await vi.waitFor(() => {
+    expect(control('Next page').getAttribute('href')).toBe('/?style=Jazz&sort=PRICE_DESC&page=3');
+  });
+  expect(field('Sort by').value).toBe('PRICE_DESC');
+});
+
+// Edge case: a hand-edited address. The API would answer 400, and the filters and the page
+// next to the wrong order must still apply.
+it('ignores an unknown order in the address', async () => {
+  const records = page([kindOfBlue], { page: 1, totalElements: 42, totalPages: 3 });
+  api.on('GET /api/records?page=1&style=Jazz', ok(records));
+
+  await openCatalogue('/?style=Jazz&sort=CHEAPEST&page=2');
+
+  await vi.waitFor(() => {
+    expect(control('Next page').getAttribute('href')).toBe('/?style=Jazz&page=3');
+  });
+  expect(field('Sort by').value).toBe('');
+  expect(announced('alert')).toEqual([]);
 });
 
 it('says that it is loading until the records arrive', async () => {

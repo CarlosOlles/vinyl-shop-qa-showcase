@@ -6,7 +6,8 @@
  * - Risk covered: an off-by-one between the one-based page people see
  *   (`/?page=2`) and the API's zero-based `page` (docs/api-conventions.md,
  *   section 5); a hand-edited query string breaking the page; wrong pagination
- *   links at the first and last page, or links that drop the active filters;
+ *   links at the first and last page, or links that drop the active filters or
+ *   the order;
  *   empty and error states that say nothing useful or render an API message as
  *   HTML.
  * - Why this layer: all of it is pure logic over the query string and the API's
@@ -179,6 +180,28 @@ describe('catalogueView with a search or filters', () => {
       kind: 'out-of-range',
       message: 'Page 9 does not exist. The results have 3 pages.',
       lastPageHref: '/?style=Jazz&page=3',
+    });
+  });
+});
+
+describe('catalogueView with an order', () => {
+  it('keeps the order in the links to the previous, the next and the last page', () => {
+    const query = { style: 'Jazz', sort: 'PRICE_DESC' } as const;
+
+    const middle = catalogueView(page({ page: 1 }), 2, query);
+    const pastTheEnd = catalogueView(page({ content: [], page: 8 }), 9, query);
+
+    expect(middle.kind === 'list' && middle.pagination).toMatchObject({
+      previousHref: '/?style=Jazz&sort=PRICE_DESC&page=1',
+      nextHref: '/?style=Jazz&sort=PRICE_DESC&page=3',
+    });
+    expect(pastTheEnd).toMatchObject({ lastPageHref: '/?style=Jazz&sort=PRICE_DESC&page=3' });
+  });
+
+  // Edge case: the order is in the address like a filter, but these are not "results".
+  it('talks about the whole catalogue when there is an order and no filter', () => {
+    expect(catalogueView(page({ content: [], page: 8 }), 9, { sort: 'PRICE_ASC' })).toMatchObject({
+      message: 'Page 9 does not exist. The catalogue has 3 pages.',
     });
   });
 });
