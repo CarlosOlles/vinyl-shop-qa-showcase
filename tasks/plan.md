@@ -131,7 +131,7 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - [x] 85 Discount codes: schema and rules
 - [x] 86 Apply a discount code through the API
 - [x] 87 Discount code on the cart page
-- [ ] C9 Checkpoint: v2 feature complete *(owner sign-off)*
+- [x] C9 Checkpoint: v2 feature complete *(owner sign-off)*
 - [x] 88 Rules for the simulated bugs
 - [ ] 89 Simulated bug: accents in the search *(caught on the pull request)*
 - [ ] 90 Simulated bug: discount applied twice *(caught on the pull request)*
@@ -147,6 +147,7 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - [x] 99 Back returns to the same place in the catalogue *(LOW; found by C7, not a C8 prerequisite)*
 - [x] 100 Missing search tests found at C7 *(LOW; found by C7, not a C8 prerequisite)*
 - [x] 101 Missing page tests found at C7 *(LOW; found by C7, not a C8 prerequisite)*
+- [x] 102 Discount code: length limit and API example *(MEDIUM; found by 86, before C9)*
 
 ### Gates
 | Checkpoint | Waits for | Blocks |
