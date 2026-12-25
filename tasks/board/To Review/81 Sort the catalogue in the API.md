@@ -39,6 +39,8 @@
 
 ## Handoff (2026-12-25, round 1)
 
+**Pull request:** [#137](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/137)
+
 - **What it does:** `GET /api/records` takes `sort` with the five values of section 10. `RecordSort` (domain) has the names, and `CatalogueService.orderOf` says what each one means and ends every order with the `id`, ascending. Without `sort`, the request asks for the same order as before.
 - **Tests, at the lowest layer:**
   - Unit, `CatalogueServiceTest`: field, direction and `id` of each order.
