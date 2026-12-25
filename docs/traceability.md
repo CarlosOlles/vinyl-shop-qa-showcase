@@ -2,6 +2,8 @@
 
 Which tests prove each acceptance criterion of v1, and at which layer. The criteria are the 45 Gherkin scenarios in the five v1 user stories. **Every scenario has at least one test.** In one of them, a detail is not tested exactly as the story describes it: see [Known gap](#known-gap).
 
+The stories of v2 are added as their tasks are built, starting with [stock control](#stock-control-in-the-cart-132).
+
 The table shows how many scenarios of each story have a test at each layer.
 
 | Story | Scenarios | Unit | Slice | Service | Contract | API | UI |
@@ -11,6 +13,7 @@ The table shows how many scenarios of each story have a test at each layer.
 | [#10 Combinable catalogue filters](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/10) | 12 | 8 | 10 | 3 | 3 | 4 | 3 |
 | [#11 Accent- and case-insensitive search](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/11) | 8 | 4 | 7 | 0 | 1 | 2 | 1 |
 | [#12 Cart](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/12) | 10 | 10 | 8 | 6 | 6 | 8 | 5 |
+| [#132 Stock control in the cart](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/132) | 6 | 4 | 1 | 4 | 0 | 1 | 0 |
 
 ## How to read the tables
 
@@ -88,7 +91,7 @@ The table shows how many scenarios of each story have a test at each layer.
 
 | Scenario | Tests |
 |---|---|
-| First add creates the cart | **Unit:** [`CartTest`][CartTest] `addingARecordCreatesALineWithThatQuantity`; [`CartServiceTest`][CartServiceTest] `addItemAcceptsARecordWithStock0`; [`cart-store.test.ts`][cart-store.test.ts] `creates the cart on the first add and remembers its id`; [`catalogue.dom.test.ts`][catalogue.dom.test.ts] `adds the record of the card that was clicked`<br>**Slice:** [`CartControllerTest`][CartControllerTest] `createCartAnswers201WithItsLocationAndTheEmptyCart`<br>**Service:** [`CartServiceIntegrationTest`][CartServiceIntegrationTest] `changesToOneCartLeaveAnotherCartWithTheSameRecordAsItWas`<br>**Contract:** [`cart.pact.test.ts`][cart.pact.test.ts] `creates an empty cart`, `adds a record and gets the whole cart`<br>**API:** [`CartApiTest`][CartApiTest] `addingARecordToANewCartGivesItsTotal`<br>**UI:** [`cart.spec.ts`][cart.spec.ts] `the cart survives a reload and moving between pages` |
+| First add creates the cart | **Unit:** [`CartTest`][CartTest] `addingARecordCreatesALineWithThatQuantity`; [`cart-store.test.ts`][cart-store.test.ts] `creates the cart on the first add and remembers its id`; [`catalogue.dom.test.ts`][catalogue.dom.test.ts] `adds the record of the card that was clicked`<br>**Slice:** [`CartControllerTest`][CartControllerTest] `createCartAnswers201WithItsLocationAndTheEmptyCart`<br>**Service:** [`CartServiceIntegrationTest`][CartServiceIntegrationTest] `changesToOneCartLeaveAnotherCartWithTheSameRecordAsItWas`<br>**Contract:** [`cart.pact.test.ts`][cart.pact.test.ts] `creates an empty cart`, `adds a record and gets the whole cart`<br>**API:** [`CartApiTest`][CartApiTest] `addingARecordToANewCartGivesItsTotal`<br>**UI:** [`cart.spec.ts`][cart.spec.ts] `the cart survives a reload and moving between pages` |
 | Adding a record already in the cart increments its quantity | **Unit:** [`CartTest`][CartTest] `addingARecordAlreadyInTheCartIncrementsItsQuantityInsteadOfAddingALine`; [`add-to-cart.dom.test.ts`][add-to-cart.dom.test.ts] `shows the copies in the cart when the answer to an add is lost`<br>**Slice:** [`CartRepositoryTest`][CartRepositoryTest] `addingARecordAgainAfterReloadingUpdatesTheExistingRow`<br>**Service:** [`CartServiceIntegrationTest`][CartServiceIntegrationTest] `addingTheSameRecordInASecondRequestRaisesItsQuantity`<br>**API:** [`CartApiTest`][CartApiTest] `addingTheSameRecordTwiceThenRemovingItEmptiesTheCart`<br>**UI:** [`cart.spec.ts`][cart.spec.ts] `adding a record that is already in the cart increases its quantity` |
 | Total is the sum of price times quantity | **Unit:** [`CartTest`][CartTest] `totalIsTheSumOfPriceTimesQuantity`, `totalKeepsTwoDecimalsForWholePrices`; [`cart.test.ts`][cart.test.ts] `shows every line and the total the API sent`<br>**Slice:** [`CartControllerTest`][CartControllerTest] `getCartReturnsItsItemsAndTotal`<br>**Service:** [`CartServiceIntegrationTest`][CartServiceIntegrationTest] `addChangeQuantityAndRemoveKeepTheCartAndItsTotal`<br>**Contract:** [`cart.pact.test.ts`][cart.pact.test.ts] `gets a cart with its items and total`<br>**API:** [`CartApiTest`][CartApiTest] `searchAddAndChangeQuantityUpdatesTheTotal`<br>**UI:** [`golden-path.spec.ts`][golden-path.spec.ts] `a shopper searches, filters, adds two records and gets the right total` |
 | Change the quantity | **Unit:** [`CartTest`][CartTest] `changingTheQuantitySetsItOnThatLineOnly`, `totalFollowsQuantityChangesAndRemovals`; [`cart.dom.test.ts`][cart.dom.test.ts] `sends the new quantity and shows the amounts of the answer`, `shows the new quantity when the shop saved it`, `says that the change failed when it is refused and the cart cannot be read`<br>**Slice:** [`CartControllerTest`][CartControllerTest] `changeQuantityReturnsTheWholeCart`<br>**Service:** [`CartServiceIntegrationTest`][CartServiceIntegrationTest] `addChangeQuantityAndRemoveKeepTheCartAndItsTotal`, `changesToOneCartLeaveAnotherCartWithTheSameRecordAsItWas`<br>**Contract:** [`cart.pact.test.ts`][cart.pact.test.ts] `sets the quantity of a record and gets the whole cart`<br>**API:** [`CartApiTest`][CartApiTest] `searchAddAndChangeQuantityUpdatesTheTotal`<br>**UI:** [`golden-path.spec.ts`][golden-path.spec.ts] `a shopper searches, filters, adds two records and gets the right total`; [`cart.spec.ts`][cart.spec.ts] `a quantity typed just before clicking a link is saved` |
@@ -98,6 +101,19 @@ The table shows how many scenarios of each story have a test at each layer.
 | Unknown or malformed identifiers | **Unit:** [`CartServiceTest`][CartServiceTest] `getUnknownCartIsNotFound`, `addUnknownRecordIsNotFoundAndLeavesTheCartUnchanged`<br>**Slice:** [`CartControllerTest`][CartControllerTest] `unknownCartIsA404OnEveryEndpoint`, `unknownRecordOrItemIsA404`, `cartIdThatIsNotAUuidIsA400`<br>**Contract:** [`cart.pact.test.ts`][cart.pact.test.ts] `gets a 404 with an explanation when the cart does not exist`<br>**API:** [`CartApiTest`][CartApiTest] `answersNotFoundForAnUnknownCart`, `answersNotFoundWhenAddingAnUnknownRecord`, `rejectsACartIdThatIsNotAUuid` |
 | Cart survives a reload and navigation | **Unit:** [`cart-store.test.ts`][cart-store.test.ts] `finds the same cart after a reload or on another page`, `shows the cart with $name that is saved late`, `stops waiting for a change that never arrives and shows the cart of the shop`; [`header.dom.test.ts`][header.dom.test.ts] `comes before the content, with the current page marked and the cart counted`<br>**UI:** [`cart.spec.ts`][cart.spec.ts] `the cart survives a reload and moving between pages`, `the next page counts a change that was still being saved when the shopper left` |
 | A stored cart that no longer exists starts a new cart | **Unit:** [`cart-store.test.ts`][cart-store.test.ts] `adds the record to a new cart, used from then on` |
+
+## Stock control in the cart ([#132](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/132))
+
+Three more scenarios of this story are about the pages. Task 84 builds them and adds their rows: "Sold out records in the shop", "The page after a refused add" and "The page after a refused change".
+
+| Scenario | Tests |
+|---|---|
+| Add up to the stock | **Unit:** [`CartTest`][CartTest] `addingUpToExactlyTheStockIsAccepted`, `addingMoreThanTheStockIsRefusedAndLeavesTheCartUnchanged`, `copiesOfOtherRecordsDoNotCount`; [`CartServiceTest`][CartServiceTest] `addItemRefusesARecordWithStock0` |
+| Change the quantity | **Unit:** [`CartTest`][CartTest] `changingToExactlyTheStockIsAccepted`, `changingToMoreThanTheStockIsRefusedAndLeavesTheCartUnchanged` |
+| Not enough stock in the API | **Unit:** [`CartTest`][CartTest] `addingMoreThanTheStockIsRefusedAndLeavesTheCartUnchanged`, `incrementBeyondTheLargestQuantityFailsInsteadOfWrappingAround`<br>**Slice:** [`CartControllerTest`][CartControllerTest] `quantityTheServiceRefusesIsA409`<br>**Service:** [`CartServiceIntegrationTest`][CartServiceIntegrationTest] `aChangeRefusedForStockLeavesTheCommittedCartAsItWas`<br>**API:** [`CartApiTest`][CartApiTest] `refusesMoreCopiesThanTheStockAndLeavesTheCartAsItWas` |
+| A cart that already holds more than the stock | **Unit:** [`CartTest`][CartTest] `aCartAboveTheStockCanBeLoweredOrKept`, `aCartAboveTheStockCannotBeRaised`, `aCartAboveTheStockCanBeEmptied`<br>**Service:** [`CartServiceIntegrationTest`][CartServiceIntegrationTest] `aCartAboveAStockThatFellIsReadAsItIsAndCanBeLowered` |
+| Two requests at the same time | **Service:** [`CartServiceIntegrationTest`][CartServiceIntegrationTest] `ofTwoSimultaneousAddsOfTheLastCopyOneIsRefused` |
+| Carts do not reserve copies | **Service:** [`CartServiceIntegrationTest`][CartServiceIntegrationTest] `theLastCopyCanBeInTwoCarts` |
 
 ## Known gap
 
