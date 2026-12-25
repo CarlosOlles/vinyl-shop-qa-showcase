@@ -4,10 +4,9 @@ Which test caught each bug, at which layer, and how long it took. The log shows 
 
 **The bugs in this log are on purpose.** From v2 on, some pull requests put a bug into the shop to test the test suites ([the bugs](../vinyl-shop-qa-showcase-plan.md#6-simulating-developer-bugs), [the rules](simulated-bugs.md)). Those pull requests look like normal work, and this log says which ones they were. Each bug gets its row in the pull request that fixes it, so a bug that is still in `main` is not here yet: its card on the [board](../tasks/board/) says it.
 
-**There are no entries yet:** v1 has no injected bugs.
-
 | Bug | PR that introduced it | Test and layer that caught it | Where (PR / nightly) | Time to detection |
 |---|---|---|---|---|
+| "Price: low to high" showed an error instead of the records: the API had renamed `PRICE_ASC`, and the frontend still sent the old name. **Simulated** | [#149](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/149), corrected in the same pull request | [`FrontendContractVerificationTest`](../app/src/test/java/io/github/carlosolles/vinylshop/contract/FrontendContractVerificationTest.java), "a request for the catalogue from the lowest price to the highest", contract (Pact, provider side). No other test failed. `openApiCheck` did not run, because the job stops at the first failure | PR ([red run](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51804449314)) | 1 min 50 s until `contract` failed; `pr-gate` 2 min 4 s later |
 
 ## How to fill in a row
 
