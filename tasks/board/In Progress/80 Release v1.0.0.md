@@ -96,5 +96,6 @@ To undo it: `gh release delete v1.0.0 --cleanup-tag` removes the release and the
 - **Claims checked:** the cart accepted a sold-out record, and 5 copies of a record with 1 in stock. `traceability-check.mjs` confirms the 45 scenarios. The rest comes from the plan, the README and the code.
 - **Commands:** the first block was run with this branch as the commit, and the notes came out right. The second block was not run.
 - **Not run:** the Gradle, npm and Playwright suites locally, because only documents change. The pull request pipeline runs its suites.
+- **Pull request:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/128
 - **Still open:** the tag and the release (second criterion), and the start from the tag (first verification).
 - **Skills used:** `git-workflow-and-versioning` (annotated tag, changelog written for readers), `documentation-and-adrs` (claims checked against the code), `shipping-and-launch` (checks before the release, and how to undo it). No ADR: the plan already decides the tagged releases.
