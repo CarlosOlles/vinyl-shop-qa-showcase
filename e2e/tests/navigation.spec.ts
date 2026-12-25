@@ -1,12 +1,16 @@
 /**
- * Moving through the catalogue: pages, records and their addresses.
+ * Moving through the catalogue: pages, records and their addresses, also on a narrow
+ * screen with large text.
  *
  * - Layer: UI E2E, `@regression` (nightly).
  * - Risk covered: an address does not lead back to what it showed, so a reload, a
- *   bookmark or a shared link opens the wrong page or record.
+ *   bookmark or a shared link opens the wrong page or record. On a
+ *   phone with large text, the page is wider than the screen and has to be scrolled
+ *   sideways to read each line.
  * - Why this layer: only a real browser proves the links, the address bar, the reload
  *   and the rendering together. The rules (which page an address asks for, how a record
- *   is shown) are unit tested (catalogue.test.ts, record-detail.test.ts).
+ *   is shown) are unit tested (catalogue.test.ts, record-detail.test.ts). Only a
+ *   browser calculates the layout: the emulated DOM of the unit tests has no sizes.
  * - Real: everything (packaged frontend, API, PostgreSQL). Mocked: nothing.
  * - Data: the catalogue seed (V3__seed_catalogue.sql), which no test modifies.
  */
@@ -67,3 +71,41 @@ test(
     await expect(sharedRecord.price).toHaveText('€24.00');
   },
 );
+
+/** The part of a DOM element that says whether its content fits inside it. */
+interface CardLayout {
+  scrollWidth: number;
+  clientWidth: number;
+  textContent: string;
+}
+
+// Found by hand at C7. Text at 200% without losing content is WCAG 1.4.4, and no sideways
+// scroll at 320 pixels is WCAG 1.4.10. Edge cases: page 3 has the longest word of a title
+// (Disintegration), which alone is wider than a card at 320 pixels, and links to a
+// previous and a next page.
+for (const width of [375, 320]) {
+  test(
+    `the catalogue fits a screen ${String(width)} pixels wide with the text at 200%`,
+    { tag: '@regression' },
+    async ({ page, context, cataloguePage }) => {
+      await page.setViewportSize({ width, height: 800 });
+      // The font size of the browser's settings (normally 16), which Playwright cannot set
+      // itself. Zoom is not the same: it also makes the window narrower in CSS pixels.
+      // https://chromedevtools.github.io/devtools-protocol/tot/Page/#method-setFontSizes
+      const browser = await context.newCDPSession(page);
+      await browser.send('Page.setFontSizes', { fontSizes: { standard: 32 } });
+      await cataloguePage.goto(3);
+      await expect(cataloguePage.record('Disintegration').link).toBeVisible();
+      // The command is experimental: without this, the test could pass with normal text.
+      // Titles are 1.125 times the text.
+      await expect(cataloguePage.recordTitles.first()).toHaveCSS('font-size', '36px');
+
+      // A string here and `CardLayout` below: this project has no DOM types.
+      expect(await page.evaluate('document.documentElement.scrollWidth')).toBe(width);
+      const cutCards = await cataloguePage.cards.evaluateAll((cards: CardLayout[]) =>
+        cards.filter((card) => card.scrollWidth > card.clientWidth).map((card) => card.textContent),
+      );
+      expect(cutCards).toEqual([]);
+    },
+  );
+}
