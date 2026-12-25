@@ -494,8 +494,9 @@ components:
       properties:
         code:
           type: string
-          description: Capital letters and surrounding spaces do not matter. Only
-            spaces counts as empty.
+          description: "Capital letters and surrounding spaces do not matter. Only\
+            \ spaces counts as empty. At most 50 characters, without the surrounding\
+            \ spaces and in capital letters."
           example: VINYL10
           minLength: 1
       required:
@@ -508,7 +509,7 @@ components:
           type: string
           description: "What the discount code takes off the subtotal, as a decimal\
             \ string with exactly two decimals. Never negative."
-          example: "6.0"
+          example: "5.25"
           pattern: "^\\d+\\.\\d{2}$"
         discountCode:
           type: string
@@ -535,13 +536,13 @@ components:
           type: string
           description: "Sum of the line totals, as a decimal string with exactly two\
             \ decimals."
-          example: "59.97"
+          example: "52.47"
           pattern: "^\\d+\\.\\d{2}$"
         total:
           type: string
           description: "What the shopper pays: subtotal minus discount, as a decimal\
             \ string with exactly two decimals."
-          example: "53.97"
+          example: "47.22"
           pattern: "^\\d+\\.\\d{2}$"
       required:
       - discount
@@ -562,13 +563,13 @@ components:
           type: string
           description: "Price times quantity, as a decimal string with exactly two\
             \ decimals."
-          example: "59.97"
+          example: "52.47"
           pattern: "^\\d+\\.\\d{2}$"
         price:
           type: string
           description: "Current price of one copy, as a decimal string with exactly\
             \ two decimals."
-          example: "19.99"
+          example: "17.49"
           pattern: "^\\d+\\.\\d{2}$"
         quantity:
           type: integer

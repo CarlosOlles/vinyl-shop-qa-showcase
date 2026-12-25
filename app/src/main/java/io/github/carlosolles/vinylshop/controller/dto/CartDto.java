@@ -20,6 +20,10 @@ import org.jspecify.annotations.Nullable;
  * <p>Every amount is a decimal string with exactly two decimals (docs/api-conventions.md,
  * section 4), and the discount is explained in section 10.
  *
+ * <p>The examples are one cart with a code of 10%. None of its amounts ends in 0, because
+ * swagger-core reads an example as JSON: "6.00" would be the number 6.0, and the spec would
+ * show "6.0", which breaks the pattern. {@code CartApiDocsTest} checks it.
+ *
  * @param discountCode {@code null} when the cart has no code
  */
 @Schema(name = "Cart", description = "An anonymous cart with its items, its discount code and its amounts.")
@@ -31,7 +35,7 @@ public record CartDto(
                 requiredMode = REQUIRED,
                 description = "Sum of the line totals, as a decimal string with exactly two decimals.",
                 pattern = RecordDto.PRICE_PATTERN,
-                example = "59.97")
+                example = "52.47")
         String subtotal,
         @Schema(
                 requiredMode = REQUIRED,
@@ -49,14 +53,14 @@ public record CartDto(
                 description = "What the discount code takes off the subtotal, as a decimal string with exactly two "
                         + "decimals. Never negative.",
                 pattern = RecordDto.PRICE_PATTERN,
-                example = "6.00")
+                example = "5.25")
         String discount,
         @Schema(
                 requiredMode = REQUIRED,
                 description = "What the shopper pays: subtotal minus discount, as a decimal string with exactly two "
                         + "decimals.",
                 pattern = RecordDto.PRICE_PATTERN,
-                example = "53.97")
+                example = "47.22")
         String total) {
 
     /**
@@ -89,14 +93,14 @@ public record CartDto(
                     requiredMode = REQUIRED,
                     description = "Current price of one copy, as a decimal string with exactly two decimals.",
                     pattern = RecordDto.PRICE_PATTERN,
-                    example = "19.99")
+                    example = "17.49")
             String price,
             @Schema(requiredMode = REQUIRED, minimum = "1", example = "3") int quantity,
             @Schema(
                     requiredMode = REQUIRED,
                     description = "Price times quantity, as a decimal string with exactly two decimals.",
                     pattern = RecordDto.PRICE_PATTERN,
-                    example = "59.97")
+                    example = "52.47")
             String lineTotal) {
 
         static ItemDto from(CartLine line) {
