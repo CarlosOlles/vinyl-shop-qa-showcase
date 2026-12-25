@@ -78,3 +78,18 @@ So only the slice stops this bug on a pull request. In that stack, `q=Camarón` 
 - `documentation-and-adrs`: the row and this handoff, with their numbers taken from the runs. No ADR, because there is no new decision.
 
 - **Pull request:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/148
+
+## Review report (round 1, 2026-12-25)
+
+**Verdict: APPROVED.** No blocking findings. Reviewed at `4a55d25`.
+
+- **The merged code has no bug.** `contains` applies `folded` to the column and to the term, as `main` did before. `search` still joins artist and title with OR, the term is still a bound parameter, and the null character is still handled first. The SQL has the same comparisons, so there is no new cost.
+- **Rules of `docs/simulated-bugs.md`:** no test, threshold or pipeline check changed. The correction is a new commit, the branch was not rewritten, and the pull request now says that the bug was simulated. Its first description did not claim that the behaviour was unchanged.
+- **Red run [51803405357](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51803405357), read from its log:** on `bdd59ff`, 519 tests and 7 failed, all in `RecordSearchTest`. The first is `artistSearchIgnoresCaseAndAccents`, "CAMARÓN", with "Expecting actual not to be empty". The other six are the ones in the card.
+- **Times, from the GitHub API:** push 14:58:29, `build-and-smoke` failed 15:00:58 (2 min 29 s), `pr-gate` failed 15:01:24 (26 s later). They match the card and the bug log.
+- **Tests run by the reviewer:** `./gradlew :app:test --rerun`: 519 of 519 pass, 0 skipped, 38 of them in `RecordSearchTest`. `traceability-check.mjs` passes. `pr-gate` was green on `4a55d25`.
+- **Not run again by the reviewer:** the trial in the temporary worktree, with its `q=Camarón` and smoke results. Those are the worker's.
+- **Skill record of the worker:** complete, with evidence. The change uses no new library API.
+- **Changed by the reviewer:** removed "There are no entries yet" from `docs/bug-log.md`, as the dispatch asked, because this is the first row to merge.
+
+**Skills used in the review:** `code-review-and-quality` (preloaded), `test-driven-development`, `security-and-hardening`, `performance-optimization`.
