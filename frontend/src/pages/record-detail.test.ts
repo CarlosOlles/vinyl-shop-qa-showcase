@@ -73,6 +73,7 @@ describe('loadRecordView', () => {
         { term: 'Availability', value: 'In stock (3 available)' },
       ],
       price: '€19.90',
+      soldOut: false,
     });
   });
 
@@ -89,6 +90,18 @@ describe('loadRecordView', () => {
       term: 'Availability',
       value: 'Sold out',
     });
+    expect(view).toMatchObject({ soldOut: true });
+  });
+
+  // Edge case: the last copy can still be bought.
+  it('does not take a record with one copy for a sold out one', async () => {
+    const view = await loadRecordView('?id=42', () => Promise.resolve(record({ stock: 1 })));
+
+    expect(view.kind === 'record' && view.fields).toContainEqual({
+      term: 'Availability',
+      value: 'In stock (1 available)',
+    });
+    expect(view).toMatchObject({ soldOut: false });
   });
 
   // Edge case: the address can be hand-edited or cut short. The API would answer

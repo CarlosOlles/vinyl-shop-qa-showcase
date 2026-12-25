@@ -155,6 +155,15 @@ class FrontendContractVerificationTest {
         return Map.of("cartId", cartId, "recordId", recordId);
     }
 
+    /** The contract asks for a fourth copy, which the stock must refuse. */
+    @State("a cart with 1 copy of a record with stock 3 exists")
+    Map<String, Object> aCartWith1CopyOfARecordWithStock3Exists() {
+        UUID cartId = cartService.createCart().getId();
+        long recordId = save(aRecord().withStock(3));
+        cartService.addItem(cartId, recordId, 1);
+        return Map.of("cartId", cartId, "recordId", recordId);
+    }
+
     // Nothing to create for the two states below. They check the precondition, so a
     // seed that ever used one of these ids is reported as such and not as a wrong 200.
 

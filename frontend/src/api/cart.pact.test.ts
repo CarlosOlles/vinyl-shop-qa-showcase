@@ -5,7 +5,8 @@
  * - Risk covered: the API stops accepting the requests the cart sends (integers
  *   in the body, the record id in the path) or stops answering every change with
  *   the whole cart and its totals, which the frontend shows without computing
- *   anything.
+ *   anything; or a change refused for lack of stock no longer says why, which the
+ *   page shows to the shopper.
  * - Why this layer: unit tests stub the response, so they cannot notice that the
  *   real one changed; an E2E test would, but later and without naming the field.
  * - Real / mocked: the client functions and HTTP are real; the API is the Pact
@@ -169,6 +170,52 @@ describe('addCartItem', () => {
         expect(await addCartItem(cartId, { recordId, quantity: 2 }, fetchFrom(url))).toEqual(
           cartWithItem,
         );
+      });
+  });
+});
+
+describe('a change above the stock', () => {
+  // Edge case: a sold out record, which a page older than the stock can still ask for.
+  it('gets a 409 with an explanation when the record to add is sold out', async () => {
+    const detail = '"Kind of Blue" is sold out.';
+
+    await pact
+      .addInteraction()
+      .given('an empty cart exists')
+      .given('a record with stock 0 exists')
+      .uponReceiving('a request to add a sold out record to a cart')
+      .withRequest('POST', itemsPath, (request) => {
+        request
+          .headers(acceptJson)
+          .jsonBody({ recordId: injectedValue('recordId', recordId), quantity: 1 });
+      })
+      .willRespondWith(409, (response) => {
+        response.headers(problemHeaders).jsonBody(problemBody('Conflict', detail));
+      })
+      .executeTest(async ({ url }) => {
+        await expect(
+          addCartItem(cartId, { recordId, quantity: 1 }, fetchFrom(url)),
+        ).rejects.toMatchObject({ name: 'ApiError', status: 409, title: 'Conflict', detail });
+      });
+  });
+
+  it('gets a 409 with an explanation when the quantity is above the stock', async () => {
+    const detail = 'Only 3 copies of "Kind of Blue" are in stock.';
+
+    await pact
+      .addInteraction()
+      .given('a cart with 1 copy of a record with stock 3 exists')
+      .uponReceiving('a request for more copies of a record than its stock')
+      .withRequest('PUT', itemPath, (request) => {
+        request.headers(acceptJson).jsonBody({ quantity: 4 });
+      })
+      .willRespondWith(409, (response) => {
+        response.headers(problemHeaders).jsonBody(problemBody('Conflict', detail));
+      })
+      .executeTest(async ({ url }) => {
+        await expect(
+          changeCartItemQuantity(cartId, recordId, 4, fetchFrom(url)),
+        ).rejects.toMatchObject({ name: 'ApiError', status: 409, title: 'Conflict', detail });
       });
   });
 });

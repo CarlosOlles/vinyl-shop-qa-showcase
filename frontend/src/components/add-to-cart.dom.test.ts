@@ -3,8 +3,9 @@
  *
  * - Pyramid layer: unit, with an emulated DOM (Vitest and jsdom, `npm test`).
  * - Risk covered: the shopper believes a record is in the cart when it is not, or adds it
- *   twice because the page said that a saved add had failed; quick
- *   clicks are lost or start two carts.
+ *   twice because the page said that a saved add had failed; after an add refused for lack
+ *   of stock, does not learn why or sees the count of an old cart; quick clicks are lost
+ *   or start two carts.
  * - Why this layer: it needs an API that fails or is slow on demand. The simple case is
  *   covered with the pages that use the button (catalogue.dom.test.ts,
  *   record-detail.dom.test.ts), and with the real API in e2e/tests/cart.spec.ts.
@@ -26,6 +27,7 @@ import {
   announced,
   click,
   closePage,
+  control,
   openPage,
   rememberCart,
   shownAsErrors,
@@ -47,9 +49,11 @@ afterEach(() => {
   closePage(api);
 });
 
-function openWithButton(): Promise<void> {
+function openWithButton(withHeader = false): Promise<void> {
   return openPage('/', api, async () => {
     const { addToCart } = await import('./add-to-cart');
+    const { renderHeader } = await import('../layout/header');
+    if (withHeader) renderHeader();
     document.querySelector('main')?.append(...addToCart(kindOfBlue.id, kindOfBlue.title));
   });
 }
@@ -99,6 +103,30 @@ it('shows the copies in the cart when the answer to an add is lost', async () =>
   });
   expect(shownAsErrors()).toEqual([uncertain]);
   expect(api.changes()).toEqual([`${POST_ITEM} {"recordId":42,"quantity":1}`]);
+});
+
+// Edge case: another tab has put all the copies in the cart since this page read it. The
+// title is HTML: as markup, the image would run its `onerror`.
+it('says why the shop refused an add and counts the copies the cart really has', async () => {
+  const refusal = 'Only 3 copies of "<img src="x" onerror="alert(1)">" are in stock.';
+  rememberCart();
+  api
+    .on(GET_CART, oneCopy, ok(cart('59.97', cartItem(kindOfBlue, 3, '59.97'))))
+    .on(POST_ITEM, problem(409, refusal));
+  await openWithButton(true);
+  await vi.waitFor(() => {
+    expect(control('Cart (1)')).toBeDefined();
+  });
+
+  click(ADD);
+
+  await vi.waitFor(() => {
+    expect(announced('status')).toEqual([refusal]);
+  });
+  expect(shownAsErrors()).toEqual([refusal]);
+  expect(document.querySelector('main img')).toBeNull();
+  expect(control('Cart (3)')).toBeDefined();
+  expect(api.changes()).toHaveLength(1);
 });
 
 it('sends the shopper to the cart when it cannot be read either', async () => {

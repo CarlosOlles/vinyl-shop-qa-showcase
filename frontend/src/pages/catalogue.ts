@@ -40,7 +40,7 @@ function recordItem(card: RecordCard): HTMLLIElement {
     element('p', card.details, 'details'),
     price,
     element('p', card.availability),
-    ...addToCart(card.id, card.title),
+    ...(card.availability === 'Sold out' ? [] : addToCart(card.id, card.title)),
   );
   return item;
 }

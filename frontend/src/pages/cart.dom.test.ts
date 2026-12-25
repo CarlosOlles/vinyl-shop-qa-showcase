@@ -5,7 +5,8 @@
  * - Pyramid layer: unit, with an emulated DOM (Vitest and jsdom, `npm test`).
  * - Risk covered: a double click removes two records; an old answer puts an old
  *   quantity back on screen, or overwrites one being typed; a failed change looks
- *   like it worked, or a lost answer looks like nothing changed; the shopper leaves with
+ *   like it worked, or a lost answer looks like nothing changed; after a quantity refused
+ *   for lack of stock, the page shows an old cart or not the reason; the shopper leaves with
  *   a change that was never sent; the keyboard focus is lost when a line disappears.
  * - Why this layer: these rules depend on events and on the order of the answers,
  *   which a test controls here and could only provoke in a browser. What the page
@@ -284,6 +285,64 @@ describe('changing a quantity', () => {
     expect(field(BLUE_QUANTITY).value).toBe('2');
     expect(field(LEYENDA_QUANTITY).value).toBe('1');
     expect(amount('cart-total')).toEqual(['€64.48']);
+  });
+
+  // Edge cases: another tab has changed both lines since this page read the cart, so going
+  // back to what was on screen would be wrong too. The title in the message is HTML: as
+  // markup, the image would run its `onerror`.
+  it('says why the shop refused a quantity and shows the cart as it really is', async () => {
+    const refusal = 'Only 3 copies of "<img src="x" onerror="alert(1)">" are in stock.';
+    await openCartWithBothRecords();
+    api.on(PUT_BLUE, problem(409, refusal)).on(GET_CART, ok(cart('39.98', twoBlue)));
+    const quantity = field(BLUE_QUANTITY);
+    quantity.focus();
+
+    enter(BLUE_QUANTITY, '4');
+
+    await vi.waitFor(() => {
+      expect(announced('alert')).toEqual([refusal]);
+    });
+    expect(shownAsErrors()).toEqual([refusal]);
+    expect(document.querySelector('main img')).toBeNull();
+    // In the line and not above the list, which is off the screen of a phone from the third
+    // line on. The quantity shown is the real one, so the field is not marked as wrong.
+    expect(
+      document.getElementById(quantity.getAttribute('aria-describedby') ?? '')?.textContent,
+    ).toBe(refusal);
+    expect(quantity.hasAttribute('aria-invalid')).toBe(false);
+    expect(titles()).toEqual(['Kind of Blue']);
+    expect(quantity.value).toBe('2');
+    expect(amount('line-total')).toEqual(['€39.98']);
+    expect(amount('cart-total')).toEqual(['€39.98']);
+    expect(control('Cart (2)')).toBeDefined();
+    // The same field, so the shopper can type another quantity at once.
+    expect(document.activeElement).toBe(quantity);
+    expect(api.changes()).toEqual([`${PUT_BLUE} {"quantity":4}`]);
+
+    api.on(PUT_BLUE, ok(cart('59.97', threeBlue)));
+    enter(BLUE_QUANTITY, '3');
+
+    await vi.waitFor(() => {
+      expect(announced('status')).toEqual(['Kind of Blue: quantity 3. Cart total: €59.97.']);
+    });
+    expect(shownAsErrors()).toEqual([]);
+    expect(quantity.hasAttribute('aria-describedby')).toBe(false);
+  });
+
+  // Edge case: another tab has taken the record out, so its line goes away and the message
+  // has nowhere to be but above the list.
+  it('still says why a quantity was refused when its line is no longer in the cart', async () => {
+    const refusal = 'Only 3 copies of "Kind of Blue" are in stock.';
+    await openCartWithBothRecords();
+    api.on(PUT_BLUE, problem(409, refusal)).on(GET_CART, ok(cart('24.50', oneLeyenda)));
+
+    enter(BLUE_QUANTITY, '4');
+
+    await vi.waitFor(() => {
+      expect(announced('status')).toEqual([refusal]);
+    });
+    expect(shownAsErrors()).toEqual([refusal]);
+    expect(titles()).toEqual(['La leyenda del tiempo']);
   });
 
   // Edge case: the 404 does not say whether the record or the whole cart is gone, so the

@@ -126,7 +126,7 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - [x] 81 Sort the catalogue in the API
 - [x] 82 Sort control on the catalogue page
 - [x] 83 Refuse more copies than the stock
-- [ ] 84 Show the stock limit in the shop
+- [x] 84 Show the stock limit in the shop
 - [ ] C8 Checkpoint: sorting and stock *(owner sign-off)*
 - [ ] 85 Discount codes: schema and rules
 - [ ] 86 Apply a discount code through the API

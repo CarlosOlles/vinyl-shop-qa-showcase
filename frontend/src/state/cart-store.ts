@@ -12,7 +12,10 @@
  * - A change that waits for its turn would be lost with the page, so the browser
  *   asks before leaving while there is one.
  * - A change that was sent may still be on its way when the next page reads the cart. A
- *   note in localStorage, kept until the answer, tells that page what to wait for.
+ *   note in localStorage, kept until the answer, tells that page what to wait for. It
+ *   does not wait for more copies than the stock, because the shop refuses that change.
+ * - A change is refused when the shop has too few copies. The cart may have changed in
+ *   another tab, so it is read again and every part of the page shows the real one.
  */
 import {
   addCartItem,
@@ -24,6 +27,7 @@ import {
   type NewCartItem,
 } from '../api/cart';
 import { ApiError } from '../api/client';
+import { getRecord } from '../api/records';
 
 /** localStorage key holding the cart id. */
 export const CART_ID_KEY = 'vinyl-shop.cartId';
@@ -49,6 +53,7 @@ export interface CartApi {
   addCartItem: (cartId: string, item: NewCartItem) => Promise<Cart>;
   changeCartItemQuantity: (cartId: string, recordId: number, quantity: number) => Promise<Cart>;
   removeCartItem: (cartId: string, recordId: number) => Promise<Cart>;
+  getRecord: (recordId: number) => Promise<{ stock: number }>;
 }
 
 /**
@@ -78,7 +83,8 @@ export type CartListener = (cart: Cart | null) => void;
 export interface CartStore {
   /**
    * Reads the cart. If the page before this one left a change on its way, waits until the
-   * cart has it, but not longer than `SENT_CHANGE_LIMIT_MS` after it was sent.
+   * cart has it, but not longer than `SENT_CHANGE_LIMIT_MS` after it was sent, nor once it
+   * is known that the stock is too low for it.
    */
   load: () => Promise<Cart | null>;
   /** Adds one copy of a record, creating the cart if there is none. */
@@ -87,7 +93,10 @@ export interface CartStore {
   setQuantity: (recordId: number, quantity: number) => Promise<Cart | null>;
   /** Takes a record out; one that is already gone is a success. */
   remove: (recordId: number) => Promise<Cart | null>;
-  /** The last cart the server sent: what to show when an action fails. */
+  /**
+   * The last cart the server sent: what to show when an action fails. After a change
+   * refused for lack of stock it is the cart as it is now, unless it could not be read.
+   */
   lastConfirmed: () => Cart | null;
   /** Calls `listener` with every cart the server sends. */
   subscribe: (listener: CartListener) => void;
@@ -180,6 +189,7 @@ export function createCartStore(
     } catch (error: unknown) {
       if (error instanceof ApiError) {
         forgetSentChange();
+        if (error.status === 409) await publishCurrentCart();
         throw error;
       }
       const cart = await readCart().catch(() => undefined);
@@ -187,6 +197,12 @@ export function createCartStore(
       if (cart !== undefined) forgetSentChange();
       throw new UnconfirmedChangeError(error, cart);
     }
+  }
+
+  /** If the cart cannot be read, the last one stays: the refusal is what matters. */
+  async function publishCurrentCart(): Promise<void> {
+    const cart = await readCart().catch(() => undefined);
+    if (cart !== undefined) publish(cart);
   }
 
   function forgetSentChange(): void {
@@ -203,9 +219,22 @@ export function createCartStore(
     while (cart !== null && itemQuantity(cart, recordId) !== quantity && isRecent(sentAt)) {
       await new Promise((resolve) => setTimeout(resolve, SENT_CHANGE_RETRY_MS));
       cart = await readCart();
+      // Only a change that raises the quantity can be refused for lack of stock.
+      if (itemQuantity(cart, recordId) < quantity && (await isAboveStock(recordId, quantity))) {
+        break;
+      }
     }
     forgetSentChange();
     return cart;
+  }
+
+  /** `false` too when the stock cannot be read: then the change may still be saved. */
+  async function isAboveStock(recordId: number, quantity: number): Promise<boolean> {
+    try {
+      return quantity > (await api.getRecord(recordId)).stock;
+    } catch {
+      return false;
+    }
   }
 
   function storedId(): string | null {
@@ -329,7 +358,7 @@ function askBeforeLeaving(event: BeforeUnloadEvent): void {
 
 /** The page's cart, shared by the header and the page's own controls. */
 export const cartStore = createCartStore(
-  { createCart, getCart, addCartItem, changeCartItemQuantity, removeCartItem },
+  { createCart, getCart, addCartItem, changeCartItemQuantity, removeCartItem, getRecord },
   () => localStorage,
   (hasUnsent) => {
     // Only while it is needed: the listener can keep the page out of the browser's

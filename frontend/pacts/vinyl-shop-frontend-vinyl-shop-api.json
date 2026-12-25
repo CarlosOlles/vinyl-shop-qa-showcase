@@ -546,6 +546,100 @@
       "type": "Synchronous/HTTP"
     },
     {
+      "description": "a request for more copies of a record than its stock",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a cart with 1 copy of a record with stock 3 exists"
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "quantity": 4
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "path": {
+            "expression": "/api/carts/${cartId}/items/${recordId}",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Accept": [
+            "application/json"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "equality"
+              }
+            ]
+          }
+        },
+        "method": "PUT",
+        "path": "/api/carts/3f0b6c1e-8a4d-4f7e-9d2a-5b1c7e9a0d44/items/42"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "detail": "Only 3 copies of \"Kind of Blue\" are in stock.",
+            "title": "Conflict"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/problem+json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.detail": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^.*\\S.*$"
+                }
+              ]
+            },
+            "$.title": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^.*\\S.*$"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^application/problem\\+json(;.*)?$"
+                }
+              ]
+            }
+          }
+        },
+        "status": 409
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
       "description": "a request for the catalogue from the lowest price to the highest",
       "pending": false,
       "providerStates": [
@@ -1444,6 +1538,120 @@
           }
         },
         "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "a request to add a sold out record to a cart",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an empty cart exists"
+        },
+        {
+          "name": "a record with stock 0 exists"
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "quantity": 1,
+            "recordId": 42
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "body": {
+            "$.recordId": {
+              "expression": "recordId",
+              "type": "ProviderState"
+            }
+          },
+          "path": {
+            "expression": "/api/carts/${cartId}/items",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Accept": [
+            "application/json"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.recordId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            }
+          },
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "equality"
+              }
+            ]
+          }
+        },
+        "method": "POST",
+        "path": "/api/carts/3f0b6c1e-8a4d-4f7e-9d2a-5b1c7e9a0d44/items"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "detail": "\"Kind of Blue\" is sold out.",
+            "title": "Conflict"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/problem+json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.detail": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^.*\\S.*$"
+                }
+              ]
+            },
+            "$.title": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^.*\\S.*$"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^application/problem\\+json(;.*)?$"
+                }
+              ]
+            }
+          }
+        },
+        "status": 409
       },
       "type": "Synchronous/HTTP"
     },

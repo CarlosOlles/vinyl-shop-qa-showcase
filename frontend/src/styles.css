@@ -268,8 +268,10 @@ button {
 
 .cart-line .quantity {
   display: flex;
+  /* With large text on a phone, the label and the field do not fit side by side. */
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-1) var(--space-4);
 }
 
 .cart-line input {

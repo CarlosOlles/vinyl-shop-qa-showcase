@@ -3,7 +3,8 @@
  * a record, and how the shopper recovers from a failure.
  *
  * - Pyramid layer: unit, with an emulated DOM (Vitest and jsdom, `npm test`).
- * - Risk covered: a wrong link looks like a broken shop; "Try again" does nothing,
+ * - Risk covered: a wrong link looks like a broken shop; a sold out record can be added to
+ *   the cart; "Try again" does nothing,
  *   loses the keyboard focus, or leaves the page loading when it fails too; nobody is
  *   told that the record is loading; the tab keeps the title of something else; an
  *   error message from the API runs as HTML.
@@ -21,6 +22,7 @@ import {
   cartItem,
   held,
   kindOfBlue,
+  laLeyenda,
   offline,
   ok,
   problem,
@@ -89,6 +91,19 @@ it('shows the record of the address and adds it to the cart', async () => {
     expect(announced('status')).toEqual(['Added. Copies in your cart: 2.']);
   });
   expect(api.changes()).toEqual([`POST /api/carts/${CART_ID}/items {"recordId":42,"quantity":1}`]);
+});
+
+it('says that a record is sold out and has no button to add it', async () => {
+  api.on('GET /api/records/7', ok(laLeyenda));
+
+  await openRecord('/record.html?id=7');
+
+  expect(heading()).toBe('La leyenda del tiempo');
+  const availability = [...document.querySelectorAll('dt')].find(
+    (term) => term.textContent === 'Availability',
+  );
+  expect(availability?.nextElementSibling?.textContent).toBe('Sold out');
+  expect(document.querySelectorAll('main button')).toHaveLength(0);
 });
 
 it('says that it is loading until the record arrives', async () => {

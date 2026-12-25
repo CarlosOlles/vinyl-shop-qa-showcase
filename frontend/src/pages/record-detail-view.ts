@@ -16,6 +16,7 @@ export type RecordView =
       artist: string;
       fields: { term: string; value: string }[];
       price: string;
+      soldOut: boolean;
     }
   | { kind: 'not-found'; documentTitle: string; message: string }
   | { kind: 'error'; documentTitle: string; message: string };
@@ -48,6 +49,7 @@ export async function loadRecordView(
 }
 
 function recordView(record: RecordDetail): RecordView {
+  const soldOut = record.stock === 0;
   return {
     kind: 'record',
     id: record.id,
@@ -61,10 +63,11 @@ function recordView(record: RecordDetail): RecordView {
       { term: 'Format', value: record.format },
       {
         term: 'Availability',
-        value: record.stock > 0 ? `In stock (${String(record.stock)} available)` : 'Sold out',
+        value: soldOut ? 'Sold out' : `In stock (${String(record.stock)} available)`,
       },
     ],
     price: formatPrice(record.price),
+    soldOut,
   };
 }
 
