@@ -131,7 +131,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
-          description: "id is not a UUID, or code is missing or empty."
+          description: "id is not a UUID, or code is missing, empty or longer than\
+            \ 50 characters."
         "404":
           content:
             application/problem+json:

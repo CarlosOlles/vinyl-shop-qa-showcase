@@ -39,7 +39,7 @@
 
 **Implementation:** `ApplyDiscountCodeRequest` refuses a normalised code of more than 50 characters. The examples of `CartDto` are a new cart whose amounts do not end in 0.
 
-**Files:** `ApplyDiscountCodeRequest.java`, `CartDto.java`, `CartControllerTest.java`, `CartApiDocsTest.java`, `docs/openapi.yaml`, `docs/api-conventions.md`, this card.
+**Files:** `ApplyDiscountCodeRequest.java`, `CartController.java`, `CartDto.java`, `CartControllerTest.java`, `CartApiDocsTest.java`, `docs/openapi.yaml`, `docs/api-conventions.md`, this card.
 
 **Tests:**
 - `./gradlew build contractTest`: passed; `app` 560 tests, 0 failed, 0 skipped. `frontend/pacts/` did not change.
@@ -48,7 +48,7 @@
 
 **Decisions:**
 - `@CodePointLength` (Hibernate Validator), not `@Size`. `@Size` counts an emoji as two characters and PostgreSQL as one, and it would publish a `maxLength` that is wrong for a code with spaces around it. The description of `code` gives the limit.
-- **Different from the card:** the example of `discount` is `"5.25"`, not `"6.00"`. swagger-core reads an example as JSON and publishes `6.00` as `"6.0"`; quoting it publishes the quotes. Keeping `"6.00"` needs an `OpenApiCustomizer` bean, in a file outside this task.
+- **Different from the card:** the example of `discount` is `"5.25"`, not `"6.00"`. swagger-core reads an example as JSON and publishes `6.00` as `"6.0"`; quoting it publishes the quotes. Keeping `"6.00"` needs an `OpenApiCustomizer` bean, in a file outside this task. The orchestrator accepted `"5.25"`.
 - `openApiCheck` calls the change backward compatible. A code of more than 50 characters was a 404 and is now a 400.
 
 **Skills used:**
@@ -59,6 +59,6 @@
 
 **Documentation:** the table of refused codes and a note in `docs/api-conventions.md`; the regenerated `docs/openapi.yaml`.
 
-**Remaining:** the description of the 400 in `CartController.java` still says "code is missing or empty". The file was outside this task.
+**Remaining:** nothing. The description of the 400 in `CartController.java` gives the limit too: the orchestrator added that file to the task. After that change, `CartControllerTest`, `CartApiDocsTest` and `openApiCheck` passed again; the other checks ran before it.
 
 **PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/145
