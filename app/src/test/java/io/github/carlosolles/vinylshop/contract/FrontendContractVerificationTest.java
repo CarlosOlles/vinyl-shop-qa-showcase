@@ -9,12 +9,15 @@ import au.com.dius.pact.provider.junit5.PactVerificationInvocationContextProvide
 import au.com.dius.pact.provider.junitsupport.Provider;
 import au.com.dius.pact.provider.junitsupport.State;
 import au.com.dius.pact.provider.junitsupport.loader.PactFolder;
+import io.github.carlosolles.vinylshop.domain.DiscountCode;
 import io.github.carlosolles.vinylshop.domain.Format;
 import io.github.carlosolles.vinylshop.repository.CartRepository;
+import io.github.carlosolles.vinylshop.repository.DiscountCodeRepository;
 import io.github.carlosolles.vinylshop.repository.RecordRepository;
 import io.github.carlosolles.vinylshop.service.CartService;
 import io.github.carlosolles.vinylshop.support.PostgresTestcontainer;
 import io.github.carlosolles.vinylshop.support.TestDataBuilders.RecordBuilder;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -82,9 +85,14 @@ class FrontendContractVerificationTest {
     private CartRepository carts;
 
     @Autowired
+    private DiscountCodeRepository discountCodes;
+
+    @Autowired
     private CartService cartService;
 
     private final List<Long> createdRecords = new ArrayList<>();
+
+    private final List<DiscountCode> createdCodes = new ArrayList<>();
 
     @BeforeEach
     void sendRequestsToTheRunningApplication(PactVerificationContext context) {
@@ -99,11 +107,12 @@ class FrontendContractVerificationTest {
 
     @AfterEach
     void deleteWhatTheInteractionCommitted() {
-        // Carts first: a record that is in a cart cannot be deleted. All of them,
+        // Carts first: a record or a code that is in a cart cannot be deleted. All of them,
         // because the "create a cart" request makes one whose id is not known here;
         // the seed has no carts.
         carts.deleteAll();
         records.deleteAllById(createdRecords);
+        discountCodes.deleteAll(createdCodes);
     }
 
     @State("the catalogue has records")
@@ -164,7 +173,26 @@ class FrontendContractVerificationTest {
         return Map.of("cartId", cartId, "recordId", recordId);
     }
 
-    // Nothing to create for the two states below. They check the precondition, so a
+    @State("the discount code PACT10 exists")
+    void theDiscountCodePact10Exists() {
+        saveCode("PACT10", LocalDate.of(2999, 12, 31));
+    }
+
+    @State("the discount code PACTOLD has expired")
+    void theDiscountCodePactoldHasExpired() {
+        saveCode("PACTOLD", LocalDate.of(2020, 1, 1));
+    }
+
+    @State("a cart with one record and a discount code exists")
+    Map<String, Object> aCartWithOneRecordAndADiscountCodeExists() {
+        UUID cartId = cartService.createCart().getId();
+        cartService.addItem(cartId, save(aRecord()), 1);
+        saveCode("PACT10", LocalDate.of(2999, 12, 31));
+        cartService.applyDiscountCode(cartId, "PACT10");
+        return Map.of("cartId", cartId);
+    }
+
+    // Nothing to create for the three states below. They check the precondition, so a
     // seed that ever used one of these ids is reported as such and not as a wrong 200.
 
     @State("no record has the id 999999999")
@@ -175,6 +203,15 @@ class FrontendContractVerificationTest {
     @State("no cart has the id 00000000-0000-4000-8000-000000000000")
     void noCartHasTheFixedId() {
         assertThat(carts.existsById(UUID.fromString("00000000-0000-4000-8000-000000000000"))).isFalse();
+    }
+
+    @State("no discount code is called PACTNONE")
+    void noDiscountCodeIsCalledPactnone() {
+        assertThat(discountCodes.findByCode("PACTNONE")).isEmpty();
+    }
+
+    private void saveCode(String code, LocalDate lastDay) {
+        createdCodes.add(discountCodes.save(DiscountCode.ofPercentage(code, 10, lastDay)));
     }
 
     private long save(RecordBuilder record) {

@@ -14,15 +14,22 @@
  * - A change that was sent may still be on its way when the next page reads the cart. A
  *   note in localStorage, kept until the answer, tells that page what to wait for. It
  *   does not wait for more copies than the stock, because the shop refuses that change.
+ * - A discount code is a change like the others: the browser delivers it although the page
+ *   is gone, and the next page waits until the cart has it. If the shop refused the code,
+ *   the next page cannot know it. It waits until the limit and shows the cart without the
+ *   code. That is better than showing a total that is about to change. The page never sends
+ *   the code again to find out: another tab may have replaced it since.
  * - A change is refused when the shop has too few copies. The cart may have changed in
  *   another tab, so it is read again and every part of the page shows the real one.
  */
 import {
   addCartItem,
+  applyDiscountCode,
   changeCartItemQuantity,
   createCart,
   getCart,
   removeCartItem,
+  removeDiscountCode,
   type Cart,
   type NewCartItem,
 } from '../api/cart';
@@ -33,10 +40,14 @@ import { getRecord } from '../api/records';
 export const CART_ID_KEY = 'vinyl-shop.cartId';
 
 /**
- * localStorage key of the note about a change that has no answer yet: the record, its
- * quantity after the change and the time it was sent, as numbers with spaces between them.
+ * localStorage key of the note about a change that has no answer yet. It has three parts
+ * with spaces between them: the record, its quantity after the change and the time it was
+ * sent. For a discount code, the first two are `CODE_NOTE` and the code after the change.
  */
 const SENT_CHANGE_KEY = 'vinyl-shop.sentChange';
+
+/** In the note, takes the place of the record when the change is about the discount code. */
+const CODE_NOTE = 'code';
 
 /** How long after a change was sent a page still waits to see it in the cart. */
 export const SENT_CHANGE_LIMIT_MS = 5_000;
@@ -53,6 +64,8 @@ export interface CartApi {
   addCartItem: (cartId: string, item: NewCartItem) => Promise<Cart>;
   changeCartItemQuantity: (cartId: string, recordId: number, quantity: number) => Promise<Cart>;
   removeCartItem: (cartId: string, recordId: number) => Promise<Cart>;
+  applyDiscountCode: (cartId: string, code: string) => Promise<Cart>;
+  removeDiscountCode: (cartId: string) => Promise<Cart>;
   getRecord: (recordId: number) => Promise<{ stock: number }>;
 }
 
@@ -93,9 +106,14 @@ export interface CartStore {
   setQuantity: (recordId: number, quantity: number) => Promise<Cart | null>;
   /** Takes a record out; one that is already gone is a success. */
   remove: (recordId: number) => Promise<Cart | null>;
+  /** Puts a discount code in the cart, as typed. Rejects when the shop refuses the code. */
+  applyDiscountCode: (code: string) => Promise<Cart | null>;
+  /** Takes the discount code out; one that is already gone is a success. */
+  removeDiscountCode: () => Promise<Cart | null>;
   /**
    * The last cart the server sent: what to show when an action fails. After a change
-   * refused for lack of stock it is the cart as it is now, unless it could not be read.
+   * refused for lack of stock, or a refused discount code, it is the cart as it is now,
+   * unless it could not be read.
    */
   lastConfirmed: () => Cart | null;
   /** Calls `listener` with every cart the server sends. */
@@ -172,15 +190,10 @@ export function createCartStore(
   /**
    * Sends the change itself; without an answer, reads the cart to see what is known.
    *
-   * @param quantity copies of the record once the change is saved; `NaN` if not known
+   * @param note the first two parts of the note for the next page (`SENT_CHANGE_KEY`)
    */
-  async function send(
-    change: Change,
-    recordId: number,
-    quantity: number,
-    request: () => Promise<Cart>,
-  ): Promise<Cart> {
-    getStorage().setItem(SENT_CHANGE_KEY, [recordId, quantity, Date.now()].join(' '));
+  async function send(change: Change, note: string, request: () => Promise<Cart>): Promise<Cart> {
+    getStorage().setItem(SENT_CHANGE_KEY, `${note} ${String(Date.now())}`);
     markSent(change);
     try {
       const cart = await request();
@@ -214,12 +227,14 @@ export function createCartStore(
     const note = getStorage().getItem(SENT_CHANGE_KEY);
     let cart = await readCart();
     if (note === null) return cart;
-    // A damaged note gives NaN, which is never recent. So does a missing number.
-    const [recordId = NaN, quantity = NaN, sentAt = NaN] = note.split(' ').map(Number);
-    while (cart !== null && itemQuantity(cart, recordId) !== quantity && isRecent(sentAt)) {
+    // In a damaged note the time is missing or not a number, which is never recent.
+    const [subject, value, sentAt] = note.split(' ');
+    while (cart !== null && !hasChange(cart, note) && isRecent(Number(sentAt))) {
       await new Promise((resolve) => setTimeout(resolve, SENT_CHANGE_RETRY_MS));
       cart = await readCart();
+      if (subject === CODE_NOTE) continue;
       // Only a change that raises the quantity can be refused for lack of stock.
+      const [recordId, quantity] = [Number(subject), Number(value)];
       if (itemQuantity(cart, recordId) < quantity && (await isAboveStock(recordId, quantity))) {
         break;
       }
@@ -259,7 +274,7 @@ export function createCartStore(
   async function addToNewCart(change: Change, item: NewCartItem): Promise<Cart> {
     const { id } = await api.createCart();
     getStorage().setItem(CART_ID_KEY, id);
-    return send(change, item.recordId, item.quantity, () => api.addCartItem(id, item));
+    return send(change, itemNote(item.recordId, item.quantity), () => api.addCartItem(id, item));
   }
 
   async function addItem(change: Change, item: NewCartItem): Promise<Cart> {
@@ -269,7 +284,9 @@ export function createCartStore(
     // The cart can be unknown: it could not be read, or another tab has started a new one.
     const copies = confirmedCart?.id === id ? itemQuantity(confirmedCart, recordId) : NaN;
     try {
-      return await send(change, recordId, copies + item.quantity, () => api.addCartItem(id, item));
+      return await send(change, itemNote(recordId, copies + item.quantity), () =>
+        api.addCartItem(id, item),
+      );
     } catch (error: unknown) {
       // The 404 is about the cart or about the record; only reading the cart tells.
       if (!isNotFound(error)) throw error;
@@ -280,22 +297,50 @@ export function createCartStore(
     }
   }
 
-  /** @param quantity copies that the change leaves; 0 takes the record out */
-  async function changeItem(
+  /** Sends the change; one without an answer is a success when the cart shows that it was saved. */
+  async function sendAndConfirm(
     change: Change,
-    recordId: number,
-    quantity: number,
+    note: string,
+    request: () => Promise<Cart>,
+  ): Promise<Cart | null> {
+    try {
+      return await send(change, note, request);
+    } catch (error: unknown) {
+      if (error instanceof UnconfirmedChangeError && error.cart !== undefined) {
+        if (hasChange(error.cart, note)) return error.cart;
+      }
+      throw error;
+    }
+  }
+
+  /** Changes or removes something that the cart has. */
+  async function changeCart(
+    change: Change,
+    note: string,
     request: (cartId: string) => Promise<Cart>,
   ): Promise<Cart | null> {
     const id = storedId();
     if (id === null) return null;
     try {
-      return await send(change, recordId, quantity, () => request(id));
+      return await sendAndConfirm(change, note, () => request(id));
     } catch (error: unknown) {
-      // The cart or only the item is gone; either way the cart as it is now is the answer.
+      // The cart, or only the item or the code, is gone; either way the cart as it is now is
+      // the answer.
       if (isNotFound(error)) return readCart();
-      if (error instanceof UnconfirmedChangeError && error.cart !== undefined) {
-        if (itemQuantity(error.cart, recordId) === quantity) return error.cart;
+      throw error;
+    }
+  }
+
+  async function applyCode(change: Change, code: string): Promise<Cart | null> {
+    const id = storedId();
+    if (id === null) return null;
+    try {
+      return await sendAndConfirm(change, codeNote(code), () => api.applyDiscountCode(id, code));
+    } catch (error: unknown) {
+      // The 404 is about the cart or about the code; only reading the cart tells.
+      if (isNotFound(error)) {
+        await publishCurrentCart();
+        if (storedId() === null) return null;
       }
       throw error;
     }
@@ -316,13 +361,18 @@ export function createCartStore(
     add: (recordId) => enqueueChange((change) => addItem(change, { recordId, quantity: 1 })),
     setQuantity: (recordId, quantity) =>
       enqueueChange((change) =>
-        changeItem(change, recordId, quantity, (id) =>
+        changeCart(change, itemNote(recordId, quantity), (id) =>
           api.changeCartItemQuantity(id, recordId, quantity),
         ),
       ),
     remove: (recordId) =>
       enqueueChange((change) =>
-        changeItem(change, recordId, 0, (id) => api.removeCartItem(id, recordId)),
+        changeCart(change, itemNote(recordId, 0), (id) => api.removeCartItem(id, recordId)),
+      ),
+    applyDiscountCode: (code) => enqueueChange((change) => applyCode(change, code)),
+    removeDiscountCode: () =>
+      enqueueChange((change) =>
+        changeCart(change, codeNote(null), (id) => api.removeDiscountCode(id)),
       ),
     lastConfirmed: () => confirmedCart,
     subscribe: (listener) => {
@@ -339,6 +389,28 @@ export function cartItemCount(cart: Cart | null): number {
 /** Copies of one record in the cart; 0 when it is not there. */
 export function itemQuantity(cart: Cart | null, recordId: number): number {
   return cart?.items.find((item) => item.recordId === recordId)?.quantity ?? 0;
+}
+
+/** The first two parts of the note about a record, which has this quantity after the change. */
+function itemNote(recordId: number, quantity: number): string {
+  return `${String(recordId)} ${String(quantity)}`;
+}
+
+/**
+ * The first two parts of the note about the discount code; `null`: the cart has none. The
+ * API ignores capital letters and surrounding spaces, so they must not make a difference
+ * here. Encoded, because a space inside the code would look like the end of the part.
+ */
+function codeNote(code: string | null): string {
+  return `${CODE_NOTE} ${encodeURIComponent((code ?? '').trim().toUpperCase())}`;
+}
+
+/** Whether the cart is as the note says, which may or may not have its third part. */
+function hasChange(cart: Cart | null, note: string): boolean {
+  const [subject, value] = note.split(' ');
+  return subject === CODE_NOTE
+    ? codeNote(cart?.discountCode ?? null) === `${subject} ${String(value)}`
+    : itemQuantity(cart, Number(subject)) === Number(value);
 }
 
 function isNotFound(error: unknown): boolean {
@@ -358,7 +430,16 @@ function askBeforeLeaving(event: BeforeUnloadEvent): void {
 
 /** The page's cart, shared by the header and the page's own controls. */
 export const cartStore = createCartStore(
-  { createCart, getCart, addCartItem, changeCartItemQuantity, removeCartItem, getRecord },
+  {
+    createCart,
+    getCart,
+    addCartItem,
+    changeCartItemQuantity,
+    removeCartItem,
+    applyDiscountCode,
+    removeDiscountCode,
+    getRecord,
+  },
   () => localStorage,
   (hasUnsent) => {
     // Only while it is needed: the listener can keep the page out of the browser's

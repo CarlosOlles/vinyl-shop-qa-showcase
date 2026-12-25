@@ -1,5 +1,6 @@
 /**
- * Entry point of cart.html: the cart's lines, their quantities and the total.
+ * Entry point of cart.html: the cart's lines, their quantities, the discount code and the
+ * amounts.
  *
  * Decisions live in `cart-view.ts` and in the cart store; this module only builds
  * elements. A line's elements are kept while the record is in the cart, because
@@ -13,7 +14,14 @@ import { renderHeader } from '../layout/header';
 import { element, focusHeading, link } from '../shared/dom';
 import { appRoot } from '../shared/page';
 import { UnconfirmedChangeError, cartStore } from '../state/cart-store';
-import { cartView, parseQuantity, quantityMessage, type CartLineView } from './cart-view';
+import {
+  cartView,
+  discountCodeMessage,
+  parseQuantity,
+  quantityMessage,
+  type CartLineView,
+  type DiscountCodeView,
+} from './cart-view';
 
 interface Row {
   item: HTMLLIElement;
@@ -30,17 +38,109 @@ region.setAttribute('aria-labelledby', heading.id);
 
 const rows = new Map<number, Row>();
 const list = element('ul', undefined, 'cart-lines');
-const totalAmount = element('span');
-// Amounts have no role or label a test could find them by.
-totalAmount.dataset['testid'] = 'cart-total';
-const total = element('p', 'Total: ', 'cart-total');
-total.append(totalAmount);
+const discountCode = createDiscountCode();
+const amounts = element('dl', undefined, 'cart-amounts');
+const subtotalAmount = addAmount('Subtotal', 'cart-subtotal');
+const discountAmount = addAmount('Discount', 'cart-discount');
+const totalAmount = addAmount('Total', 'cart-total');
 
 let latestChange = 0;
 
 function notify(message: string, isError = false): void {
   notice.classList.toggle('error', isError);
   notice.textContent = message;
+}
+
+/** Adds a row to the amounts of the cart; returns the element for its value. */
+function addAmount(name: string, id: string): HTMLElement {
+  const amount = element('dd');
+  // Amounts have no role or label a test could find them by.
+  amount.dataset['testid'] = id;
+  const row = element('div', undefined, id);
+  row.append(element('dt', name), amount);
+  amounts.append(row);
+  return amount;
+}
+
+/** The form for a code and, when the cart has one, the code with a button to remove it. */
+function createDiscountCode(): {
+  section: HTMLElement;
+  update: (code: DiscountCodeView | null) => void;
+} {
+  const input = element('input');
+  input.type = 'text';
+  input.id = 'discount-code';
+  input.autocomplete = 'off';
+  // For the keyboard of a phone. The API accepts small letters too.
+  input.setAttribute('autocapitalize', 'characters');
+  const label = element('label', 'Discount code');
+  label.htmlFor = input.id;
+  const apply = element('button', 'Apply code');
+  apply.type = 'submit';
+  const inputError = element('p', undefined, 'error');
+  inputError.id = `${input.id}-error`;
+  inputError.setAttribute('role', 'alert');
+  const form = element('form');
+  form.append(label, input, apply, inputError);
+
+  const message = element('p');
+  const remove = element('button', 'Remove');
+  remove.type = 'button';
+  const applied = element('div', undefined, 'applied-code');
+  applied.append(message, remove);
+  const section = element('div', undefined, 'discount-code');
+  section.append(form);
+
+  function showInputError(reason: string | null): void {
+    inputError.textContent = reason ?? '';
+    if (reason === null) {
+      input.removeAttribute('aria-describedby');
+      input.removeAttribute('aria-invalid');
+    } else {
+      input.setAttribute('aria-describedby', inputError.id);
+      input.setAttribute('aria-invalid', 'true');
+    }
+  }
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    showInputError(null);
+    // Sent as typed, also when it is empty: the API has the rules and explains a refusal.
+    const code = input.value;
+    void change(
+      async () => {
+        const cart = await cartStore.applyDiscountCode(code);
+        // Any other text is a new code that the shopper is typing.
+        if (input.value === code) input.value = '';
+        return cart;
+      },
+      discountCodeMessage,
+      (reason) => {
+        // Another tab may have emptied the cart, and the form is gone.
+        if (form.isConnected) showInputError(reason);
+        else notify(reason, true);
+      },
+    );
+  });
+  remove.addEventListener('click', () => {
+    void change(() => cartStore.removeDiscountCode(), discountCodeMessage);
+  });
+
+  return {
+    section,
+    update(code) {
+      if (code === null) {
+        applied.remove();
+        return;
+      }
+      message.textContent = code.message;
+      message.classList.toggle('error', code.isExpired);
+      // Starts with the visible text, like the buttons of the lines.
+      remove.setAttribute('aria-label', `Remove discount code ${code.code}`);
+      // Only when it is not there yet: moving the button would drop the focus.
+      if (!applied.isConnected) section.append(applied);
+    },
+  };
 }
 
 function createRow(line: CartLineView): Row {
@@ -163,9 +263,12 @@ function showCart(cart: Cart | null): void {
     region.replaceChildren(element('p', view.message), link('/', 'Browse the catalogue'));
   } else {
     showLines(view.lines);
+    discountCode.update(view.discountCode);
+    subtotalAmount.textContent = view.subtotal;
+    discountAmount.textContent = view.discount;
     totalAmount.textContent = view.total;
     // Only when they are not there yet: moving the list would drop the focus.
-    if (!region.contains(list)) region.replaceChildren(list, total);
+    if (!region.contains(list)) region.replaceChildren(list, discountCode.section, amounts);
   }
   if (focused !== null && !focused.isConnected) focusHeading(heading);
 }
@@ -173,7 +276,7 @@ function showCart(cart: Cart | null): void {
 /**
  * Runs a change, then shows the cart it left and announces it.
  *
- * @param showRefusal says that the shop has too few copies; other errors go to the notice
+ * @param showRefusal says why the shop refused the change; other errors go to the notice
  */
 async function change(
   action: () => Promise<Cart | null>,
@@ -197,7 +300,7 @@ async function change(
     // Not the last cart shown: a change before this one may have succeeded
     // without being shown, because this one was already waiting.
     if (thisChange === latestChange) showCart(cartStore.lastConfirmed());
-    if (showRefusal !== undefined && error instanceof ApiError && error.status === 409) {
+    if (showRefusal !== undefined && error instanceof ApiError && error.status < 500) {
       showRefusal(error.detail);
     } else {
       notify(changeErrorMessage(error), true);

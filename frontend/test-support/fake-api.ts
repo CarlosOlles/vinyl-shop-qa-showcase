@@ -104,6 +104,25 @@ export function cartItem(record: RecordSummary, quantity: number, lineTotal: str
   return { recordId: id, artist, title, price, quantity, lineTotal };
 }
 
+/** A cart without a discount code, so its total is also its subtotal. */
 export function cart(total: string, ...items: CartItem[]): Cart {
-  return { id: CART_ID, items, total };
+  return {
+    id: CART_ID,
+    items,
+    subtotal: total,
+    discountCode: null,
+    discountCodeExpired: false,
+    discount: '0.00',
+    total,
+  };
+}
+
+/** The same cart with a discount code. The amounts are written out by the test, as above. */
+export function withCode(before: Cart, code: string, discount: string, total: string): Cart {
+  return { ...before, discountCode: code, discount, total };
+}
+
+/** The same cart with a discount code that has expired, so it takes nothing off. */
+export function withExpiredCode(before: Cart, code: string): Cart {
+  return { ...before, discountCode: code, discountCodeExpired: true };
 }

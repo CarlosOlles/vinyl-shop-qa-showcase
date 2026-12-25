@@ -5,7 +5,8 @@
  * - Risk covered: the shopper sees a cart that is not the real one: lost on a reload,
  *   out of date after Back or after leaving a page while a change is being saved, a
  *   record on two lines, or a change lost without a word. Or asks for more copies than
- *   the stock and is not told why the cart did not change. Or, on a phone, cannot tell
+ *   the stock and is not told why the cart did not change. Or a discount code does not
+ *   follow the cart. Or, on a phone, cannot tell
  *   which field a label belongs to.
  * - Why this layer: it needs a real localStorage, page loads, browser cache, DOM and
  *   layout, and only a browser delivers a request whose page is gone. The cart's rules
@@ -230,6 +231,37 @@ test(
     await expect(cartPage.line('Kind of Blue').quantity).toHaveValue('1');
     await expect(cartPage.total).toHaveText('€24.90');
     await expect(cartPage.header.cartLink).toHaveText('Cart (1)');
+  },
+);
+
+// Issue #133, scenarios "The discount follows the cart" and "The cart page". The only case of
+// discount codes in a browser: Enter sends the form, and the packaged page, the API and the
+// code in the database agree. The rules are in CartTest and DiscountCodeTest, and the messages
+// and refused codes in cart.dom.test.ts.
+test(
+  'a discount code follows a change of quantity and is still there after a reload',
+  { tag: '@regression' },
+  async ({ page, seedCart, cartPage }) => {
+    await seedCart([{ title: 'Kind of Blue', quantity: 1 }]);
+    await cartPage.goto();
+
+    // VINYL10 takes 10% off and never expires (V5__create_discount_code.sql).
+    await cartPage.applyCode('vinyl10');
+    await expect(cartPage.status).toHaveText(
+      'Discount code VINYL10 is applied. Discount: €2.49. Cart total: €22.41.',
+    );
+
+    await cartPage.line('Kind of Blue').setQuantity(2);
+    // 2 x 24.90, and 10% of it
+    await expect(cartPage.subtotal).toHaveText('€49.80');
+    await expect(cartPage.discount).toHaveText('−€4.98');
+    await expect(cartPage.total).toHaveText('€44.82');
+
+    await page.reload();
+    await expect(cartPage.removeCodeButton('VINYL10')).toBeVisible();
+    await expect(cartPage.subtotal).toHaveText('€49.80');
+    await expect(cartPage.discount).toHaveText('−€4.98');
+    await expect(cartPage.total).toHaveText('€44.82');
   },
 );
 

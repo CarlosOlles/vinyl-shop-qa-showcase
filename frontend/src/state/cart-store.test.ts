@@ -9,7 +9,8 @@
  *   is lost is reported as not made, or repeated; a change still waiting to be sent
  *   is lost without a warning when the shopper leaves the page; the next page shows
  *   the cart from before a change that was still on its way; a change refused for lack of
- *   stock leaves the count of an old cart, or makes the next page wait for it.
+ *   stock leaves the count of an old cart, or makes the next page wait for it; a discount
+ *   code is lost, or a refused one passes for an applied one.
  * - Why this layer: it is logic over the stored id and the API's answers. That a
  *   real browser keeps localStorage between pages is one Playwright case (Task 32).
  * - Real / mocked: the store is real; the API is an in-memory fake that follows
@@ -37,6 +38,8 @@ const UNKNOWN_RECORD_ID = 999;
 /** The cart endpoints over a `Map`; `calls` lists the requests in order. */
 class FakeCartApi implements CartApi {
   readonly carts = new Map<string, Map<number, number>>();
+  /** The discount code of each cart that has one. */
+  readonly codes = new Map<string, string>();
   readonly calls: string[] = [];
   /** Copies in stock by record. A record that is not here never runs out. */
   readonly stock = new Map<number, number>();
@@ -86,6 +89,24 @@ class FakeCartApi implements CartApi {
     return this.changed(id);
   }
 
+  /** The rules of the API (docs/api-conventions.md, section 10, "Discount codes"). */
+  async applyDiscountCode(id: string, typed: string): Promise<Cart> {
+    await this.request('apply code');
+    this.items(id);
+    const code = typed.trim().toUpperCase();
+    if (code === 'SUMMER10') throw new ApiError(409, 'Conflict', 'SUMMER10 has expired.');
+    if (!['VINYL10', 'VINYL15'].includes(code)) throw notFound();
+    this.codes.set(id, code);
+    return this.changed(id);
+  }
+
+  async removeDiscountCode(id: string): Promise<Cart> {
+    await this.request('remove code');
+    this.items(id);
+    if (!this.codes.delete(id)) throw notFound();
+    return this.changed(id);
+  }
+
   async getRecord(recordId: number): Promise<{ stock: number }> {
     await this.request('record');
     return { stock: this.stock.get(recordId) ?? Infinity };
@@ -99,7 +120,7 @@ class FakeCartApi implements CartApi {
 
   private async request(name: string): Promise<void> {
     this.calls.push(name);
-    if (this.leavePage && ['add', 'change', 'remove'].includes(name)) {
+    if (this.leavePage && !['create', 'get', 'record'].includes(name)) {
       this.leavePage = false;
       return new Promise(() => undefined);
     }
@@ -137,7 +158,18 @@ class FakeCartApi implements CartApi {
       quantity,
       lineTotal: `${String(quantity)}.00`,
     }));
-    return { id, items, total: `${String(cartItemCount({ id, items, total: '' }))}.00` };
+    const copies = items.reduce((count, item) => count + item.quantity, 0);
+    const subtotal = `${String(copies)}.00`;
+    return {
+      id,
+      items,
+      subtotal,
+      discountCode: this.codes.get(id) ?? null,
+      discountCodeExpired: false,
+      // The store passes the amounts on without looking at them.
+      discount: '0.00',
+      total: subtotal,
+    };
   }
 }
 
@@ -699,6 +731,65 @@ describe('cart store: the page after one that was left with a change on its way'
     expect(api.calls).toEqual(['get']);
   });
 
+  it.each<{
+    name: string;
+    change: (store: CartStore) => Promise<unknown>;
+    save: (codes: Map<string, string>, id: string) => void;
+    expected: string | null;
+  }>([
+    {
+      name: 'a code, typed in small letters and with spaces,',
+      change: (store) => store.applyDiscountCode(' vinyl15 '),
+      save: (codes, id) => codes.set(id, 'VINYL15'),
+      expected: 'VINYL15',
+    },
+    {
+      name: 'the removal of the code',
+      change: (store) => store.removeDiscountCode(),
+      save: (codes, id) => codes.delete(id),
+      expected: null,
+    },
+  ])('shows the cart with $name that is saved late', async ({ change, save, expected }) => {
+    const { api, store, newStore } = await shopWithOneCopy();
+    const { id } = (await store.applyDiscountCode('VINYL10')) ?? { id: '' };
+    api.leavePage = true;
+    void change(store);
+    await settle();
+
+    const nextPage = newStore();
+    const shown: (string | null | undefined)[] = [];
+    nextPage.subscribe((cart) => shown.push(cart?.discountCode));
+    void nextPage.load();
+    await settle();
+    expect(api.calls.at(-1)).toBe('get');
+    save(api.codes, id);
+    await vi.advanceTimersByTimeAsync(1_000);
+
+    expect(shown).toEqual([expected]);
+  });
+
+  // Edge case: the page is gone before the refusal arrives. Nothing tells the next page that
+  // the code was refused, so it waits until the limit. The space inside the code must not
+  // break the note, or the page would not wait at all, also for a code that is saved.
+  it('shows the cart as it is, after the limit, when the code was refused', async () => {
+    const { api, store, newStore } = await shopWithOneCopy();
+    api.leavePage = true;
+    void store.applyDiscountCode('NO SUCH CODE');
+    await settle();
+
+    let shown: ReturnType<typeof quantities> | undefined;
+    void newStore()
+      .load()
+      .then((cart) => {
+        shown = quantities(cart);
+      });
+    await vi.advanceTimersByTimeAsync(4_500);
+    expect(shown).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1_000);
+
+    expect(shown).toEqual([[1, 1]]);
+  });
+
   it('ignores a damaged note', async () => {
     const { api, stored, store, newStore } = await shopWithOneCopy();
     api.leavePage = true;
@@ -877,6 +968,121 @@ describe('cart store: a change refused for lack of stock', () => {
 
     expect(shown).toEqual([]);
     expect(quantities(store.lastConfirmed())).toEqual([[1, 1]]);
+  });
+});
+
+describe('cart store: the discount code', () => {
+  /** A cart with one record and the code VINYL10. */
+  async function shopWithCode() {
+    const shop = setup();
+    const { id } = await shop.store.add(1);
+    await shop.store.applyDiscountCode('VINYL10');
+    shop.api.calls.length = 0;
+    return { ...shop, id };
+  }
+
+  it('is applied, replaced and removed, and the next page has it', async () => {
+    const { store, newStore } = await shopWithCode();
+    expect((await newStore().load())?.discountCode).toBe('VINYL10');
+
+    expect((await store.applyDiscountCode('VINYL15'))?.discountCode).toBe('VINYL15');
+    expect((await newStore().load())?.discountCode).toBe('VINYL15');
+
+    expect((await store.removeDiscountCode())?.discountCode).toBeNull();
+    expect((await newStore().load())?.discountCode).toBeNull();
+  });
+
+  // Edge case: in the meantime, another tab has replaced the code. The page must show the
+  // reason and the cart as it is now.
+  it.each([
+    { name: 'does not exist', code: 'NOPE', status: 404 },
+    { name: 'has expired', code: 'SUMMER10', status: 409 },
+  ])('reports a code that $name and publishes the cart of the server', async ({ code, status }) => {
+    const { api, id, store, stored } = await shopWithCode();
+    api.codes.set(id, 'VINYL15');
+
+    await expect(store.applyDiscountCode(code)).rejects.toMatchObject({ status });
+
+    expect(store.lastConfirmed()?.discountCode).toBe('VINYL15');
+    expect(stored.get(CART_ID_KEY)).toBe(id);
+  });
+
+  // Edge case: the reason is known, so failing to read the cart must not replace it.
+  it('still reports the unknown code when the cart cannot be read', async () => {
+    const { api, store } = await shopWithCode();
+    api.onRequest = () => {
+      api.onRequest = () => {
+        api.failure = new TypeError('Failed to fetch');
+      };
+    };
+
+    await expect(store.applyDiscountCode('NOPE')).rejects.toMatchObject({ status: 404 });
+
+    expect(store.lastConfirmed()?.discountCode).toBe('VINYL10');
+  });
+
+  // Edge case: the same 404 as for an unknown code, but here the cart is gone.
+  it('ends with no cart when the cart no longer exists', async () => {
+    const applying = setup(UNKNOWN_CART_ID);
+    expect(await applying.store.applyDiscountCode('VINYL10')).toBeNull();
+    expect(applying.stored.has(CART_ID_KEY)).toBe(false);
+
+    const removing = setup(UNKNOWN_CART_ID);
+    expect(await removing.store.removeDiscountCode()).toBeNull();
+    expect(removing.stored.has(CART_ID_KEY)).toBe(false);
+  });
+
+  // Edge case: two tabs, or a double click on the button that removes it.
+  it('answers with the cart when the code to remove is already gone', async () => {
+    const { api, id, store } = await shopWithCode();
+    api.codes.delete(id);
+
+    const cart = await store.removeDiscountCode();
+
+    expect(quantities(cart)).toEqual([[1, 1]]);
+    expect(cart?.discountCode).toBeNull();
+  });
+
+  it('is a success when the answer is lost but the cart has the change', async () => {
+    const { api, store } = await shopWithCode();
+
+    api.loseAnswer = true;
+    expect((await store.applyDiscountCode(' vinyl15 '))?.discountCode).toBe('VINYL15');
+    api.loseAnswer = true;
+    expect((await store.removeDiscountCode())?.discountCode).toBeNull();
+  });
+
+  it('is uncertain when the answer is lost and the cart does not have the change', async () => {
+    const { api, store } = await shopWithCode();
+
+    api.failure = new TypeError('Failed to fetch');
+    const applying: unknown = await store.applyDiscountCode('VINYL15').catch((e: unknown) => e);
+    api.failure = new TypeError('Failed to fetch');
+    const removing: unknown = await store.removeDiscountCode().catch((e: unknown) => e);
+
+    for (const error of [applying, removing]) {
+      expect(error).toBeInstanceOf(UnconfirmedChangeError);
+      expect(error).toMatchObject({ cart: { discountCode: 'VINYL10' } });
+    }
+  });
+
+  it('waits for the changes before it, and the browser asks before leaving', async () => {
+    const { api, store, unsent } = await shopWithCode();
+    unsent.length = 0;
+    let unsentWhileChanging: boolean[] = [];
+    api.onRequest = () => {
+      unsentWhileChanging = [...unsent];
+    };
+
+    const [, cart] = await Promise.all([
+      store.setQuantity(1, 3),
+      store.applyDiscountCode('VINYL15'),
+    ]);
+
+    expect(api.calls).toEqual(['change', 'apply code']);
+    expect(quantities(cart)).toEqual([[1, 3]]);
+    expect(unsentWhileChanging.at(-1)).toBe(true);
+    expect(unsent.at(-1)).toBe(false);
   });
 });
 
