@@ -183,18 +183,19 @@ There are both kinds on purpose, because each one shows something different:
 
 ## 6. Simulating developer bugs
 
+How a bug is prepared, approved, merged, found and fixed is in the [rules for the simulated bugs](docs/simulated-bugs.md).
+
 Each injected bug is a PR that looks normal (a feature or a refactor). Some are caught by the PR's fast suite and others only by the nightly regression (section 5). Examples:
 
 The rule that makes this believable: every rule is tested at the lowest layer that can catch it, so a bug that breaks a single rule is caught on the PR. A bug only reaches the nightly when it lives **between** pieces that are each tested on their own (two features combined, a flow across services, frontend wiring across pages), where only the full regression looks.
 
 | Version | Simulated bug | Layer that catches it | Where | Why there |
 |---|---|---|---|---|
-| v2 | While adding sorting, the search query is refactored and `unaccent` is only applied to the column, not to the search term (`Camarón` no longer matches `camaron`) | Integration (`@DataJpaTest` + Testcontainers, search tests) | **PR** | Accent handling lives in PostgreSQL; the search tests from v1 cover it on every PR |
-| v2 | Discount applied twice when the quantity changes | Unit | **PR** | A single business rule, tested in isolation |
-| v2 | While adding sorting, prices are serialised without a fixed scale (`"19.90"` becomes `"19.9"`) and the frontend shows malformed prices | Contract (provider verification) | **PR** | The OpenAPI type is still `string`, so `openapi-diff` sees nothing; the frontend's pact matches prices with a two-decimal regex and fails. A renamed field would be caught earlier by `openapi-diff`, which is why this bug changes format, not shape |
-| v2 | Off-by-one pagination when sorting and filters are combined (a record repeats across pages) | API E2E (full regression) | **Nightly** | Sorting and pagination each have their own integration tests; only the regression walks every page of a sorted, filtered result |
-| v2 | While adding the sort dropdown, the filter form stops sending `yearTo` when `yearFrom` is empty | UI E2E (filters, regression) | **Nightly** | The API and the query-string mapping are correct and their tests stay green; the bug is in how the form is wired in the page |
-| v2 | A refactor of the discount rule changes `>=` to `>` on the minimum order amount; no unit test checks the exact boundary | Mutation testing (PIT) | **Nightly** | Every test stays green; PIT reports a surviving mutant and the missing boundary test is added with the fix |
+| v2 | While adding sorting, the search query is refactored and `unaccent` is only applied to the column, not to the search term (`Camarón` no longer finds "Camarón") | Integration (`RecordSearchTest`, `@DataJpaTest` + Testcontainers) | **PR** | Accent handling lives in PostgreSQL; the search tests from v1 cover it on every PR. Tried on the code of v1 |
+| v2 | Discount applied again each time a quantity changes | Unit (tests of the cart) | **PR** | A single business rule, tested in isolation. Not tried yet: the discount does not exist |
+| v2 | One value of `sort` is renamed in the API. The backend tests and `docs/openapi.yaml` are updated, the frontend is not and still sends the old value | Contract (provider verification), or a frontend unit test before it | **PR** | The developer updated the backend and its baseline, so only the frontend's side can notice. Not tried yet: `sort` does not exist. The same change to a record format fails in both layers, and the frontend job runs first |
+| v2 | The pages of a result that is sorted **and** filtered overlap: one record appears on two pages and another one is missing | API E2E (full regression) | **Nightly** | Only possible if no faster test checks the two together. Not tried yet: `sort` does not exist. With filters alone, an order without the unique id is caught by a unit test |
+| v2 | A tidy-up of the filter form drops what keeps the sort control right after the Back button: it shows one order and the results have another | UI E2E (regression) | **Nightly** | Only a real browser puts back the old value of a control. Not tried yet: the control does not exist. The same mistake in the filters of today passes the frontend and smoke tests and fails the regression, five times out of five |
 | v3 | Rounding of the total with VAT/shipping (float instead of BigDecimal) | Unit | **PR** | A single business rule, tested in isolation |
 | v3 | The validation error changes format (the Problem Details `detail` is replaced by a custom `errors: [...]` list) and the frontend stops showing the message | Contract + `openapi-diff` | **PR** | The error shape is part of the contract and of the OpenAPI baseline |
 | v3 | Checkout does not deduct stock | API E2E | **Nightly** | The checkout tests assert the order that was created; only the regression flow checks the catalogue stock afterwards |
@@ -202,6 +203,14 @@ The rule that makes this believable: every rule is tested at the lowest layer th
 | v4 | The admin delete endpoint is moved to a new controller without the role check (a `customer` can delete records) | API E2E (security/permissions) | **Nightly** | The new controller's slice test mocks security; only the regression calls it with a real `customer` token |
 | v4 | A `data-testid`/text change that breaks the test, with no real bug | UI E2E → **classified as a test failure, not a product bug** | **Nightly** | Shows that triage separates product bugs from test bugs |
 | — | Deliberately flaky test caused by an order or timing dependency | Flaky detection + fix | **Nightly** | Retries in CI flag it as flaky instead of hiding it |
+
+**The bugs of v2 were chosen again on 2026-12-25** (Task 88), because the tests have grown since this section was written. Three were left out:
+
+| Bug left out | Why | In its place |
+|---|---|---|
+| Prices without two decimals | The plan expected the contract to catch it. `RecordControllerTest` checks the decimals in a lower layer | The renamed value of `sort` |
+| The filter form stops sending `yearTo` when `yearFrom` is empty | The plan expected only the nightly to catch it. `filters.dom.test.ts` checks it on every PR since Task 47 | The wrong order after Back |
+| `>=` changed to `>` in the minimum order of a discount | The nightly fails below 80% of killed mutants. On v1 PIT kills 65 of 73 (89%), so one more survivor is in the report but the run stays green. The discount codes also have no minimum order | None |
 
 Flow when the bug is caught on the PR:
 1. The `pr.yml` check goes red and blocks the merge.

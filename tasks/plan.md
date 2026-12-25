@@ -132,7 +132,7 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - [ ] 86 Apply a discount code through the API
 - [ ] 87 Discount code on the cart page
 - [ ] C9 Checkpoint: v2 feature complete *(owner sign-off)*
-- [ ] 88 Rules for the simulated bugs
+- [x] 88 Rules for the simulated bugs
 - [ ] 89 Simulated bug: accents in the search *(caught on the pull request)*
 - [ ] 90 Simulated bug: discount applied twice *(caught on the pull request)*
 - [ ] 91 Simulated bug: renamed order value *(caught on the pull request)*
