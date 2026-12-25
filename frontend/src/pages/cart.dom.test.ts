@@ -8,7 +8,8 @@
  *   like it worked, or a lost answer looks like nothing changed; after a quantity refused
  *   for lack of stock, the page shows an old cart or not the reason; the shopper leaves with
  *   a change that was never sent; the keyboard focus is lost when a line disappears; a
- *   refused discount code is not explained, or is lost and has to be typed again.
+ *   refused discount code is not explained, or is lost and has to be typed again; a double
+ *   click or a held Enter shows an error for a code that was applied.
  * - Why this layer: these rules depend on events and on the order of the answers,
  *   which a test controls here and could only provoke in a browser. What the page
  *   says for a cart is tested without a DOM (cart.test.ts); the cart across real page
@@ -670,6 +671,75 @@ describe('the discount code', () => {
       expect(mainText()).toContain('Discount code VINYL10 is applied.');
     });
     expect(field(CODE).value).toBe('VINYL1');
+  });
+
+  // Edge case: the first answer empties the field before the second click, which would send
+  // an empty code. The keyboard click at the end shows that only that click is ignored:
+  // an empty code sent on purpose still gets its message.
+  it('is sent once by a double click, and its message stays', async () => {
+    await openCartWithBothRecords();
+    api.on(POST_CODE, ok(withVinyl10), problem(400, 'code must not be empty.'));
+    const applied = 'Discount code VINYL10 is applied. Discount: €4.45. Cart total: €40.04.';
+    field(CODE).value = 'VINYL10';
+
+    click('Apply code', 1);
+    await vi.waitFor(() => {
+      expect(announced('status')).toEqual([applied]);
+    });
+    click('Apply code', 2);
+
+    // The page clears both messages as soon as it sends a code, so there is no need to wait.
+    expect(announced('status')).toEqual([applied]);
+    expect(shownAsErrors()).toEqual([]);
+    expect(field(CODE).hasAttribute('aria-invalid')).toBe(false);
+
+    click('Apply code', 0);
+
+    await vi.waitFor(() => {
+      expect(announced('alert')).toEqual(['code must not be empty.']);
+    });
+    expect(api.changes()).toEqual([`${POST_CODE} {"code":"VINYL10"}`, `${POST_CODE} {"code":""}`]);
+  });
+
+  // Edge case: the browser repeats a key that is held, and each Enter would send the form
+  // again. jsdom does not send a form with Enter, so this checks that the page cancels it.
+  it.each([
+    { name: 'field', find: () => field(CODE) },
+    { name: 'button', find: () => control('Apply code') },
+  ])('is not sent again while Enter is held in the $name', async ({ find }) => {
+    await openCartWithBothRecords();
+    const press = (key: string, repeat: boolean): boolean =>
+      find().dispatchEvent(
+        new KeyboardEvent('keydown', { key, repeat, bubbles: true, cancelable: true }),
+      );
+
+    expect(press('Enter', false)).toBe(true);
+    expect(press('Enter', true)).toBe(false);
+    // Holding any other key still types it.
+    expect(press('A', true)).toBe(true);
+  });
+
+  // Edge case: the shopper corrects the code before the first answer arrives, so its
+  // refusal is shown after the newer code was sent.
+  it('takes away the error of an older code when a newer one is applied', async () => {
+    await openCartWithBothRecords();
+    const reason = 'Discount code NOPE was not found.';
+    const newer = held(ok(withVinyl10));
+    api.on(POST_CODE, problem(404, reason), newer.answer);
+
+    applyCode('NOPE');
+    applyCode('VINYL10');
+    await vi.waitFor(() => {
+      expect(announced('alert')).toEqual([reason]);
+    });
+    newer.release();
+
+    await vi.waitFor(() => {
+      expect(mainText()).toContain('Discount code VINYL10 is applied.');
+    });
+    expect(shownAsErrors()).toEqual([]);
+    expect(field(CODE).hasAttribute('aria-invalid')).toBe(false);
+    expect(field(CODE).hasAttribute('aria-describedby')).toBe(false);
   });
 
   it('is removed, and the focus goes to the heading', async () => {

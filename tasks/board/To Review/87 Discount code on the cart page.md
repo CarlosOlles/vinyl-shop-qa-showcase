@@ -147,3 +147,35 @@ The code is treated like a quantity (Task 75). It is written in the header of `c
 - Not used: `api-and-interface-design` (the API does not change), `security-and-hardening` (the only new input is shown as text, and a test checks it).
 
 - **Pull request:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/144
+
+## Handoff (round 2, 2026-12-25)
+
+### What was done
+
+- **Finding 1:** one gesture sends the form once. The page ignores the second click of a double click on "Apply code" (`event.detail > 1`, as on Remove) and the repeats of a held Enter (`event.repeat`), in the field and on the button.
+- An empty code sent on purpose still goes to the API and gets its message. For this reason the page does not check for an empty field.
+- **Finding 2:** applying a code clears the error of the field, which can only be from an older code.
+- **Finding 3 (nit):** not changed; the review asks for no action.
+- **Limit:** two separate presses of Enter are two gestures. If the first answer arrives between them, the second sends an empty code and shows its message.
+
+Files: `frontend/src/pages/cart.ts`, `frontend/src/pages/cart.dom.test.ts`.
+
+### Checks
+
+- Four new test cases in `cart.dom.test.ts`, seen failing first: the double click, Enter held in the field and on the button, and the old error.
+- `npm --prefix frontend test`: 292 of 292. `run lint` and `run typecheck` pass.
+- Playwright against my own stack (project `t87`, removed afterwards): 24 of 24.
+- jsdom does not send a form with Enter, so I also tried it in Chromium, with a script that is not in the repository. With the fix disabled, a double click (30 and 60 ms) and a held Enter show `code must not be empty.`, and the held Enter sent 11 empty codes. With the fix, each sends one request and the success message stays. An empty code sent later, by click or by Enter, gets its message.
+- `traceability-check.mjs`: passes.
+- Not run: `./gradlew contractTest` and the Java tests, because the API client, the pact and the backend did not change. `pr-gate` runs them on the pull request.
+
+### Documentation
+
+- The header of `cart.dom.test.ts` names the new risk. `docs/traceability.md` is not changed: the scenarios are the same.
+
+### Skills used
+
+- `test-driven-development`: the four cases were red before `cart.ts` changed.
+- `debugging-and-error-recovery`: the bug was reproduced in Chromium with the fix disabled, also with a held Enter, which the review had not tried.
+- `frontend-ui-engineering`: behaviour checked in the browser with the mouse and the keyboard; no visual change.
+- `fixing-accessibility`: `aria-invalid` and `aria-describedby` are removed with the old error, and the announcement stays.

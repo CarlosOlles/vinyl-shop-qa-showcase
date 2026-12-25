@@ -102,6 +102,15 @@ function createDiscountCode(): {
     }
   }
 
+  // One gesture sends the form once. The first answer empties the field, so the second click
+  // of a double click, or Enter still held, would send an empty code and show its error.
+  // Not a check for an empty field: one sent on purpose must get the message of the API.
+  apply.addEventListener('click', (event) => {
+    if (event.detail > 1) event.preventDefault();
+  });
+  form.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && event.repeat) event.preventDefault();
+  });
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     showInputError(null);
@@ -110,6 +119,8 @@ function createDiscountCode(): {
     void change(
       async () => {
         const cart = await cartStore.applyDiscountCode(code);
+        // The refusal of an older code can arrive after this one was sent.
+        showInputError(null);
         // Any other text is a new code that the shopper is typing.
         if (input.value === code) input.value = '';
         return cart;
