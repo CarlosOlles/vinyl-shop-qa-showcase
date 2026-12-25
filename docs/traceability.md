@@ -2,7 +2,7 @@
 
 Which tests prove each acceptance criterion of v1, and at which layer. The criteria are the 45 Gherkin scenarios in the five v1 user stories. **Every scenario has at least one test.** In one of them, a detail is not tested exactly as the story describes it: see [Known gap](#known-gap).
 
-The stories of v2 are added while they are built. [Sort the catalogue](#sort-the-catalogue-131) and [Stock control in the cart](#stock-control-in-the-cart-132) have only the scenarios of the API; the ones of the pages come with Tasks 82 and 84.
+The stories of v2 are added while they are built. [Stock control in the cart](#stock-control-in-the-cart-132) has only the scenarios of the API; the ones of the page come with Task 84.
 
 The table shows how many scenarios of each story have a test at each layer.
 
@@ -13,7 +13,7 @@ The table shows how many scenarios of each story have a test at each layer.
 | [#10 Combinable catalogue filters](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/10) | 12 | 8 | 10 | 3 | 3 | 4 | 3 |
 | [#11 Accent- and case-insensitive search](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/11) | 8 | 4 | 7 | 0 | 1 | 2 | 1 |
 | [#12 Cart](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/12) | 10 | 10 | 8 | 6 | 6 | 8 | 5 |
-| [#131 Sort the catalogue](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/131) | 6 | 4 | 6 | 0 | 0 | 1 | 0 |
+| [#131 Sort the catalogue](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/131) | 10 | 9 | 6 | 0 | 1 | 1 | 1 |
 | [#132 Stock control in the cart](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/132) | 6 | 4 | 1 | 4 | 0 | 1 | 0 |
 
 ## How to read the tables
@@ -105,16 +105,18 @@ The table shows how many scenarios of each story have a test at each layer.
 
 ## Sort the catalogue ([#131](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/131))
 
-The last scenario also says what the page does with an unknown order. That half is part of Task 82.
-
 | Scenario | Tests |
 |---|---|
-| Choose an order | **Unit:** [`CatalogueServiceTest`][CatalogueServiceTest] `chosenOrderReachesTheRepositoryWithTheFilterAndThePage`<br>**Slice:** [`RecordSortTest`][RecordSortTest] `eachOrderSortsTheRecords`; [`RecordControllerTest`][RecordControllerTest] `orderReachesTheServiceWithTheSearchTheFiltersAndThePage` |
+| Choose an order | **Unit:** [`CatalogueServiceTest`][CatalogueServiceTest] `chosenOrderReachesTheRepositoryWithTheFilterAndThePage`; [`filters.dom.test.ts`][filters.dom.test.ts] `offers the orders of the API and opens the address of the chosen one`, `offers exactly the orders of the API contract`<br>**Slice:** [`RecordSortTest`][RecordSortTest] `eachOrderSortsTheRecords`; [`RecordControllerTest`][RecordControllerTest] `orderReachesTheServiceWithTheSearchTheFiltersAndThePage`<br>**Contract:** [`records.pact.test.ts`][records.pact.test.ts] `gets the catalogue in the order asked for` |
 | No order chosen | **Unit:** [`CatalogueServiceTest`][CatalogueServiceTest] `catalogueIsOrderedByIdAscending`, `filteredPageKeepsTheCatalogueOrderAndTheSize`<br>**Slice:** [`RecordControllerTest`][RecordControllerTest] `withoutParametersAsksForPage0AndTheDefaultSize` |
 | Records with the same price or year | **Unit:** [`CatalogueServiceTest`][CatalogueServiceTest] `chosenOrderReachesTheRepositoryWithTheFilterAndThePage`<br>**Slice:** [`RecordSortTest`][RecordSortTest] `recordsWithTheSamePriceAndYearGoByTheOrderTheyWereAdded` |
 | Order combined with search, filters and pages | **Unit:** [`CatalogueServiceTest`][CatalogueServiceTest] `chosenOrderReachesTheRepositoryWithTheFilterAndThePage`<br>**Slice:** [`RecordSortTest`][RecordSortTest] `orderCombinesWithTheSearchAFilterAndThePages`; [`RecordControllerTest`][RecordControllerTest] `orderReachesTheServiceWithTheSearchTheFiltersAndThePage`<br>**API:** [`CatalogueApiTest`][CatalogueApiTest] `walkingThePagesOfASortedFilterFindsEveryMatchOnceInOrder` |
+| Choosing an order starts at the first page | **Unit:** [`filters.dom.test.ts`][filters.dom.test.ts] `changes the order only when it is applied, from the first page and with the filters` |
+| Clear the form | **Unit:** [`filters.dom.test.ts`][filters.dom.test.ts] `goes back to the default order with the search and the filters, or alone` |
+| The address keeps the order | **Unit:** [`catalogue.dom.test.ts`][catalogue.dom.test.ts] `asks for the order of the address, shows it and keeps it in the links`; [`catalogue.test.ts`][catalogue.test.ts] `keeps the order in the links to the previous, the next and the last page`; [`query.test.ts`][query.test.ts] `is read from the query string and written back, next to the filters and the page` |
+| Going back | **Unit:** [`filters.dom.test.ts`][filters.dom.test.ts] `puts back "$shown" when the page is restored from memory`<br>**UI:** [`filters.spec.ts`][filters.spec.ts] `going back keeps the order in the records and in the control` |
 | An empty order | **Slice:** [`RecordControllerTest`][RecordControllerTest] `emptyOrderIsTheDefaultOne` |
-| An order that does not exist | **Slice:** [`RecordControllerTest`][RecordControllerTest] `unknownOrderIsA400NamingTheValue` |
+| An order that does not exist | **Unit:** [`query.test.ts`][query.test.ts] `is ignored when it is not a known one: "%s"`; [`catalogue.dom.test.ts`][catalogue.dom.test.ts] `ignores an unknown order in the address`<br>**Slice:** [`RecordControllerTest`][RecordControllerTest] `unknownOrderIsA400NamingTheValue` |
 
 ## Stock control in the cart ([#132](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/132))
 
