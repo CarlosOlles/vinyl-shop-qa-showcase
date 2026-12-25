@@ -95,3 +95,5 @@ The code is treated like a quantity (Task 75). It is written in the header of `c
 - `fixing-accessibility`: names, error linked to its field, focus after a removal.
 - `playwright-best-practices`: locators by role and assertions that wait.
 - Not used: `api-and-interface-design` (the API does not change), `security-and-hardening` (the only new input is shown as text, and a test checks it).
+
+- **Pull request:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/144
