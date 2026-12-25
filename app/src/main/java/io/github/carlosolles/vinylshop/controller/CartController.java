@@ -1,8 +1,10 @@
 package io.github.carlosolles.vinylshop.controller;
 
 import io.github.carlosolles.vinylshop.controller.dto.AddCartItemRequest;
+import io.github.carlosolles.vinylshop.controller.dto.ApplyDiscountCodeRequest;
 import io.github.carlosolles.vinylshop.controller.dto.CartDto;
 import io.github.carlosolles.vinylshop.controller.dto.ChangeCartItemQuantityRequest;
+import io.github.carlosolles.vinylshop.domain.Cart;
 import io.github.carlosolles.vinylshop.service.CartService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -13,6 +15,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.net.URI;
+import java.time.Clock;
 import java.util.UUID;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
@@ -27,15 +30,16 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * The anonymous cart: {@code /api/carts} and its items (Task 22, issue #12).
+ * The anonymous cart: {@code /api/carts}, its items (Task 22, issue #12) and its discount
+ * code (Task 86, issue #133).
  *
- * <p>Every endpoint answers with the whole cart, total included. An item is
+ * <p>Every endpoint answers with the whole cart, with its amounts. An item is
  * addressed by the id of its record, because a cart has one item per record.
  * Malformed ids and invalid bodies are rejected by Spring MVC (400) before the
- * service is called; unknown carts, records and items are the service's
- * {@code ResourceNotFoundException} (404), and too few copies in stock are the domain's
- * {@code NotEnoughStockException} (409). See docs/api-conventions.md, sections 3,
- * 7, 8 and 10.
+ * service is called; unknown carts, records, items and codes are the service's
+ * {@code ResourceNotFoundException} (404). Too few copies in stock and an expired code are
+ * the domain's {@code NotEnoughStockException} and {@code DiscountCodeExpiredException}
+ * (409). See docs/api-conventions.md, sections 3, 7, 8 and 10.
  */
 @RestController
 @RequestMapping(path = "/api/carts", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -43,9 +47,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class CartController {
 
     private final CartService carts;
+    private final Clock clock;
 
-    public CartController(CartService carts) {
+    public CartController(CartService carts, Clock clock) {
         this.carts = carts;
+        this.clock = clock;
     }
 
     @PostMapping
@@ -60,7 +66,7 @@ public class CartController {
                     description = "Path of the new cart.",
                     schema = @Schema(type = "string", format = "uri-reference")))
     public ResponseEntity<CartDto> createCart() {
-        CartDto cart = CartDto.from(carts.createCart());
+        CartDto cart = show(carts.createCart());
         // A path without scheme and host: valid in Location (RFC 9110, section
         // 10.2.2), and right whatever proxy the app runs behind.
         // https://www.rfc-editor.org/rfc/rfc9110#section-10.2.2
@@ -68,7 +74,7 @@ public class CartController {
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Get a cart with its items and total")
+    @Operation(summary = "Get a cart with its items, discount code and amounts")
     @ApiResponse(responseCode = "200", description = "The cart.")
     @ApiResponse(
             responseCode = "400",
@@ -85,7 +91,7 @@ public class CartController {
     public CartDto getCart(
             @Parameter(description = "Cart id.")
             @PathVariable("id") UUID cartId) {
-        return CartDto.from(carts.getCart(cartId));
+        return show(carts.getCart(cartId));
     }
 
     @PostMapping("/{id}/items")
@@ -118,7 +124,7 @@ public class CartController {
             @Parameter(description = "Cart id.")
             @PathVariable("id") UUID cartId,
             @Valid @RequestBody AddCartItemRequest item) {
-        return CartDto.from(carts.addItem(cartId, item.recordId(), item.quantity()));
+        return show(carts.addItem(cartId, item.recordId(), item.quantity()));
     }
 
     @PutMapping("/{id}/items/{recordId}")
@@ -152,7 +158,7 @@ public class CartController {
             @Parameter(description = "Id of a record in the cart.", example = "42")
             @PathVariable long recordId,
             @Valid @RequestBody ChangeCartItemQuantityRequest change) {
-        return CartDto.from(carts.changeQuantity(cartId, recordId, change.quantity()));
+        return show(carts.changeQuantity(cartId, recordId, change.quantity()));
     }
 
     @DeleteMapping("/{id}/items/{recordId}")
@@ -178,6 +184,65 @@ public class CartController {
             @PathVariable("id") UUID cartId,
             @Parameter(description = "Id of a record in the cart.", example = "42")
             @PathVariable long recordId) {
-        return CartDto.from(carts.removeItem(cartId, recordId));
+        return show(carts.removeItem(cartId, recordId));
+    }
+
+    @PostMapping("/{id}/discount-code")
+    @Operation(
+            summary = "Apply a discount code to a cart",
+            description = "The code replaces the one of the cart, if it has one, so repeating the request changes "
+                    + "nothing more. An empty cart can have a code too. A refused code leaves the cart as it was.")
+    @ApiResponse(responseCode = "200", description = "The cart after the change.")
+    @ApiResponse(
+            responseCode = "400",
+            description = "id is not a UUID, or code is missing or empty.",
+            content = @Content(
+                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
+            responseCode = "404",
+            description = "The cart or the code does not exist.",
+            content = @Content(
+                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
+            responseCode = "409",
+            description = "The code has expired; the cart does not change.",
+            content = @Content(
+                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    public CartDto applyDiscountCode(
+            @Parameter(description = "Cart id.")
+            @PathVariable("id") UUID cartId,
+            @Valid @RequestBody ApplyDiscountCodeRequest discount) {
+        return show(carts.applyDiscountCode(cartId, discount.code()));
+    }
+
+    @DeleteMapping("/{id}/discount-code")
+    @Operation(
+            summary = "Remove the discount code from a cart",
+            description = "Repeating the request is a 404: the code is already gone.")
+    @ApiResponse(responseCode = "200", description = "The cart after the change.")
+    @ApiResponse(
+            responseCode = "400",
+            description = "id is not a UUID.",
+            content = @Content(
+                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
+            responseCode = "404",
+            description = "The cart does not exist or has no discount code.",
+            content = @Content(
+                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    public CartDto removeDiscountCode(
+            @Parameter(description = "Cart id.")
+            @PathVariable("id") UUID cartId) {
+        return show(carts.removeDiscountCode(cartId));
+    }
+
+    /** The clock is read once per answer, so all its amounts are from the same moment. */
+    private CartDto show(Cart cart) {
+        return CartDto.from(cart, clock.instant());
     }
 }

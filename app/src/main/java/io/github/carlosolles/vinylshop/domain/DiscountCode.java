@@ -11,6 +11,8 @@ import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Locale;
+import java.util.regex.Pattern;
 
 /**
  * A code that lowers the price of a cart (table {@code discount_code}, Task 85, issue
@@ -30,6 +32,9 @@ public class DiscountCode {
 
     private static final BigDecimal ONE_HUNDRED = BigDecimal.valueOf(100);
     private static final int MONEY_SCALE = 2;
+
+    /** Any Unicode whitespace, as in {@link SearchTermNormaliser}: also a pasted non-breaking space. */
+    private static final Pattern WHITESPACE = Pattern.compile("(?U)\\s");
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -66,6 +71,15 @@ public class DiscountCode {
     /** A code that takes off a fixed amount, up to and including {@code lastDay}. */
     public static DiscountCode ofAmount(String code, BigDecimal amount, LocalDate lastDay) {
         return new DiscountCode(code, null, amount, lastDay);
+    }
+
+    /**
+     * What a person typed, in the way codes are stored: in capital letters and without the
+     * spaces around it. Empty when it only has spaces.
+     */
+    public static String normalise(String typed) {
+        // ROOT: with the server's own language, a Turkish one would turn "i" into "\u0130".
+        return WHITESPACE.matcher(typed).replaceAll(" ").strip().toUpperCase(Locale.ROOT);
     }
 
     /** In capital letters, as the shopper sees it. */

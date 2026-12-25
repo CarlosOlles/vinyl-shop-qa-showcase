@@ -8,9 +8,11 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.Locale;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * What a discount code takes off and until when (Task 85, issue #133;
@@ -20,8 +22,8 @@ import org.junit.jupiter.params.provider.CsvSource;
  *
  * <p><b>Risk covered:</b> a percentage rounded with another rule (HALF_UP is the usual
  * slip), a fixed amount that makes the total negative, a last day that is not included,
- * and a day that ends at midnight in UTC or in the time zone of the server instead of
- * Madrid.
+ * a day that ends at midnight in UTC or in the time zone of the server instead of
+ * Madrid, and a valid code that is not found because of how it was typed.
  *
  * <p><b>Why this layer:</b> arithmetic and dates. How the code changes the amounts of a
  * cart is in {@code CartTest}, and the constraints on the table in
@@ -82,6 +84,38 @@ class DiscountCodeTest {
         DiscountCode code = DiscountCode.ofPercentage("VINYL10", 10, lastDay);
 
         assertThat(code.isExpiredAt(inMadrid(time))).isEqualTo(expired);
+    }
+
+    @ParameterizedTest(name = "[{index}] {0}")
+    // Edge case: a code pasted from a web page can bring a tab, a line break or a
+    // non-breaking space, which String.strip() keeps.
+    @ValueSource(strings = {"VINYL10", "vinyl10", "  Vinyl10 ", "\tvinyl10\n", "\u00A0vinyl10\u00A0"})
+    void capitalLettersAndSurroundingSpacesDoNotMatter(String typed) {
+        assertThat(DiscountCode.normalise(typed)).isEqualTo("VINYL10");
+    }
+
+    @Test
+    void spacesInsideACodeAreKept() {
+        // Only the surrounding ones are ignored: "VINYL 10" is another code.
+        assertThat(DiscountCode.normalise("vinyl 10")).isEqualTo("VINYL 10");
+    }
+
+    @Test
+    void onlySpacesIsAnEmptyCode() {
+        assertThat(DiscountCode.normalise(" \t\u00A0 ")).isEmpty();
+    }
+
+    @Test
+    void capitalLettersDoNotDependOnTheLanguageOfTheServer() {
+        // Edge case: in Turkish, the capital letter of "i" is "\u0130", so "vinyl10" would
+        // not be found.
+        Locale before = Locale.getDefault();
+        Locale.setDefault(Locale.forLanguageTag("tr"));
+        try {
+            assertThat(DiscountCode.normalise("vinyl10")).isEqualTo("VINYL10");
+        } finally {
+            Locale.setDefault(before);
+        }
     }
 
     @Test

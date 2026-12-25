@@ -63,7 +63,88 @@ paths:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
           description: No cart has this id.
-      summary: Get a cart with its items and total
+      summary: "Get a cart with its items, discount code and amounts"
+      tags:
+      - Cart
+  /api/carts/{id}/discount-code:
+    delete:
+      description: "Repeating the request is a 404: the code is already gone."
+      operationId: removeDiscountCode
+      parameters:
+      - description: Cart id.
+        in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cart"
+          description: The cart after the change.
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: id is not a UUID.
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: The cart does not exist or has no discount code.
+      summary: Remove the discount code from a cart
+      tags:
+      - Cart
+    post:
+      description: "The code replaces the one of the cart, if it has one, so repeating\
+        \ the request changes nothing more. An empty cart can have a code too. A refused\
+        \ code leaves the cart as it was."
+      operationId: applyDiscountCode
+      parameters:
+      - description: Cart id.
+        in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApplyDiscountCode"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cart"
+          description: The cart after the change.
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: "id is not a UUID, or code is missing or empty."
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: The cart or the code does not exist.
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: The code has expired; the cart does not change.
+      summary: Apply a discount code to a cart
       tags:
       - Cart
   /api/carts/{id}/items:
@@ -407,10 +488,39 @@ components:
       required:
       - quantity
       - recordId
+    ApplyDiscountCode:
+      type: object
+      description: The discount code to put in the cart.
+      properties:
+        code:
+          type: string
+          description: Capital letters and surrounding spaces do not matter. Only
+            spaces counts as empty.
+          example: VINYL10
+          minLength: 1
+      required:
+      - code
     Cart:
       type: object
-      description: An anonymous cart with its items and total.
+      description: "An anonymous cart with its items, its discount code and its amounts."
       properties:
+        discount:
+          type: string
+          description: "What the discount code takes off the subtotal, as a decimal\
+            \ string with exactly two decimals. Never negative."
+          example: "6.0"
+          pattern: "^\\d+\\.\\d{2}$"
+        discountCode:
+          type: string
+          description: "Discount code of the cart, also when it has expired; null\
+            \ when it has none."
+          example: VINYL10
+          nullable: true
+        discountCodeExpired:
+          type: boolean
+          description: "Whether the discount code has expired, so it takes nothing\
+            \ off; false without a code."
+          example: false
         id:
           type: string
           format: uuid
@@ -421,15 +531,25 @@ components:
             \ empty."
           items:
             $ref: "#/components/schemas/CartItem"
-        total:
+        subtotal:
           type: string
           description: "Sum of the line totals, as a decimal string with exactly two\
             \ decimals."
-          example: "84.47"
+          example: "59.97"
+          pattern: "^\\d+\\.\\d{2}$"
+        total:
+          type: string
+          description: "What the shopper pays: subtotal minus discount, as a decimal\
+            \ string with exactly two decimals."
+          example: "53.97"
           pattern: "^\\d+\\.\\d{2}$"
       required:
+      - discount
+      - discountCode
+      - discountCodeExpired
       - id
       - items
+      - subtotal
       - total
     CartItem:
       type: object

@@ -128,8 +128,8 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - [x] 83 Refuse more copies than the stock
 - [x] 84 Show the stock limit in the shop
 - [x] C8 Checkpoint: sorting and stock *(owner sign-off)*
-- [ ] 85 Discount codes: schema and rules
-- [ ] 86 Apply a discount code through the API
+- [x] 85 Discount codes: schema and rules
+- [x] 86 Apply a discount code through the API
 - [ ] 87 Discount code on the cart page
 - [ ] C9 Checkpoint: v2 feature complete *(owner sign-off)*
 - [x] 88 Rules for the simulated bugs

@@ -175,6 +175,22 @@ public class Cart {
     }
 
     /**
+     * Takes the code out of the cart, whether it has expired or not.
+     *
+     * @return {@code false}, changing nothing, if the cart has no code
+     */
+    public boolean removeDiscountCode() {
+        boolean removed = discountCode != null;
+        discountCode = null;
+        return removed;
+    }
+
+    /** Whether the code of this cart has expired at {@code now}; {@code false} without a code. */
+    public boolean isDiscountCodeExpired(Instant now) {
+        return discountCode != null && discountCode.isExpiredAt(now);
+    }
+
+    /**
      * What the code takes off the subtotal at {@code now}, with two decimals and never
      * negative: {@code 0.00} without a code or with an expired one.
      */
@@ -192,14 +208,6 @@ public class Cart {
      */
     public BigDecimal getTotal(Instant now) {
         return getSubtotal().subtract(getDiscount(now));
-    }
-
-    /**
-     * The total of v1, before any discount. The API still shows this one, because it has no
-     * discount codes yet; Task 86 replaces it with {@link #getTotal(Instant)}.
-     */
-    public BigDecimal getTotal() {
-        return getSubtotal();
     }
 
     private Optional<CartLine> findLine(long recordId) {

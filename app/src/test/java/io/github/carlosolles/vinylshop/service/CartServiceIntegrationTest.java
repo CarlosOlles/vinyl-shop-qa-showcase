@@ -9,6 +9,8 @@ import static org.awaitility.Awaitility.await;
 import io.github.carlosolles.vinylshop.api.error.ResourceNotFoundException;
 import io.github.carlosolles.vinylshop.domain.Cart;
 import io.github.carlosolles.vinylshop.domain.CartLine;
+import io.github.carlosolles.vinylshop.domain.DiscountCode;
+import io.github.carlosolles.vinylshop.domain.DiscountCodeExpiredException;
 import io.github.carlosolles.vinylshop.domain.NotEnoughStockException;
 import io.github.carlosolles.vinylshop.domain.Record;
 import io.github.carlosolles.vinylshop.repository.CartRepository;
@@ -16,6 +18,7 @@ import io.github.carlosolles.vinylshop.repository.RecordRepository;
 import io.github.carlosolles.vinylshop.support.PostgresTestcontainer;
 import io.github.carlosolles.vinylshop.support.TestDataBuilders.RecordBuilder;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -27,6 +30,8 @@ import java.util.concurrent.TimeUnit;
 import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -37,8 +42,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * The cart flow with committed transactions: add, change quantity, remove, total;
- * two simultaneous changes to one cart (Task 22, issue #12); and the stock limit
- * between requests and between carts (Task 83, issue #132).
+ * two simultaneous changes to one cart (Task 22, issue #12); the stock limit
+ * between requests and between carts (Task 83, issue #132); and the discount code of a
+ * cart (Task 86, issue #133).
  *
  * <p><b>Layer:</b> integration (full Spring context, real PostgreSQL in
  * Testcontainers).
@@ -52,7 +58,9 @@ import org.springframework.transaction.support.TransactionTemplate;
  * constraint, which PostgreSQL only checks at commit. For the stock: two simultaneous
  * requests that both take the last copy, a refused change that is committed all the
  * same, a cart that cannot be read or lowered once the stock has fallen below it, and
- * a cart that takes copies away from the other carts.
+ * a cart that takes copies away from the other carts. For the discount code: one that is
+ * not saved, or is lost or applied twice when the cart changes, and a text that PostgreSQL
+ * cannot store and ends as a 500.
  *
  * <p><b>Why this layer:</b> commits, lazy loading and row locks only exist with the
  * real transaction manager and engine. {@code CartServiceTest} covers the decisions
@@ -60,7 +68,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  * is not {@code @Transactional}: that would keep one session open around every call and
  * hide exactly these faults.
  *
- * <p><b>Real vs mocked:</b> nothing is mocked. The test commits, so it deletes the
+ * <p><b>Real vs mocked:</b> nothing is mocked. The codes are those of the seed
+ * ({@code V5__create_discount_code.sql}), which the test only reads. The test commits, so it deletes the
  * carts and records it created (cleanup rule in {@code TestDataBuilders}). Same
  * configuration as {@code CatalogueServiceIntegrationTest}, so both share one
  * cached context and one container.
@@ -70,6 +79,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 @ActiveProfiles("test")
 @Import(PostgresTestcontainer.class)
 class CartServiceIntegrationTest {
+
+    /** Any moment on which the codes of the seed that have not expired are valid. */
+    private static final Instant NOW = Instant.parse("2027-01-15T12:00:00Z");
 
     @Autowired
     private CartService service;
@@ -279,6 +291,59 @@ class CartServiceIntegrationTest {
         assertCart(service.getCart(cartId), "20.00", tuple("Three Left", 2));
     }
 
+    @Test
+    void theDiscountCodeStaysInTheCartAndFollowsItsSubtotal() {
+        UUID cartId = newCart();
+        long record = newRecord("Discounted", "20.00");
+
+        // An empty cart can have a code.
+        assertDiscount(service.applyDiscountCode(cartId, "VINYL10"), "VINYL10", "0.00", "0.00");
+        assertDiscount(service.addItem(cartId, record, 1), "VINYL10", "2.00", "18.00");
+        assertDiscount(service.changeQuantity(cartId, record, 2), "VINYL10", "4.00", "36.00");
+        // What was returned is also what was committed.
+        assertDiscount(service.getCart(cartId), "VINYL10", "4.00", "36.00");
+
+        // Another code replaces it.
+        assertDiscount(service.applyDiscountCode(cartId, "WELCOME5"), "WELCOME5", "5.00", "35.00");
+        assertDiscount(service.getCart(cartId), "WELCOME5", "5.00", "35.00");
+
+        // The code waits in the empty cart for the next record.
+        assertDiscount(service.removeItem(cartId, record), "WELCOME5", "0.00", "0.00");
+        assertDiscount(service.addItem(cartId, record, 1), "WELCOME5", "5.00", "15.00");
+
+        service.removeDiscountCode(cartId);
+        Cart withoutCode = service.getCart(cartId);
+        assertThat(withoutCode.getDiscountCode()).isEmpty();
+        assertCart(withoutCode, "20.00", tuple("Discounted", 1));
+    }
+
+    @ParameterizedTest(name = "[{index}]")
+    // Edge cases: PostgreSQL cannot store a null character, and half of a surrogate pair
+    // is not valid UTF-8. Both can be written in JSON.
+    @ValueSource(strings = {"NOPE", "\0", "VINYL10\0", "\uD800"})
+    void anUnknownDiscountCodeLeavesTheCommittedCartAsItWas(String code) {
+        UUID cartId = newCart();
+        service.addItem(cartId, newRecord("Kept", "20.00"), 1);
+        service.applyDiscountCode(cartId, "VINYL10");
+
+        assertThatThrownBy(() -> service.applyDiscountCode(cartId, code))
+                .isInstanceOf(ResourceNotFoundException.class);
+
+        assertDiscount(service.getCart(cartId), "VINYL10", "2.00", "18.00");
+    }
+
+    @Test
+    void anExpiredDiscountCodeLeavesTheCommittedCartAsItWas() {
+        UUID cartId = newCart();
+        service.addItem(cartId, newRecord("Kept", "20.00"), 1);
+        service.applyDiscountCode(cartId, "VINYL10");
+
+        assertThatThrownBy(() -> service.applyDiscountCode(cartId, "SUMMER10"))
+                .isInstanceOf(DiscountCodeExpiredException.class);
+
+        assertDiscount(service.getCart(cartId), "VINYL10", "2.00", "18.00");
+    }
+
     /** The stock in the database, not the one of a record that was loaded before. */
     private int stockOf(long recordId) {
         return jdbc.queryForObject("SELECT stock FROM record WHERE id = ?", Integer.class, recordId);
@@ -291,11 +356,18 @@ class CartServiceIntegrationTest {
                 Boolean.class);
     }
 
+    /** As {@link #assertCart}: the code must have been loaded with the cart. */
+    private static void assertDiscount(Cart cart, String code, String discount, String total) {
+        assertThat(cart.getDiscountCode()).map(DiscountCode::getCode).contains(code);
+        assertThat(cart.getDiscount(NOW)).hasToString(discount);
+        assertThat(cart.getTotal(NOW)).hasToString(total);
+    }
+
     /** Reads the cart the way the controller does: after the service's transaction has ended. */
     private static void assertCart(Cart cart, String total, Tuple... titlesAndQuantities) {
         assertThat(cart.getLines())
                 .extracting(line -> line.getRecord().getTitle(), CartLine::getQuantity)
                 .containsExactly(titlesAndQuantities);
-        assertThat(cart.getTotal()).hasToString(total);
+        assertThat(cart.getTotal(NOW)).hasToString(total);
     }
 }

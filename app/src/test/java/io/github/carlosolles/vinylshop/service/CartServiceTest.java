@@ -5,20 +5,30 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import io.github.carlosolles.vinylshop.api.error.ResourceNotFoundException;
 import io.github.carlosolles.vinylshop.domain.Cart;
 import io.github.carlosolles.vinylshop.domain.CartLine;
+import io.github.carlosolles.vinylshop.domain.DiscountCode;
+import io.github.carlosolles.vinylshop.domain.DiscountCodeExpiredException;
 import io.github.carlosolles.vinylshop.domain.NotEnoughStockException;
 import io.github.carlosolles.vinylshop.domain.Record;
 import io.github.carlosolles.vinylshop.repository.CartRepository;
+import io.github.carlosolles.vinylshop.repository.DiscountCodeRepository;
 import io.github.carlosolles.vinylshop.repository.RecordRepository;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -35,7 +45,9 @@ import org.springframework.test.util.ReflectionTestUtils;
  * {@code false}); a use case that forgets to apply the change, applies it to the
  * wrong line or returns something other than the changed cart; a quantity overflow
  * that would surface as a 500; a change made on a cart that was not locked; more
- * copies than the stock (Task 83, issue #132).
+ * copies than the stock (Task 83, issue #132); a discount code that does not exist or has
+ * expired and is applied all the same, or takes away the one the cart had (Task 86, issue
+ * #133).
  *
  * <p><b>Why this layer:</b> these are decisions made in the service. PIT mutates
  * {@code service} with unit tests only (Task 33), so each one needs a test here.
@@ -43,7 +55,7 @@ import org.springframework.test.util.ReflectionTestUtils;
  * in PostgreSQL to {@code CartServiceIntegrationTest}.
  *
  * <p><b>Real vs mocked:</b> the service, {@link Cart} and {@link Record} are real;
- * the two repositories are Mockito mocks. Only {@code findForUpdate} is stubbed for
+ * the three repositories are Mockito mocks, and the clock is fixed. Only {@code findForUpdate} is stubbed for
  * the changing use cases, so a change to a cart read without the lock finds no cart
  * and fails.
  */
@@ -52,17 +64,24 @@ class CartServiceTest {
 
     private static final UUID CART_ID = UUID.fromString("3f0b6c1e-8a4d-4f7e-9d2a-5b1c7e9a0d44");
 
+    /** 23:30 on 31 January in Madrid. */
+    private static final Instant NOW = Instant.parse("2027-01-31T22:30:00Z");
+    private static final LocalDate TODAY = LocalDate.of(2027, 1, 31);
+
     @Mock
     private CartRepository carts;
 
     @Mock
     private RecordRepository records;
 
+    @Mock
+    private DiscountCodeRepository codes;
+
     private CartService service;
 
     @BeforeEach
     void setUp() {
-        service = new CartService(carts, records);
+        service = new CartService(carts, records, codes, Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     /** A record as loaded from the catalogue; only the database assigns ids, so the test sets it. */
@@ -234,6 +253,110 @@ class CartServiceTest {
         assertThatThrownBy(() -> service.removeItem(CART_ID, 7))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessage("Cart item 7 was not found.");
+    }
+
+    @Test
+    void applyDiscountCodeGivesTheCartTheCodeAndReturnsTheCart() {
+        // Edge case: the last day is included.
+        Cart cart = lockedCart();
+        DiscountCode code = codeUntil("VINYL10", TODAY);
+
+        Cart returned = service.applyDiscountCode(CART_ID, "VINYL10");
+
+        assertThat(returned).isSameAs(cart);
+        assertThat(cart.getDiscountCode()).containsSame(code);
+    }
+
+    @Test
+    void applyAnotherDiscountCodeReplacesTheFirstOne() {
+        Cart cart = lockedCart();
+        cart.applyDiscountCode(DiscountCode.ofPercentage("VINYL10", 10, TODAY));
+        DiscountCode other = codeUntil("VINYL15", TODAY);
+
+        service.applyDiscountCode(CART_ID, "VINYL15");
+
+        assertThat(cart.getDiscountCode()).containsSame(other);
+    }
+
+    @Test
+    void applyAnExpiredDiscountCodeIsRefusedAndTheCartKeepsItsCode() {
+        Cart cart = lockedCart();
+        DiscountCode kept = DiscountCode.ofPercentage("VINYL10", 10, TODAY);
+        cart.applyDiscountCode(kept);
+        codeUntil("SUMMER10", TODAY.minusDays(1));
+
+        assertThatThrownBy(() -> service.applyDiscountCode(CART_ID, "SUMMER10"))
+                .isInstanceOf(DiscountCodeExpiredException.class)
+                .hasMessage("Discount code SUMMER10 has expired.");
+        assertThat(cart.getDiscountCode()).containsSame(kept);
+    }
+
+    @Test
+    void applyAnUnknownDiscountCodeIsNotFoundAndTheCartKeepsItsCode() {
+        Cart cart = lockedCart();
+        DiscountCode kept = DiscountCode.ofPercentage("VINYL10", 10, TODAY);
+        cart.applyDiscountCode(kept);
+        when(codes.findByCode("NOPE")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.applyDiscountCode(CART_ID, "NOPE"))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Discount code NOPE was not found.");
+        assertThat(cart.getDiscountCode()).containsSame(kept);
+    }
+
+    @ParameterizedTest(name = "[{index}]")
+    @ValueSource(strings = {"\0", "VINYL10\0"})
+    void aDiscountCodeWithANullCharacterIsNotFoundWithoutAskingTheDatabase(String code) {
+        // Edge case: PostgreSQL would refuse the query, and the answer would be a 500.
+        lockedCart();
+
+        assertThatThrownBy(() -> service.applyDiscountCode(CART_ID, code))
+                .isInstanceOf(ResourceNotFoundException.class);
+        verifyNoInteractions(codes);
+    }
+
+    @Test
+    void applyADiscountCodeToAnUnknownCartIsNotFound() {
+        when(carts.findForUpdate(CART_ID)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.applyDiscountCode(CART_ID, "VINYL10"))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Cart " + CART_ID + " was not found.");
+    }
+
+    @Test
+    void removeDiscountCodeTakesItOutAndReturnsTheCart() {
+        Cart cart = lockedCart();
+        cart.applyDiscountCode(DiscountCode.ofPercentage("VINYL10", 10, TODAY));
+
+        assertThat(service.removeDiscountCode(CART_ID)).isSameAs(cart);
+
+        assertThat(cart.getDiscountCode()).isEmpty();
+    }
+
+    @Test
+    void removeTheDiscountCodeOfACartWithoutOneIsNotFound() {
+        lockedCart();
+
+        assertThatThrownBy(() -> service.removeDiscountCode(CART_ID))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("The cart has no discount code.");
+    }
+
+    @Test
+    void removeTheDiscountCodeOfAnUnknownCartIsNotFound() {
+        when(carts.findForUpdate(CART_ID)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.removeDiscountCode(CART_ID))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Cart " + CART_ID + " was not found.");
+    }
+
+    /** A code of the shop with this last day. */
+    private DiscountCode codeUntil(String code, LocalDate lastDay) {
+        DiscountCode found = DiscountCode.ofPercentage(code, 10, lastDay);
+        when(codes.findByCode(code)).thenReturn(Optional.of(found));
+        return found;
     }
 
     /** An empty cart that the repository returns only through the locking read. */

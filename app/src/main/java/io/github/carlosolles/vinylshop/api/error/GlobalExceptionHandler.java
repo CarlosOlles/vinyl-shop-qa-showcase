@@ -1,5 +1,6 @@
 package io.github.carlosolles.vinylshop.api.error;
 
+import io.github.carlosolles.vinylshop.domain.DiscountCodeExpiredException;
 import io.github.carlosolles.vinylshop.domain.NotEnoughStockException;
 import java.net.URI;
 import org.jspecify.annotations.Nullable;
@@ -67,8 +68,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     /** A valid request that the state of the shop refuses (ADR 0011). */
-    @ExceptionHandler(NotEnoughStockException.class)
-    ResponseEntity<Object> handleNotEnoughStock(NotEnoughStockException ex, WebRequest request) {
+    @ExceptionHandler({NotEnoughStockException.class, DiscountCodeExpiredException.class})
+    ResponseEntity<Object> handleRefusedByTheShop(RuntimeException ex, WebRequest request) {
         return problem(ex, HttpStatus.CONFLICT, ex.getMessage(), request);
     }
 
