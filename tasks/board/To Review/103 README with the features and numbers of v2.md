@@ -16,7 +16,7 @@
 **Verification:**
 - [x] Every number was checked against the repository or a run, and the card says how.
 - [x] Every link and image of the README works.
-- [ ] `node .github/scripts/traceability-check.mjs` passes and `pr-gate` is green.
+- [x] `node .github/scripts/traceability-check.mjs` passes and `pr-gate` is green.
 
 **Dependencies:** C9
 
@@ -69,5 +69,7 @@ After `cfa59fa`, `main` only got the sign-off of C9 (`9e5b9ed`), so the numbers 
 **Decisions**
 - The two Slack messages stay, labelled as v1 with their date.
 - The pull request pipeline is shown with its run on `main`, which has the same jobs. The README says so.
+
+**Pull request.** [#150](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/150). `pr-gate` is green in run 51804617028. The README was seen on GitHub in this branch: every image loads and the tables are readable.
 
 **Remaining.** The status at the top of the README has to change when v2.0.0 is released (Task 97); card 96 says it too. The changelog is left for Task 96.
