@@ -5,6 +5,7 @@ import io.github.carlosolles.vinylshop.api.error.ResourceNotFoundException;
 import io.github.carlosolles.vinylshop.domain.Format;
 import io.github.carlosolles.vinylshop.domain.Record;
 import io.github.carlosolles.vinylshop.domain.RecordFilter;
+import io.github.carlosolles.vinylshop.domain.RecordSort;
 import io.github.carlosolles.vinylshop.repository.RecordRepository;
 import io.github.carlosolles.vinylshop.repository.YearRange;
 import java.text.Collator;
@@ -27,9 +28,10 @@ import org.springframework.transaction.annotation.Transactional;
  * <p>The pagination rules are in {@code docs/api-conventions.md}, section 5: page
  * numbers are zero-based, the page size defaults to {@value #DEFAULT_PAGE_SIZE} and
  * is capped (not rejected) at {@value #MAX_PAGE_SIZE}, and a page past the last one
- * is an empty page with the totals of the whole result. The lower bounds
+ * is an empty page with the totals of the whole result. The orders are in section 10
+ * (Task 81). The lower bounds
  * ({@code page >= 0}, {@code size >= 1}) and the conversion of the filter values
- * (a known format, integer years) are checked by Spring MVC in the controller
+ * (a known format or order, integer years) are checked by Spring MVC in the controller
  * before this class is called; the rule between two values ({@code yearFrom} not
  * after {@code yearTo}) is checked here.
  */
@@ -44,13 +46,14 @@ public class CatalogueService {
     public static final int MAX_PAGE_SIZE = 100;
 
     /**
-     * The catalogue order: by id, which is the order records were added (the seed
-     * rows in {@code V3__seed_catalogue.sql} order). The id is unique, so walking
-     * every page returns every record exactly once, filtered or not. Ordering by
-     * artist or title would depend on the database collation, which can
-     * differ between PostgreSQL servers (the Alpine image used here and a
-     * Debian-based one, for example), so the first page could change with the
-     * image. Sorting is a v2 feature.
+     * The default order, and the end of every other one but {@code NEWEST}
+     * ({@link #orderOf}): by id, which is the order records were added (the seed rows
+     * in {@code V3__seed_catalogue.sql} order). The id is unique, so walking every
+     * page returns every record exactly once, filtered or not. Ordering by artist or
+     * title would depend on the database collation, which can differ between
+     * PostgreSQL servers (the Alpine image used here and a Debian-based one, for
+     * example), so the first page could change with the image. Price, year and id are
+     * numbers and do not have that problem.
      */
     static final Sort CATALOGUE_ORDER = Sort.by(Sort.Direction.ASC, "id");
 
@@ -76,6 +79,8 @@ public class CatalogueService {
      * One page of the records matching {@code filter}.
      *
      * @param filter the filters to apply; {@link RecordFilter#NONE} for the whole catalogue
+     * @param sort the order, or {@code null} for the default one; it never changes which
+     *     records match
      * @param page zero-based page number, at least 0
      * @param size requested page size, at least 1, or {@code null} for the default;
      *     sizes above {@link #MAX_PAGE_SIZE} are capped
@@ -83,12 +88,13 @@ public class CatalogueService {
      *     used and the totals count every matching record
      * @throws InvalidRequestException when {@code yearFrom} is after {@code yearTo}
      */
-    public Page<Record> listRecords(RecordFilter filter, int page, @Nullable Integer size) {
+    public Page<Record> listRecords(
+            RecordFilter filter, @Nullable RecordSort sort, int page, @Nullable Integer size) {
         if (filter.hasYearsInWrongOrder()) {
             throw new InvalidRequestException("yearFrom (" + filter.yearFrom()
                     + ") must not be greater than yearTo (" + filter.yearTo() + ").");
         }
-        Pageable pageable = PageRequest.of(page, effectiveSize(size), CATALOGUE_ORDER);
+        Pageable pageable = PageRequest.of(page, effectiveSize(size), orderOf(sort));
         // JPA takes the row offset as an int (Query#setFirstResult), and Spring Data
         // fails with an exception (a 500) when page * size does not fit. Such a page
         // is far past the last one anyway, so answer it like any other page past the
@@ -125,6 +131,26 @@ public class CatalogueService {
                 records.findDistinctFormats().stream().sorted(Comparator.comparing(Format::name)).toList(),
                 years.min(),
                 years.max());
+    }
+
+    /**
+     * What each order means for the query. Many records share a price or a year, and
+     * PostgreSQL may give those back in another order for each page, so a record could
+     * appear twice or never. The id, which is unique, ends every order for that reason,
+     * and it is ascending also when the price or the year is not (section 10).
+     * https://www.postgresql.org/docs/18/queries-limit.html
+     */
+    private static Sort orderOf(@Nullable RecordSort sort) {
+        if (sort == null) {
+            return CATALOGUE_ORDER;
+        }
+        return switch (sort) {
+            case PRICE_ASC -> Sort.by(Sort.Direction.ASC, "price").and(CATALOGUE_ORDER);
+            case PRICE_DESC -> Sort.by(Sort.Direction.DESC, "price").and(CATALOGUE_ORDER);
+            case YEAR_ASC -> Sort.by(Sort.Direction.ASC, "year").and(CATALOGUE_ORDER);
+            case YEAR_DESC -> Sort.by(Sort.Direction.DESC, "year").and(CATALOGUE_ORDER);
+            case NEWEST -> Sort.by(Sort.Direction.DESC, "id");
+        };
     }
 
     /** Applies the default and the cap to a requested page size. */

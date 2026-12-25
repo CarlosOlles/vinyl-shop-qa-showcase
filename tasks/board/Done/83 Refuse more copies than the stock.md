@@ -87,3 +87,14 @@ None was deleted, and the seed is the same.
 - `write-tests`: wrote the four service tests and the API test, and saw each one fail with the shop broken.
 
 - **Pull request:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/138
+
+## Review (2026-12-25): APPROVED
+
+No blocking findings. Checked again by the reviewer, on b82e676:
+
+- `apiRegressionTest`: 41 of 41, 0 skipped, and Playwright: 21 of 21, against a stack of this branch (project `r83`, removed).
+- Three things broken on purpose, in one run: the sum as an `int`, a cart above the stock that cannot be lowered, and a cart read without its lock. 9 of 51 tests of `CartTest` and `CartServiceIntegrationTest` failed, among them the ones written for each rule.
+- The eight changed tests: each one follows from the new rule, and none checks less than before.
+- Task 81 merged first. The conflicts in `docs/api-conventions.md` and `docs/traceability.md` kept the text of both tasks; after that, `openApiCheck` and `traceability-check.mjs` pass.
+
+Until Task 84, the pages still offer sold out records, and the shop refuses them.

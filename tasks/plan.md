@@ -123,7 +123,7 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - [x] 78 User stories of v2 *(owner approves the issues)*
 - [x] 79 API conventions for v2 *(owner approves the rules)*
 - [x] 80 Release v1.0.0 *(owner confirms the release)*
-- [ ] 81 Sort the catalogue in the API
+- [x] 81 Sort the catalogue in the API
 - [ ] 82 Sort control on the catalogue page
 - [x] 83 Refuse more copies than the stock
 - [ ] 84 Show the stock limit in the shop

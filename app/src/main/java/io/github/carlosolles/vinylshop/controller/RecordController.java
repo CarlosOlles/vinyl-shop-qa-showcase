@@ -6,6 +6,7 @@ import io.github.carlosolles.vinylshop.controller.dto.RecordDetailDto;
 import io.github.carlosolles.vinylshop.controller.dto.RecordDto;
 import io.github.carlosolles.vinylshop.domain.Format;
 import io.github.carlosolles.vinylshop.domain.RecordFilter;
+import io.github.carlosolles.vinylshop.domain.RecordSort;
 import io.github.carlosolles.vinylshop.service.CatalogueService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -24,7 +25,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * The catalogue: {@code /api/records} (filtered and paginated), one record,
+ * The catalogue: {@code /api/records} (filtered, sorted and paginated), one record,
  * {@code /api/records/{id}}, and the filter values that exist,
  * {@code /api/records/facets}.
  *
@@ -49,18 +50,19 @@ public class RecordController {
 
     @GetMapping
     @Operation(
-            summary = "List the catalogue, searched and filtered, one page at a time",
-            description = "Records in catalogue order (by id: the order they were added). "
+            summary = "List the catalogue, searched, filtered and sorted, one page at a time",
+            description = "Records in the order of sort or, without it, in the order they were added (by id). "
                     + "The search (q) and the filters are optional and combine with AND, and with pagination; "
                     + "the totals count the matching records only. "
                     + "A page past the last one, or a search or filters that nothing matches, is not an error: "
                     + "the page is empty and still carries the totals. "
-                    + "Rules: docs/api-conventions.md, sections 5 and 6.")
+                    + "Rules: docs/api-conventions.md, sections 5, 6 and 10.")
     @ApiResponse(responseCode = "200", description = "The requested page.")
     @ApiResponse(
             responseCode = "400",
             description = "page, size, yearFrom or yearTo is not an integer, page is negative, size is below 1, "
-                    + "format is not one of the formats, or yearFrom is greater than yearTo.",
+                    + "format is not one of the formats, sort is not one of the orders, "
+                    + "or yearFrom is greater than yearTo.",
             content = @Content(
                     mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
                     schema = @Schema(implementation = ProblemDetail.class)))
@@ -123,9 +125,18 @@ public class RecordController {
                     example = "LP",
                     schema = @Schema(implementation = Format.class))
             @RequestParam(required = false)
-            @Nullable Format format) {
+            @Nullable Format format,
+            @Parameter(
+                    description = "Order of the records: by price or release year, or the last one added first "
+                            + "(NEWEST). Records with the same price or year go in the order they were added. "
+                            + "It never changes which records match. Empty means the default order; "
+                            + "any other value is a 400.",
+                    example = "PRICE_ASC",
+                    schema = @Schema(implementation = RecordSort.class))
+            @RequestParam(required = false)
+            @Nullable RecordSort sort) {
         RecordFilter filter = new RecordFilter(q, yearFrom, yearTo, label, style, format);
-        return PageResponse.from(catalogue.listRecords(filter, page, size), RecordDto::from);
+        return PageResponse.from(catalogue.listRecords(filter, sort, page, size), RecordDto::from);
     }
 
     /**

@@ -1,8 +1,8 @@
-# Traceability: v1 acceptance criteria to tests
+# Traceability: acceptance criteria to tests
 
 Which tests prove each acceptance criterion of v1, and at which layer. The criteria are the 45 Gherkin scenarios in the five v1 user stories. **Every scenario has at least one test.** In one of them, a detail is not tested exactly as the story describes it: see [Known gap](#known-gap).
 
-The stories of v2 are added as their tasks are built, starting with [stock control](#stock-control-in-the-cart-132).
+The stories of v2 are added while they are built. [Sort the catalogue](#sort-the-catalogue-131) and [Stock control in the cart](#stock-control-in-the-cart-132) have only the scenarios of the API; the ones of the pages come with Tasks 82 and 84.
 
 The table shows how many scenarios of each story have a test at each layer.
 
@@ -13,6 +13,7 @@ The table shows how many scenarios of each story have a test at each layer.
 | [#10 Combinable catalogue filters](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/10) | 12 | 8 | 10 | 3 | 3 | 4 | 3 |
 | [#11 Accent- and case-insensitive search](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/11) | 8 | 4 | 7 | 0 | 1 | 2 | 1 |
 | [#12 Cart](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/12) | 10 | 10 | 8 | 6 | 6 | 8 | 5 |
+| [#131 Sort the catalogue](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/131) | 6 | 4 | 6 | 0 | 0 | 1 | 0 |
 | [#132 Stock control in the cart](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/132) | 6 | 4 | 1 | 4 | 0 | 1 | 0 |
 
 ## How to read the tables
@@ -102,6 +103,19 @@ The table shows how many scenarios of each story have a test at each layer.
 | Cart survives a reload and navigation | **Unit:** [`cart-store.test.ts`][cart-store.test.ts] `finds the same cart after a reload or on another page`, `shows the cart with $name that is saved late`, `stops waiting for a change that never arrives and shows the cart of the shop`; [`header.dom.test.ts`][header.dom.test.ts] `comes before the content, with the current page marked and the cart counted`<br>**UI:** [`cart.spec.ts`][cart.spec.ts] `the cart survives a reload and moving between pages`, `the next page counts a change that was still being saved when the shopper left` |
 | A stored cart that no longer exists starts a new cart | **Unit:** [`cart-store.test.ts`][cart-store.test.ts] `adds the record to a new cart, used from then on` |
 
+## Sort the catalogue ([#131](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/131))
+
+The last scenario also says what the page does with an unknown order. That half is part of Task 82.
+
+| Scenario | Tests |
+|---|---|
+| Choose an order | **Unit:** [`CatalogueServiceTest`][CatalogueServiceTest] `chosenOrderReachesTheRepositoryWithTheFilterAndThePage`<br>**Slice:** [`RecordSortTest`][RecordSortTest] `eachOrderSortsTheRecords`; [`RecordControllerTest`][RecordControllerTest] `orderReachesTheServiceWithTheSearchTheFiltersAndThePage` |
+| No order chosen | **Unit:** [`CatalogueServiceTest`][CatalogueServiceTest] `catalogueIsOrderedByIdAscending`, `filteredPageKeepsTheCatalogueOrderAndTheSize`<br>**Slice:** [`RecordControllerTest`][RecordControllerTest] `withoutParametersAsksForPage0AndTheDefaultSize` |
+| Records with the same price or year | **Unit:** [`CatalogueServiceTest`][CatalogueServiceTest] `chosenOrderReachesTheRepositoryWithTheFilterAndThePage`<br>**Slice:** [`RecordSortTest`][RecordSortTest] `recordsWithTheSamePriceAndYearGoByTheOrderTheyWereAdded` |
+| Order combined with search, filters and pages | **Unit:** [`CatalogueServiceTest`][CatalogueServiceTest] `chosenOrderReachesTheRepositoryWithTheFilterAndThePage`<br>**Slice:** [`RecordSortTest`][RecordSortTest] `orderCombinesWithTheSearchAFilterAndThePages`; [`RecordControllerTest`][RecordControllerTest] `orderReachesTheServiceWithTheSearchTheFiltersAndThePage`<br>**API:** [`CatalogueApiTest`][CatalogueApiTest] `walkingThePagesOfASortedFilterFindsEveryMatchOnceInOrder` |
+| An empty order | **Slice:** [`RecordControllerTest`][RecordControllerTest] `emptyOrderIsTheDefaultOne` |
+| An order that does not exist | **Slice:** [`RecordControllerTest`][RecordControllerTest] `unknownOrderIsA400NamingTheValue` |
+
 ## Stock control in the cart ([#132](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/132))
 
 Three more scenarios of this story are about the pages. Task 84 builds them and adds their rows: "Sold out records in the shop", "The page after a refused add" and "The page after a refused change".
@@ -145,6 +159,7 @@ It cannot tell whether a test proves its scenario, or whether a scenario or a te
 [RecordFilterRulesTest]: ../app/src/test/java/io/github/carlosolles/vinylshop/domain/RecordFilterRulesTest.java
 [RecordFilterTest]: ../app/src/test/java/io/github/carlosolles/vinylshop/repository/RecordFilterTest.java
 [RecordSearchTest]: ../app/src/test/java/io/github/carlosolles/vinylshop/repository/RecordSearchTest.java
+[RecordSortTest]: ../app/src/test/java/io/github/carlosolles/vinylshop/repository/RecordSortTest.java
 [SearchTermNormaliserTest]: ../app/src/test/java/io/github/carlosolles/vinylshop/domain/SearchTermNormaliserTest.java
 [add-to-cart.dom.test.ts]: ../frontend/src/components/add-to-cart.dom.test.ts
 [cart-store.test.ts]: ../frontend/src/state/cart-store.test.ts
