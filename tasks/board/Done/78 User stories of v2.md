@@ -1,3 +1,17 @@
+## Review report (round 2, 2026-12-25): APPROVED
+
+Reviewed at `b7679ac` (PR #134). No open findings.
+
+- **Card 83** has criteria for the same 409 for any quantity, with the 400 of today named, and for carts that do not reserve copies. **Card 87** has the message of a code that expired inside the cart. **Card 85** says "Madrid time". Every scenario of the three stories now has a criterion.
+- **This card** has a layer for the five scenarios that had none, each at the lowest one that can catch it, and its "Skills used" record.
+- **Issues:** compared again by script; #131, #132 and #133 are still identical to the drafts, and on the board.
+- **Scope:** only the owned paths change. No secrets.
+- **Tests:** only cards change, so no suite was run locally. The merge waits for `pr-gate`.
+
+**Skills invoked:** `planning-and-task-breakdown` (round 1); `code-review-and-quality` (preloaded).
+
+---
+
 ## Review report (round 1, 2026-12-25): CHANGES_REQUESTED
 
 Reviewed at `b07ddaa` (PR #134). The issues are right and need no edit. The changes are only in the cards.
