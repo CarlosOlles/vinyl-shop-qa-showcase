@@ -9,12 +9,12 @@
 **Acceptance criteria:**
 - [x] Three drafts in this card, from the user story template, with the edge cases and the proposed test layer of each scenario. The skill `story-to-test-cases` is run on each one, and the card says which of its cases were taken.
 - [x] The drafts follow the owner's answers to the questions of Phase 4 in `tasks/plan.md`.
-- [ ] After the owner's yes, the issues exist with the labels `user-story`, `enhancement` and `v2` and are on the Projects board. The feature cards of Phase 4 have their `**Issue:** #n` line.
-- [ ] The owner has decided whether stories #8 and #12 of v1, still open, are closed.
+- [x] After the owner's yes, the issues exist with the labels `user-story`, `enhancement` and `v2` and are on the Projects board. The feature cards of Phase 4 have their `**Issue:** #n` line.
+- [x] The owner has decided whether stories #8 and #12 of v1, still open, are closed.
 
 **Verification:**
-- [ ] `gh issue list --label user-story --label v2` lists three issues.
-- [ ] Every scenario maps to an acceptance criterion of a card of Phase 4.
+- [x] `gh issue list --label user-story --label v2` lists three issues.
+- [x] Every scenario maps to an acceptance criterion of a card of Phase 4.
 
 **Dependencies:** C7
 
@@ -47,6 +47,14 @@ Nothing is on GitHub yet. **Do you approve the drafts below, with these answers?
 With your yes, this is created: the label `v2`, three public issues with the labels `user-story`, `enhancement` and `v2`, and their entries on the private Projects board.
 
 **Also:** stories #8 (catalogue) and #12 (cart) of v1 are still open, although all their tasks are done. Recommended: close them.
+
+**Answer (owner, 2026-12-25):** yes to everything ("hazlo todo").
+
+### Done after the answer
+
+- **Issues:** #131 (sorting), #132 (stock) and #133 (discounts), with the text of the drafts below. They have the labels `user-story`, `enhancement` and the new `v2`, and are on the Projects board in "Backlog".
+- **Closed:** #8 and #12.
+- **Cards 81 to 87** have their `**Issue:**` line. Comparing them with the scenarios showed five gaps, now in their criteria: an empty order (81), "Apply" and "Clear" (82), no button on a sold out record (84), and the statuses, the spelling of a code and the code of an empty cart (86).
 
 ### What `story-to-test-cases` found
 

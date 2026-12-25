@@ -4,6 +4,8 @@
 
 [tag:phase-4] [tag:backend] [tag:api] [tag:M]
 
+**Issue:** #132
+
 **Description:** A cart cannot hold more copies of a record than the shop has. The rule covers adding a record and changing a quantity. Stock is not reserved: two carts can hold the last copy until v3 has orders.
 
 **Acceptance criteria:**

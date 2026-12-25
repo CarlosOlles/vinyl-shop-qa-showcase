@@ -4,6 +4,8 @@
 
 [tag:phase-4] [tag:frontend] [tag:contract] [tag:M]
 
+**Issue:** #133
+
 **Description:** The shopper types a code in the cart and sees the subtotal, the discount and the total.
 
 **Acceptance criteria:**

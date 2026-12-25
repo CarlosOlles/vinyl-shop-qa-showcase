@@ -4,12 +4,14 @@
 
 [tag:phase-4] [tag:backend] [tag:api] [tag:M]
 
+**Issue:** #131
+
 **Description:** `GET /api/records` accepts an order: price and year in both directions, and newest first. It combines with the search, the filters and the pages. Without it, the order stays the one of today.
 
 **Acceptance criteria:**
 - [ ] Each order returns the records as `docs/api-conventions.md` says, combined with the search and the filters. Without `sort`, the answer is the same as before.
 - [ ] Walking every page of any order returns every record exactly once, also when many records share the price or the year.
-- [ ] An unknown value is a 400 with Problem Details.
+- [ ] An unknown value is a 400 with Problem Details. An empty one is the default order, like an empty filter.
 - [ ] Each rule has a test at the lowest layer that can catch it. An API regression test walks every page of a sorted result.
 - [ ] `docs/openapi.yaml` is updated on purpose, and the change is not breaking.
 

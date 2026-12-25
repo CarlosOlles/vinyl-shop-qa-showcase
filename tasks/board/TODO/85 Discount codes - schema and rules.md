@@ -4,6 +4,8 @@
 
 [tag:phase-4] [tag:backend] [tag:database] [tag:M]
 
+**Issue:** #133
+
 **Description:** A cart can have one discount code: a percentage or a fixed amount, with an expiry date. This card adds the table, the codes of the seed and the rules in `domain`. Nothing is visible in the API yet.
 
 **Acceptance criteria:**
