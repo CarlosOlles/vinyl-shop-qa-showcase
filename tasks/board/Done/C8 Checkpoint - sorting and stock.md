@@ -10,7 +10,7 @@
 - [x] `./gradlew build`, every API test and every Playwright test pass on `main`, with no test skipped.
 - [x] In the browser: each order with a search, filters and several pages; a sold out record; more copies than the stock.
 - [x] A nightly on `main` with these changes is green, mutation and coverage included.
-- [ ] Owner sign-off recorded in this card (name, date and any follow-up tasks).
+- [x] Owner sign-off recorded in this card (name, date and any follow-up tasks).
 
 **Verification:**
 - [x] Evidence for every check above is in the card and was produced in this run, not copied from earlier handoffs.
@@ -77,3 +77,7 @@ Started for this checkpoint with `gh workflow run nightly.yml --ref main`: [5177
 ### Question for the owner
 
 Do you sign off C8, so that the discount codes (Tasks 85 to 87) can start?
+
+## Sign-off
+
+The owner, Carlos, signed off C8 on 2026-12-25, in chat: "aprobamos" (we approve). No follow-up tasks. The owner also asked not to start new implementations in that session, so Task 85 waits for another one.
