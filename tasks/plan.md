@@ -1,7 +1,7 @@
-# Implementation Plan: Vinyl Shop QA showcase — Phases 0, 1 and 3
+# Implementation Plan: Vinyl Shop QA showcase — Phases 0, 1, 3 and 4
 
 ## Overview
-Build the foundation (Phase 0), the v1 shop with its full test pyramid, CI pipelines and reporting (Phase 1), and the six AI skills for QA work (Phase 3), as described in [`vinyl-shop-qa-showcase-plan.md`](../vinyl-shop-qa-showcase-plan.md). Phase 2 (deployment) was dropped by the owner on 2026-12-23 (D12). Phases 4–7 (v2–v4 with injected bugs, publication) are planned in that document and are not broken down into tasks yet.
+Build the foundation (Phase 0), the v1 shop with its full test pyramid, CI pipelines and reporting (Phase 1), the six AI skills for QA work (Phase 3), and v2 with its first simulated bugs (Phase 4), as described in [`vinyl-shop-qa-showcase-plan.md`](../vinyl-shop-qa-showcase-plan.md). Phase 2 (deployment) was dropped by the owner on 2026-12-23 (D12). Phases 5–7 (v3 and v4 with injected bugs, publication) are planned in that document and are not broken down into tasks yet.
 
 ## Architecture Decisions
 - One Spring Boot service serves the REST API and the built frontend: one deployable, no CORS (ADR 0003).
@@ -114,7 +114,39 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - [x] 74 Deny the connectors in explore-feature *(LOW; found by C7, not a C7 prerequisite)*
 - [x] 75 Cart count is right after leaving the page quickly *(MEDIUM; found by 68, not a C7 prerequisite)*
 - [x] 76 Test the message of a refused cart change *(LOW; found by 68, not a C7 prerequisite)*
-- [ ] C7 Checkpoint: Phase 3 complete *(owner sign-off)*
+- [x] 77 Pin the limit of the cart wait *(LOW; found by 75, not a C7 prerequisite)*
+- [x] C7 Checkpoint: Phase 3 complete *(owner sign-off)*
+
+### Phase 4: v2 and the first simulated bugs
+*Agreed with the owner on 2026-12-25, with the answers to the [questions of Phase 4](#questions-of-phase-4).*
+
+- [ ] 78 User stories of v2 *(owner approves the issues)*
+- [ ] 79 API conventions for v2 *(owner approves the rules)*
+- [ ] 80 Release v1.0.0 *(owner confirms the release)*
+- [ ] 81 Sort the catalogue in the API
+- [ ] 82 Sort control on the catalogue page
+- [ ] 83 Refuse more copies than the stock
+- [ ] 84 Show the stock limit in the shop
+- [ ] C8 Checkpoint: sorting and stock *(owner sign-off)*
+- [ ] 85 Discount codes: schema and rules
+- [ ] 86 Apply a discount code through the API
+- [ ] 87 Discount code on the cart page
+- [ ] C9 Checkpoint: v2 feature complete *(owner sign-off)*
+- [ ] 88 Rules for the simulated bugs
+- [ ] 89 Simulated bug: accents in the search *(caught on the pull request)*
+- [ ] 90 Simulated bug: discount applied twice *(caught on the pull request)*
+- [ ] 91 Simulated bug: renamed order value *(caught on the pull request)*
+- [ ] 92 Simulated bug: record repeated across pages *(caught by the nightly; owner confirms the merge)*
+- [ ] 93 Triage and fix the repeated record *(owner confirms the issue)*
+- [ ] 94 Simulated bug: wrong order shown after Back *(caught by the nightly; owner confirms the merge)*
+- [ ] 95 Triage and fix the order after Back *(owner confirms the issue)*
+- [ ] 96 Show v2 and the bug log in the README
+- [ ] C10 Checkpoint: Phase 4 complete *(owner sign-off)*
+- [ ] 97 Release v2.0.0 *(owner confirms the release)*
+- [ ] 98 Catalogue fits a narrow screen with large text *(LOW; found by C7, not a C8 prerequisite)*
+- [ ] 99 Back returns to the same place in the catalogue *(LOW; found by C7, not a C8 prerequisite)*
+- [ ] 100 Missing search tests found at C7 *(LOW; found by C7, not a C8 prerequisite)*
+- [ ] 101 Missing page tests found at C7 *(LOW; found by C7, not a C8 prerequisite)*
 
 ### Gates
 | Checkpoint | Waits for | Blocks |
@@ -125,7 +157,10 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 | C4 | C3, 21–27, 45 | 28, 30, 31, 33 |
 | C5 | C4, 28–33, 47 | 34, 38 |
 | C6 | C5, 34–38 | 59 (and all of Phase 3) |
-| C7 | 59–66 | Phase 4 |
+| C7 | 59–66 | 78, 80, 88 (and all of Phase 4) |
+| C8 | 80–84 | 85 |
+| C9 | C8, 85–87 | 89, 90, 91 |
+| C10 | C9, 78, 79, 88–96 | 97 |
 
 ### Parallelization
 - After 01 and 14a: tracks **02→05** (backend), **06** (frontend), **11→39**, **12**, **13** can run in parallel.
@@ -135,6 +170,11 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - After 59: 60→62, 61, 63 and 64→65 run in parallel, each in its own worktree. They share `docs/ai-in-qa.md`: this is the one exception to "no two agents edit the same file at the same time", because each task has its own copy of the file and edits only its skill's section, which Task 59 creates. The branches still merge one at a time. 66 joins them.
 - 67 to 74 do not depend on each other. Two pairs edit the same files, so they cannot run at the same time: 68 and 69 (the cart page and `cart.spec.ts`), and 71 and 72 (two test files). 67, 68, 70 and 71 also edit `docs/traceability.md`: each has its own copy, changes only the rows of its tests and, before merging, corrects the summary table with `traceability-check.mjs`.
 - 75 and 76 can run at the same time, each in its own worktree. Both edit the rows of story #12 in `docs/traceability.md`: 76 merges first, and 75 then corrects the summary table.
+- After C7: 78→79, 80 and 88 run in parallel. 80 merges before 81 and 83, which change how the shop behaves.
+- After 79: 81→82 and 83→84 run in parallel. Both sides edit `docs/openapi.yaml`, `docs/api-conventions.md`, `docs/traceability.md` and the pacts: the second one to merge generates them again.
+- 98 and 99 edit the same browser test file, and 82 and 84 change the same pages: they run one after another. 100 goes before 81, and 101 before 82.
+- 85→86→87 is a chain, because all three change the cart.
+- 89, 90 and 91 can run at the same time, but merge one at a time. 92→93→94→95 is a chain: only one known bug is in `main` at any moment, so a red nightly has one cause.
 
 ## Risks and Mitigations
 | Risk | Impact | Mitigation |
@@ -150,6 +190,25 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 | A QA skill only looks good because its author evaluates it on cases they know | Medium | Evaluate in a fresh context that is not told the answer, compare with the same request without the skill, and run each one on a new case at C7. |
 | The Playwright MCP needs the owner's approval and a new session | Low | Only Task 61 depends on it; the rest of Phase 3 goes on (66 and C7 wait). |
 | Branch protection requires PRs to be up to date, so parallel PRs are rebased and re-run after every merge (no merge queue on a user-owned repo) | Low | Accepted as the cost of a strict gate; Task 34 orders cheap layers first to keep `pr.yml` fast. |
+| A simulated bug stays in `main` longer than planned | High | One at a time, with the owner's yes, and nothing else merges until its fix. C10 tries every one again. |
+| A test is left out so that a simulated bug can get through | High | Task 88 forbids it. If a fast test catches the bug, the bug is changed and not the test. |
+
+## Questions of Phase 4
+
+The owner accepted every recommended answer on 2026-12-25. For question 10, each merge still needs its own yes.
+
+| # | Question | Answer | Cards |
+|---|---|---|---|
+| 1 | Which orders does the shop offer? | Price and year in both directions, and newest first. "Newest" means the last one added to the shop, not the release year | 78, 79, 81, 82 |
+| 2 | What does the API answer when there is not enough stock? | 409 Conflict with the number of copies there are. The request is valid; the state of the shop refuses it | 79, 83, 84 |
+| 3 | Does a cart reserve its copies? | No. Two carts can hold the last copy until v3 has orders | 83 |
+| 4 | What happens to a cart that already holds more than the stock? | It can be read, lowered and emptied, but not raised | 83 |
+| 5 | What does a second discount code do? | It replaces the first one | 79, 86 |
+| 6 | What happens when a code expires inside a cart? | It stays visible, lowers nothing, and the cart says so | 79, 86, 87 |
+| 7 | How is a code written? | Capital letters and surrounding spaces do not matter. The last day is included, in Madrid time | 79, 85, 86 |
+| 8 | Does a code need a minimum order? | No. The plan only names it for one bug, which is left out (question 9) | 85, 88 |
+| 9 | Which bugs are simulated? | Five: three stopped on the pull request (accents, double discount, renamed order value) and two that reach the nightly (repeated record, order after Back). Two bugs of the plan would be caught earlier than it says and are replaced, and the one of the minimum order would not turn the nightly red. Task 88 has the reasons | 88 to 95 |
+| 10 | May a known bug be merged into the public `main`? | Yes, for 92 and 94, one at a time and with the owner's yes for each one | 88, 92, 94 |
 
 ## Resolved Questions (2026-12-15)
 - **Java version:** Java 25 LTS (D7).

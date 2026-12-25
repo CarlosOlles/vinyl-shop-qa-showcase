@@ -3,11 +3,12 @@
  *
  * - Layer: UI E2E, `@regression` (nightly).
  * - Risk covered: the shopper sees a cart that is not the real one: lost on a reload,
- *   out of date after Back, a record on two lines, or a change lost without a word. Or,
- *   on a phone, cannot tell which field a label belongs to.
+ *   out of date after Back or after leaving a page while a change is being saved, a
+ *   record on two lines, or a change lost without a word. Or, on a phone, cannot tell
+ *   which field a label belongs to.
  * - Why this layer: it needs a real localStorage, page loads, browser cache, DOM and
- *   layout. The cart's rules are tested lower down (cart-store.test.ts and the app's
- *   tests).
+ *   layout, and only a browser delivers a request whose page is gone. The cart's rules
+ *   are tested lower down (cart-store.test.ts and the app's tests).
  * - Real: everything (packaged frontend, API, PostgreSQL). Mocked: nothing, except in
  *   two tests: one request is made to fail in one, and to arrive late in the other.
  * - Data: the catalogue seed (V3__seed_catalogue.sql), which no test modifies; each
