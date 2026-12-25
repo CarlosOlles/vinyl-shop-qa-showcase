@@ -18,7 +18,7 @@
 
 **Verification:**
 - [x] `./gradlew build` and `./gradlew contractTest` pass, and `apiRegressionTest` passes against the stack.
-- [ ] `node .github/scripts/traceability-check.mjs` passes and `pr-gate` is green.
+- [x] `node .github/scripts/traceability-check.mjs` passes and `pr-gate` is green.
 
 **Dependencies:** 85
 
@@ -85,3 +85,51 @@
 - Not used: `security-and-hardening`. The new input is one text, used in a query with parameters.
 
 - **Pull request:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/143
+
+## Review report (round 1, 2026-12-25): APPROVED
+
+Reviewed at `64ecced`, up to date with `main` (`3ecec55`). No blocking findings.
+
+### Acceptance criteria
+
+- **Apply, replace, remove; refusals:** correct, and a refused code leaves the committed cart as it was. I also saw the 200, 400, 404 and 409 answers on the packaged jar with a real PostgreSQL.
+- **Typing, empty cart, expiry inside the cart:** correct. The three amounts and the expired flag use one reading of the clock.
+- **Frontend of today:** `frontend/` and the migrations do not change. The committed pact passes when it is run again without regenerating it, and `contractTest` leaves no difference.
+- **API regression test:** present, and it can fail (below).
+
+### Open points of the handoff
+
+- **Normalising in the request body:** accepted. "Empty" is decided after the spaces are gone, in one place, and the service documents what it expects.
+- **`OpenApiValidationTest`:** no assertion is weaker. The same five cases expect the same five rules, and each one now differs from a valid cart in one thing only.
+- **`{"code": 123}` is a 404:** accepted. Section 7 gives a 400 to a body that cannot be converted, and this one can (`true` too). An array or an object is a 400. The cart does not change.
+- **The two API tests, never seen failing:** they can fail. I built four broken jars in a separate clone and ran `CartApiTest` against each:
+
+| Fault | Test that fails |
+|---|---|
+| No capital letters when normalising | `aDiscountCodeFollowsTheCartUntilItIsRemoved` |
+| Discount that ignores the quantity | `aDiscountCodeFollowsTheCartUntilItIsRemoved` |
+| Removing a missing code answers 200 | `aDiscountCodeFollowsTheCartUntilItIsRemoved` |
+| No check of the last day | `refusesAnExpiredDiscountCodeAndKeepsTheOneOfTheCart` |
+
+`CartControllerTest` also fails when the expired flag is always `false`, when the controller ignores the injected clock, and when the request is not normalised. PIT does not cover those classes.
+
+### Findings (none blocks)
+
+1. **Optional:** `docs/openapi.yaml` gives `"6.0"` as the example of `discount`, although `CartDto` says `6.00`. It breaks the pattern of the same member (two decimals). The generator drops the last zero, so an example that does not end in 0 avoids it.
+2. **Consider:** a code has no maximum length. A code of 1.5 MB gets a 404 that repeats all of it. The column holds 50 characters. A limit would be a new rule of the contract, so it is not for this task.
+3. **Nit:** some Javadoc lines were not wrapped again (`CartService`, `CartServiceTest`, `CartServiceIntegrationTest`), and `CartService` has a blank line in the middle of its fields.
+
+### Checks run
+
+- `./gradlew build`: passes. `:app:test` 512, contract 17, `openApiDiff` 8, export 1; 0 failed, 0 skipped. Only `:app:test` and `openApiCheck` ran again; the rest was up to date. The provider verification was then forced.
+- `./gradlew contractTest :app:pitest`: passes, 109 of 115 mutants killed.
+- `apiRegressionTest`: 44 of 44, against the packaged jar and my own PostgreSQL container (removed afterwards), not the Compose stack.
+- `traceability-check.mjs`: passes. `pr-gate` was green on `64ecced`.
+- Not run by me: the full Playwright suite. `pr-gate` ran `@smoke`.
+
+### Security, documentation and skills
+
+- The code goes to the query as a parameter, errors show nothing internal, and there are no secrets in the diff.
+- The conventions, the traceability matrix and `app/README.md` match the code, except finding 1.
+- The skill record of the worker is complete and has evidence.
+- Skills used in the review: `code-review-and-quality` (preloaded), `security-and-hardening`, `test-driven-development`, `api-and-interface-design`.
