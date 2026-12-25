@@ -75,3 +75,4 @@ Each change was made alone in a temporary worktree on `3a5fe60`, never pushed an
 
 - **Checks:** `traceability-check.mjs` passes. No code or test changed.
 - **Skills used:** `documentation-and-adrs` (ADR 0010 with its alternatives, in the format of the project), `test-driven-development` (every trial shows which test fails with the bug; frontend suite seen green first).
+- **Pull request:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/129
