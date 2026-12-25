@@ -99,3 +99,32 @@ In both, the bug is corrected in the same pull request and never reaches `main`.
 - `documentation-and-adrs`: the row and this card. No ADR, because no decision changes.
 
 **Remaining issues:** none.
+
+## Review (round 1, 2026-12-25): APPROVED
+
+Reviewed on `4ac1682`, which has `main` at `abb3920` merged in. No blocking findings.
+
+**Rules of `docs/simulated-bugs.md`:**
+- No test was removed, skipped or weakened. In `bc7de4d` the four backend test classes only change the name of the value: every assertion and every case is still there.
+- The trial showed that a frontend unit test catches the original bug first, so the bug changed and not the test. The owner chose option B, and the card records it.
+- The first description of the pull request (read in its edit history) says only that `:app:test` passes, and leaves "Contract" and "Docs updated" unchecked. It claims nothing false.
+- The bug and its correction are separate commits, the branch was not rewritten, and the description now says that the bug was simulated.
+
+**The correction:** the tree of `eac6f58` is identical to the parent of `bc7de4d`. Against `main`, only the bug log, the plan and this card differ.
+
+**The red run** ([51804449314](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51804449314), commit `bc7de4d`), compared with the card and the bug log:
+- The test, the message and "21 tests completed, 1 failed" are right. Only `contract` failed, plus `test-summary` and `pr-gate` because of it.
+- The times are right: `contract` ended at 15:08:34 and `pr-gate` at 15:10:38. GitHub records the push at 15:06:43, one second before the card says, which does not matter.
+- Reproduced in a temporary worktree of `bc7de4d`, now removed: the same single test fails, with `expected status of 200 but was 400` and the `Content-Type` that the card quotes from the trial.
+
+**Tests run in this review:**
+- `./gradlew build contractTest`: passed. The Java suites have 549 tests, 0 failed and 0 skipped, with 21 of 21 in the provider verification; `openApiCheck` passed. Gradle did not run the frontend unit tests or the Pact consumer tests again, because their inputs had not changed; the pipeline runs them.
+- `node --test .github/scripts/*.test.mjs`: 108 of 108. `traceability-check.mjs`: right.
+
+**Documentation:** the row follows the format of the log and says that `openApiCheck` did not run. The row of #148 and every tick of the plan are kept. Nothing else needs a change, because the shop is the same.
+
+**Skill record of the worker:** present, with evidence, and it covers the change.
+
+**FYI:** #147 adds its row at the same place, so it will have a conflict in `docs/bug-log.md`. Keep every row.
+
+**Skills invoked:** `test-driven-development`, `api-and-interface-design`, `git-workflow-and-versioning`, `documentation-and-adrs`; preloaded: `code-review-and-quality`.
