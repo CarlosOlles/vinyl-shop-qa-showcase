@@ -202,12 +202,12 @@ paths:
       - Cart
   /api/records:
     get:
-      description: "Records in catalogue order (by id: the order they were added).\
-        \ The search (q) and the filters are optional and combine with AND, and with\
-        \ pagination; the totals count the matching records only. A page past the\
-        \ last one, or a search or filters that nothing matches, is not an error:\
-        \ the page is empty and still carries the totals. Rules: docs/api-conventions.md,\
-        \ sections 5 and 6."
+      description: "Records in the order of sort or, without it, in the order they\
+        \ were added (by id). The search (q) and the filters are optional and combine\
+        \ with AND, and with pagination; the totals count the matching records only.\
+        \ A page past the last one, or a search or filters that nothing matches, is\
+        \ not an error: the page is empty and still carries the totals. Rules: docs/api-conventions.md,\
+        \ sections 5, 6 and 10."
       operationId: listRecords
       parameters:
       - description: Zero-based page number.
@@ -284,6 +284,22 @@ paths:
           - LP
           - EP
           - SINGLE
+      - description: "Order of the records: by price or release year, or the last\
+          \ one added first (NEWEST). Records with the same price or year go in the\
+          \ order they were added. It never changes which records match. Empty means\
+          \ the default order; any other value is a 400."
+        example: PRICE_ASC
+        in: query
+        name: sort
+        required: false
+        schema:
+          type: string
+          enum:
+          - PRICE_ASC
+          - PRICE_DESC
+          - YEAR_ASC
+          - YEAR_DESC
+          - NEWEST
       responses:
         "200":
           content:
@@ -297,9 +313,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
           description: "page, size, yearFrom or yearTo is not an integer, page is\
-            \ negative, size is below 1, format is not one of the formats, or yearFrom\
-            \ is greater than yearTo."
-      summary: "List the catalogue, searched and filtered, one page at a time"
+            \ negative, size is below 1, format is not one of the formats, sort is\
+            \ not one of the orders, or yearFrom is greater than yearTo."
+      summary: "List the catalogue, searched, filtered and sorted, one page at a time"
       tags:
       - Catalogue
   /api/records/facets:
