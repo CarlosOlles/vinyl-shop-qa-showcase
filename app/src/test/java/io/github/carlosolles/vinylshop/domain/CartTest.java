@@ -4,6 +4,11 @@ import static io.github.carlosolles.vinylshop.support.TestDataBuilders.aRecord;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -13,8 +18,9 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 /**
  * Business rules of the anonymous cart (Task 21, issue #12): one line per record,
- * quantity of at least 1, no more copies than the stock (Task 83, issue #132), and the
- * total as {@code BigDecimal} rounded HALF_EVEN to two decimals.
+ * quantity of at least 1, no more copies than the stock (Task 83, issue #132), the total
+ * as {@code BigDecimal} rounded HALF_EVEN to two decimals, and the discount code (Task 85,
+ * issue #133).
  *
  * <p><b>Layer:</b> unit (plain JUnit, no Spring context, no database).
  *
@@ -23,7 +29,8 @@ import org.springframework.test.util.ReflectionTestUtils;
  * copies than the shop has, a cart that cannot be lowered because it already has too
  * many (the stock can fall while a cart waits), a refusal that changes the cart, a
  * total computed in floating point or rounded with another rule (HALF_UP is the
- * usual slip), and changes that touch the wrong line.
+ * usual slip), changes that touch the wrong line, and a discount that is applied twice,
+ * goes on after the code has expired, or makes the total negative.
  *
  * <p><b>Why this layer:</b> the rules are pure arithmetic and list handling inside
  * {@link Cart}; a unit test proves each one in milliseconds and is what PIT mutates
@@ -414,6 +421,115 @@ class CartTest {
             cart.add(persistedRecord(1, "20"), 2);
 
             assertThat(cart.getTotal().toString()).isEqualTo("40.00");
+        }
+    }
+
+    /**
+     * Story #133 and docs/api-conventions.md, section 10. Rounding and the exact end of
+     * the last day are in {@code DiscountCodeTest}.
+     */
+    @Nested
+    class Discount {
+
+        private static final LocalDate LAST_DAY = LocalDate.of(2027, 1, 31);
+        private static final Instant BEFORE_THE_LAST_DAY = noon(LAST_DAY.minusDays(1));
+
+        private static Instant noon(LocalDate day) {
+            return Clock.fixed(day.atTime(12, 0).toInstant(ZoneOffset.UTC), ZoneOffset.UTC).instant();
+        }
+
+        private static Cart cartWorth(String price) {
+            Cart cart = new Cart();
+            cart.add(persistedRecord(1, price), 1);
+            return cart;
+        }
+
+        private static DiscountCode tenPercent() {
+            return DiscountCode.ofPercentage("VINYL10", 10, LAST_DAY);
+        }
+
+        private static DiscountCode fiveOff() {
+            return DiscountCode.ofAmount("WELCOME5", new BigDecimal("5.00"), LAST_DAY);
+        }
+
+        private static void assertAmounts(Cart cart, Instant now, String subtotal, String discount, String total) {
+            assertThat(cart.getSubtotal()).hasToString(subtotal);
+            assertThat(cart.getDiscount(now)).hasToString(discount);
+            assertThat(cart.getTotal(now)).hasToString(total);
+        }
+
+        @Test
+        void aCartWithoutACodeHasNoDiscount() {
+            Cart cart = cartWorth("20.00");
+
+            assertThat(cart.getDiscountCode()).isEmpty();
+            assertAmounts(cart, BEFORE_THE_LAST_DAY, "20.00", "0.00", "20.00");
+        }
+
+        @Test
+        void theDiscountIsTakenOffTheSubtotal() {
+            Cart cart = cartWorth("20.00");
+
+            cart.applyDiscountCode(tenPercent());
+
+            assertThat(cart.getDiscountCode()).map(DiscountCode::getCode).contains("VINYL10");
+            assertAmounts(cart, BEFORE_THE_LAST_DAY, "20.00", "2.00", "18.00");
+        }
+
+        @Test
+        void changingAQuantityDoesNotApplyTheDiscountTwice() {
+            Cart cart = cartWorth("20.00");
+            cart.applyDiscountCode(tenPercent());
+            // Read first: a stored discount would be from this subtotal.
+            assertAmounts(cart, BEFORE_THE_LAST_DAY, "20.00", "2.00", "18.00");
+
+            cart.changeQuantity(1L, 2);
+
+            assertAmounts(cart, BEFORE_THE_LAST_DAY, "40.00", "4.00", "36.00");
+            // Reading again gives the same amounts.
+            assertAmounts(cart, BEFORE_THE_LAST_DAY, "40.00", "4.00", "36.00");
+        }
+
+        @Test
+        void anotherCodeReplacesTheFirstOne() {
+            Cart cart = cartWorth("20.00");
+            cart.applyDiscountCode(tenPercent());
+
+            cart.applyDiscountCode(fiveOff());
+
+            assertThat(cart.getDiscountCode()).map(DiscountCode::getCode).contains("WELCOME5");
+            assertAmounts(cart, BEFORE_THE_LAST_DAY, "20.00", "5.00", "15.00");
+        }
+
+        @ParameterizedTest(name = "5.00 off {0}")
+        @CsvSource({"5.01, 5.00, 0.01", "5.00, 5.00, 0.00", "3.00, 3.00, 0.00"})
+        void theTotalIsNeverBelowZero(String subtotal, String discount, String total) {
+            Cart cart = cartWorth(subtotal);
+
+            cart.applyDiscountCode(fiveOff());
+
+            assertAmounts(cart, BEFORE_THE_LAST_DAY, subtotal, discount, total);
+        }
+
+        @Test
+        void aCodeThatExpiresInTheCartStaysThereAndTakesNothingOff() {
+            Cart cart = cartWorth("20.00");
+            cart.applyDiscountCode(tenPercent());
+
+            assertAmounts(cart, noon(LAST_DAY), "20.00", "2.00", "18.00");
+            assertAmounts(cart, noon(LAST_DAY.plusDays(1)), "20.00", "0.00", "20.00");
+            assertThat(cart.getDiscountCode()).isPresent();
+        }
+
+        @Test
+        void removingTheLastRecordKeepsTheCode() {
+            Cart cart = cartWorth("20.00");
+            cart.applyDiscountCode(fiveOff());
+
+            cart.remove(1L);
+
+            assertThat(cart.getDiscountCode()).isPresent();
+            assertAmounts(cart, BEFORE_THE_LAST_DAY, "0.00", "0.00", "0.00");
         }
     }
 }

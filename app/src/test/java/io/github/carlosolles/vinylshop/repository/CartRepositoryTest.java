@@ -7,9 +7,13 @@ import static org.assertj.core.api.Assertions.tuple;
 
 import io.github.carlosolles.vinylshop.domain.Cart;
 import io.github.carlosolles.vinylshop.domain.CartLine;
+import io.github.carlosolles.vinylshop.domain.DiscountCode;
 import io.github.carlosolles.vinylshop.domain.Record;
 import io.github.carlosolles.vinylshop.support.PostgresTestcontainer;
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.UUID;
+import org.hibernate.Hibernate;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.Test;
@@ -34,14 +38,15 @@ import org.springframework.test.context.ActiveProfiles;
  * stays in the table, a cart whose lines outlive it, and a database that accepts a
  * line the domain forbids (quantity below 1, a second line for the same record, a
  * record or cart that does not exist); and reading a cart (Task 22) with one query
- * per line, out of order, or not at all when it is empty.
+ * per line, out of order, or not at all when it is empty; and a discount code (Task 85,
+ * issue #133) that is not saved with its cart, or not loaded with it.
  *
  * <p><b>Why this layer:</b> id generation, cascades, orphan removal, Hibernate's
  * flush order and the check, unique and foreign-key constraints only exist with
  * JPA and the real engine; the domain rules themselves are unit-tested in
  * {@code CartTest}.
  *
- * <p><b>Real vs mocked:</b> everything is real: Flyway applies V1 to V4 on the
+ * <p><b>Real vs mocked:</b> everything is real: Flyway applies V1 to V5 on the
  * PostgreSQL container ({@link PostgresTestcontainer}), nothing is mocked. Each
  * test runs in a transaction that is rolled back; carts reference records the test
  * saves itself, never seed rows (cleanup rule in {@code TestDataBuilders}).
@@ -60,6 +65,9 @@ class CartRepositoryTest {
     private RecordRepository records;
 
     @Autowired
+    private DiscountCodeRepository codes;
+
+    @Autowired
     private TestEntityManager entityManager;
 
     @Autowired
@@ -67,6 +75,10 @@ class CartRepositoryTest {
 
     private Record savedRecord(String title, String price) {
         return records.saveAndFlush(aRecord().withTitle(title).withPrice(price).build());
+    }
+
+    private DiscountCode savedCode(String code) {
+        return codes.saveAndFlush(DiscountCode.ofAmount(code, new BigDecimal("5.00"), LocalDate.of(2027, 1, 31)));
     }
 
     /** Writes pending changes and forgets every loaded entity, so the next read hits the database. */
@@ -120,6 +132,7 @@ class CartRepositoryTest {
         Record earlier = savedRecord("Lower Id", "10.00");
         cart.add(savedRecord("Higher Id", "19.90"), 1);
         cart.add(earlier, 2);
+        cart.applyDiscountCode(savedCode("TESTONEQUERY"));
         UUID id = repository.saveAndFlush(cart).getId();
         flushAndClear();
         Statistics statistics = entityManager.getEntityManager()
@@ -135,7 +148,8 @@ class CartRepositoryTest {
                 .extracting(line -> line.getRecord().getTitle())
                 .containsExactly("Higher Id", "Lower Id");
         assertThat(found.getTotal()).hasToString("39.90");
-        // One, not one per line: reading the lines and the total loads nothing more.
+        assertThat(found.getDiscountCode()).map(DiscountCode::getCode).contains("TESTONEQUERY");
+        // One, not one per line: reading the lines, the total and the code loads nothing more.
         assertThat(statistics.getPrepareStatementCount()).isEqualTo(1);
     }
 
@@ -148,6 +162,36 @@ class CartRepositoryTest {
         assertThat(repository.findWithLinesById(id)).get().extracting(Cart::getLines).asList().isEmpty();
         entityManager.clear();
         assertThat(repository.findForUpdate(id)).get().extracting(Cart::getLines).asList().isEmpty();
+    }
+
+    @Test
+    void readingACartForAChangeAlsoLoadsItsCode() {
+        // Edge cases: the cart has no lines, and its row is read first without the code, to
+        // lock it. The second query must still load the code: it is read after the
+        // transaction, when it is too late to load it.
+        Cart cart = new Cart();
+        cart.applyDiscountCode(savedCode("TESTLOCKED"));
+        UUID id = repository.saveAndFlush(cart).getId();
+        flushAndClear();
+
+        Cart found = repository.findForUpdate(id).orElseThrow();
+
+        assertThat(Hibernate.isInitialized(found.getDiscountCode().orElseThrow())).isTrue();
+    }
+
+    @Test
+    void replacingTheCodeOfACartIsSaved() {
+        Cart cart = new Cart();
+        cart.applyDiscountCode(savedCode("TESTFIRST"));
+        UUID id = repository.saveAndFlush(cart).getId();
+        flushAndClear();
+
+        repository.findForUpdate(id).orElseThrow().applyDiscountCode(savedCode("TESTSECOND"));
+        flushAndClear();
+
+        assertThat(repository.findWithLinesById(id).orElseThrow().getDiscountCode())
+                .map(DiscountCode::getCode)
+                .contains("TESTSECOND");
     }
 
     @Test
