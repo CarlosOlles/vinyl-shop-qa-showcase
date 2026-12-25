@@ -9,8 +9,8 @@
 **Acceptance criteria:**
 - [x] `./gradlew build`, every API test and every Playwright test pass on `main`, with no test skipped.
 - [x] In the browser: a percentage code, a fixed code, an expired code, and a code with sorting, filters and the stock limit in the same visit.
-- [ ] The last two nightlies on `main` are green, and the three stories have a test for every scenario in `docs/traceability.md`.
-- [ ] Owner sign-off recorded in this card (name, date and any follow-up tasks).
+- [x] The last two nightlies on `main` are green, and the three stories have a test for every scenario in `docs/traceability.md`.
+- [x] Owner sign-off recorded in this card (name, date and any follow-up tasks).
 
 **Verification:**
 - [x] Evidence for every check above is in the card and was produced in this run, not copied from earlier handoffs.
@@ -103,3 +103,13 @@ docker image rm vinyl-shop-app:c9
    - **C:** accept the two old ones with the local results above. The full suites would then not have run on Linux with the discount codes before the first simulated bug.
 2. **Sign-off.** With that settled, do you sign off C9, so that the simulated bugs (Tasks 89 to 91) can start?
 3. **Issue #133.** May it be closed?
+
+## Sign-off
+
+The owner, Carlos, signed off C9 on 2026-12-25, in chat ("yes!"), on the condition that a new nightly was green. The answers to the questions above:
+
+1. **Nightly:** option A. [51801381014](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51801381014), started by hand on `cfa59fa`, is green in its 9 jobs. So the last two nightlies on `main` are green, and the newest one has all of v2.
+2. **Sign-off:** yes. Tasks 89 to 91 can start.
+3. **Issue #133:** closed.
+
+The stack `c9` and its image were removed, also with the owner's yes. The LOW task proposed in section 5 has no card yet.
