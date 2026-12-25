@@ -1,6 +1,6 @@
 # ADR 0011: One `sort` value, 409 for a refused change, and flat discount members
 
-- **Status:** Proposed (waits for the owner, Task 79)
+- **Status:** Accepted
 - **Date:** 2026-12-25
 - **Related:** [ADR 0004](0004-pact-in-addition-to-openapi-checks.md), [ADR 0008](0008-api-conventions.md), [API conventions, section 10](../api-conventions.md#10-rules-of-v2), stories #131, #132 and #133, Tasks 79, 81 to 87
 

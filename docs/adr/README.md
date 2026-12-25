@@ -14,4 +14,4 @@ Each file records one decision: its context, the decision itself, the alternativ
 | [0008](0008-api-conventions.md) | Problem Details errors, an own page envelope and decimal-string money | Accepted |
 | [0009](0009-qa-skills-propose-and-a-person-decides.md) | QA skills link to the project's rules, and a person decides | Accepted |
 | [0010](0010-known-bugs-in-main-one-at-a-time.md) | Known bugs may be in `main`, one at a time and with the owner's yes | Accepted |
-| [0011](0011-sort-stock-and-discounts-in-the-api.md) | One `sort` value, 409 for a refused change, and flat discount members | Proposed |
+| [0011](0011-sort-stock-and-discounts-in-the-api.md) | One `sort` value, 409 for a refused change, and flat discount members | Accepted |

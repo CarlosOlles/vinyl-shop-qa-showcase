@@ -7,14 +7,14 @@
 **Description:** Pact and the OpenAPI baseline freeze the rules of the API, so the ones that v2 needs are agreed before any endpoint changes: how to ask for an order, what the API answers when there is not enough stock, and how a cart shows a discount.
 
 **Acceptance criteria:**
-- [ ] `docs/api-conventions.md` describes the `sort` parameter: its values, its default, what an unknown or empty value does, and that every order ends with the record id.
-- [ ] It describes the answer when a cart would hold more copies than the stock, with its status and its `detail`. If the status is new (409), the table of status codes has it.
-- [ ] It describes how a discount code is applied and removed, what the cart shows with it, and how it is rounded.
-- [ ] An ADR records the choices that had a real alternative. The owner has approved the text.
+- [x] `docs/api-conventions.md` describes the `sort` parameter: its values, its default, what an unknown or empty value does, and that every order ends with the record id.
+- [x] It describes the answer when a cart would hold more copies than the stock, with its status and its `detail`. If the status is new (409), the table of status codes has it.
+- [x] It describes how a discount code is applied and removed, what the cart shows with it, and how it is rounded.
+- [x] An ADR records the choices that had a real alternative. The owner has approved the text.
 
 **Verification:**
-- [ ] The examples in the document agree with each other: every amount is recalculated by hand.
-- [ ] `pr-gate` is green.
+- [x] The examples in the document agree with each other: every amount is recalculated by hand.
+- [x] `pr-gate` is green.
 
 **Dependencies:** 78
 
@@ -49,6 +49,8 @@ The rules are written in section 10 of [`docs/api-conventions.md`](../../../docs
 
 After your yes, the next round changes "Proposed" to "Accepted" in the ADR and its index, updates the first lines of the conventions, and marks 79 in `tasks/plan.md`.
 
+**Answer (owner, 2026-12-25):** yes to the eight rules, also to the exception of row 5.
+
 ## Handoff (2026-12-25, round 1)
 
 - **Files:** `docs/api-conventions.md` (section 10, the 409 in the table of status codes, a link at the top), `docs/adr/0011-sort-stock-and-discounts-in-the-api.md`, its line in `docs/adr/README.md`, and this card. `tasks/plan.md` is not changed until the owner approves.
@@ -70,3 +72,7 @@ After your yes, the next round changes "Proposed" to "Accepted" in the ADR and i
 - `source-driven-development`: read RFC 9110 (sections 9.3.3, 9.3.4 and 15.5.10) and the Pact page about matching. The rule of 201 is why `PUT` is not recommended.
 
 - **Pull request:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/136
+
+## Handoff (2026-12-25, round 2)
+
+After the answer: ADR 0011 and its index say "Accepted", the first lines of the conventions have the approval, and 79 is marked in `tasks/plan.md`. The rules did not change.

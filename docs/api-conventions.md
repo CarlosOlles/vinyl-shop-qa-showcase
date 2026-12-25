@@ -2,7 +2,7 @@
 
 The shared rules of the shop's REST API. Every endpoint follows them, the frontend's API client (`frontend/src/api/`) relies on them, and from Phase 1 the Pact contracts (`frontend/pacts/`, D11) and the OpenAPI baseline (`docs/openapi.yaml`, Task 23) freeze them. Once those exist, changing a rule here breaks a contract on purpose: it needs its own PR, a reason, and the owner's approval. The reasoning behind the main choices is in [ADR 0008](adr/0008-api-conventions.md).
 
-Status: agreed in Task 15 and reviewed and approved by the owner on 2026-12-16. Where an endpoint's task decides a detail later, this document says so. The rules of v2 are in [section 10](#10-rules-of-v2): proposed in Task 79, waiting for the owner's approval.
+Status: agreed in Task 15 and reviewed and approved by the owner on 2026-12-16. Where an endpoint's task decides a detail later, this document says so. The rules of v2 are in [section 10](#10-rules-of-v2): agreed in Task 79 and approved by the owner on 2026-12-25.
 
 ## 1. Paths and versioning
 
