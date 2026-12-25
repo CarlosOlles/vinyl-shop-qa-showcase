@@ -35,7 +35,7 @@
 
 ## Handoff (2026-12-25, round 1)
 
-- **Pull request:** PR_URL. The box of `pr-gate` above is for the reviewer, once the last run is green.
+- **Pull request:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/130. The box of `pr-gate` above is for the reviewer, once the last run is green.
 - **Cause:** the probable cause of the card was right. The HTML standard lets a browser keep trying to restore the position while content loads; Chromium stops before the records are there.
 - **Fix:** the new `frontend/src/pages/catalogue-position.ts` keeps the position in `sessionStorage` when the page is left, and scrolls there when the records are shown. The key is an identifier in `history.state`, so it belongs to one visit: Back and a reload find it, a link to the same address does not. `catalogue.ts` only calls it.
 - **Decisions:**
