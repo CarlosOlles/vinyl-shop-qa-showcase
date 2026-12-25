@@ -20,6 +20,8 @@ export class CataloguePage {
   readonly header: Header;
   /** Titles of the records on this page, in order. */
   readonly recordTitles: Locator;
+  /** The cards of the records on this page, in order. */
+  readonly cards: Locator;
   /** The section with the results or the message shown instead of them. */
   readonly results: Locator;
   /** Shown with the error when the records could not be loaded. */
@@ -40,6 +42,7 @@ export class CataloguePage {
     this.form = page.getByRole('search', { name: 'Catalogue' });
     this.results = page.getByRole('region', { name: 'Catalogue' });
     this.recordTitles = this.results.getByRole('heading', { level: 2 });
+    this.cards = this.results.getByRole('listitem');
     this.tryAgain = this.results.getByRole('button', { name: 'Try again' });
     this.pagination = this.results.getByRole('navigation', { name: 'Pagination' });
     this.nextPage = this.pagination.getByRole('link', { name: 'Next page' });
@@ -48,8 +51,9 @@ export class CataloguePage {
     this.format = this.form.getByRole('combobox', { name: 'Format' });
   }
 
-  async goto(): Promise<void> {
-    await this.page.goto('/');
+  /** Opens a page of the catalogue, counted from 1 as people see it. */
+  async goto(pageNumber = 1): Promise<void> {
+    await this.page.goto(pageNumber === 1 ? '/' : `/?page=${String(pageNumber)}`);
   }
 
   /** Searches artist or title, keeping the filters of the form. */
