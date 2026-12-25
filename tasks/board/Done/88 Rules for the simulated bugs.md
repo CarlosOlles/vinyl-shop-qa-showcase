@@ -14,7 +14,7 @@
 
 **Verification:**
 - [x] For each bug of v2, the card has the result of trying it in a throwaway worktree: which test fails first, and in which pipeline. For a bug in code that does not exist yet, it says so, and its own card checks it.
-- [ ] `pr-gate` is green.
+- [x] `pr-gate` is green.
 
 **Dependencies:** C7
 
@@ -76,3 +76,9 @@ Each change was made alone in a temporary worktree on `3a5fe60`, never pushed an
 - **Checks:** `traceability-check.mjs` passes. No code or test changed.
 - **Skills used:** `documentation-and-adrs` (ADR 0010 with its alternatives, in the format of the project), `test-driven-development` (every trial shows which test fails with the bug; frontend suite seen green first).
 - **Pull request:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/129
+
+## Review (2026-12-25): APPROVED
+
+One finding, corrected by the reviewer in this pull request: section 5 of `docs/ai-assisted-development.md` still said that these bugs are made by hand, outside the board. It now agrees with the new rules, so the remaining issue of the handoff is closed.
+
+Checked again by the reviewer: with `unaccent` only on the column, the same 7 tests of `RecordSearchTest` fail, 7 of 38. The other trials were not repeated.
