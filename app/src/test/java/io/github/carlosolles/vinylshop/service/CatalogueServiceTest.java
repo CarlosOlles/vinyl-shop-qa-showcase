@@ -15,15 +15,19 @@ import io.github.carlosolles.vinylshop.api.error.ResourceNotFoundException;
 import io.github.carlosolles.vinylshop.domain.Format;
 import io.github.carlosolles.vinylshop.domain.Record;
 import io.github.carlosolles.vinylshop.domain.RecordFilter;
+import io.github.carlosolles.vinylshop.domain.RecordSort;
 import io.github.carlosolles.vinylshop.repository.RecordRepository;
 import io.github.carlosolles.vinylshop.repository.YearRange;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -36,7 +40,8 @@ import org.springframework.data.domain.Sort;
  * The catalogue's pagination rules: default page size, the cap, the catalogue
  * order and the page too far out for JPA; the filters (Task 19): what reaches the
  * repository and the year range in the wrong order; the facets and their order;
- * and the lookup of one record by id.
+ * and the lookup of one record by id; and what each order a client can choose means
+ * (Task 81).
  *
  * <p><b>Layer:</b> unit (plain JUnit + Mockito, no Spring context, no database).
  *
@@ -49,7 +54,8 @@ import org.springframework.data.domain.Sort;
  * naming both values, equal bounds or a single bound wrongly rejected (issue #10);
  * facets in an order that depends on the input (the database's) order or on case,
  * or a year span lost; an unknown record id that does not end as the 404
- * exception, or whose message does not name the id.
+ * exception, or whose message does not name the id; an order by the wrong field or in
+ * the wrong direction, or without the id, ascending, to end it (issue #131).
  *
  * <p><b>Why this layer:</b> these are decisions made in the service before any
  * query runs, so the repository call it builds is the thing to check. PIT mutates
@@ -114,13 +120,40 @@ class CatalogueServiceTest {
         assertThat(pageable.getSort()).isEqualTo(Sort.by(Sort.Order.asc("id")));
     }
 
+    static Stream<Arguments> orders() {
+        // Issue #131, "Choose an order" and "Records with the same price or year": the
+        // id that ends the order is ascending also when the price or the year is not.
+        return Stream.of(
+                Arguments.of(RecordSort.PRICE_ASC, Sort.by(Sort.Order.asc("price"), Sort.Order.asc("id"))),
+                Arguments.of(RecordSort.PRICE_DESC, Sort.by(Sort.Order.desc("price"), Sort.Order.asc("id"))),
+                Arguments.of(RecordSort.YEAR_ASC, Sort.by(Sort.Order.asc("year"), Sort.Order.asc("id"))),
+                Arguments.of(RecordSort.YEAR_DESC, Sort.by(Sort.Order.desc("year"), Sort.Order.asc("id"))),
+                // The last one added, not the last release year.
+                Arguments.of(RecordSort.NEWEST, Sort.by(Sort.Order.desc("id"))));
+    }
+
+    @ParameterizedTest(name = "{0} -> {1}")
+    @MethodSource("orders")
+    void chosenOrderReachesTheRepositoryWithTheFilterAndThePage(RecordSort sort, Sort expected) {
+        RecordFilter filter = new RecordFilter("miles", null, null, null, "Jazz", null);
+        when(repository.findMatching(eq(filter), any(Pageable.class))).thenReturn(Page.empty());
+
+        service.listRecords(filter, sort, 2, 5);
+
+        ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
+        verify(repository).findMatching(eq(filter), captor.capture());
+        assertThat(captor.getValue().getSort()).isEqualTo(expected);
+        assertThat(captor.getValue().getPageNumber()).isEqualTo(2);
+        assertThat(captor.getValue().getPageSize()).isEqualTo(5);
+    }
+
     @Test
     void returnsThePageTheRepositoryFound() {
         Record record = aRecord().build();
         Page<Record> found = new PageImpl<>(List.of(record));
         when(repository.findMatching(any(RecordFilter.class), any(Pageable.class))).thenReturn(found);
 
-        assertThat(service.listRecords(RecordFilter.NONE, 0, 5)).isSameAs(found);
+        assertThat(service.listRecords(RecordFilter.NONE, null, 0, 5)).isSameAs(found);
     }
 
     @Test
@@ -130,7 +163,7 @@ class CatalogueServiceTest {
         // the last one, so it must answer like one: empty, with the totals.
         when(repository.countMatching(any(RecordFilter.class))).thenReturn(66L);
 
-        Page<Record> page = service.listRecords(RecordFilter.NONE, Integer.MAX_VALUE, 100);
+        Page<Record> page = service.listRecords(RecordFilter.NONE, null, Integer.MAX_VALUE, 100);
 
         verify(repository, never()).findMatching(any(RecordFilter.class), any(Pageable.class));
         assertThat(page.getContent()).isEmpty();
@@ -146,7 +179,7 @@ class CatalogueServiceTest {
         // offset JPA accepts, so the normal query runs.
         when(repository.findMatching(any(RecordFilter.class), any(Pageable.class))).thenReturn(Page.empty());
 
-        service.listRecords(RecordFilter.NONE, Integer.MAX_VALUE, 1);
+        service.listRecords(RecordFilter.NONE, null, Integer.MAX_VALUE, 1);
 
         verify(repository, never()).countMatching(any(RecordFilter.class));
         verify(repository).findMatching(any(RecordFilter.class), any(Pageable.class));
@@ -157,7 +190,7 @@ class CatalogueServiceTest {
         // Smallest offset past the int range: (2^31-1) * 2.
         when(repository.countMatching(any(RecordFilter.class))).thenReturn(0L);
 
-        Page<Record> page = service.listRecords(RecordFilter.NONE, Integer.MAX_VALUE, 2);
+        Page<Record> page = service.listRecords(RecordFilter.NONE, null, Integer.MAX_VALUE, 2);
 
         verify(repository, never()).findMatching(any(RecordFilter.class), any(Pageable.class));
         assertThat(page.getContent()).isEmpty();
@@ -189,7 +222,7 @@ class CatalogueServiceTest {
         Page<Record> found = new PageImpl<>(List.of(aRecord().build()));
         when(repository.findMatching(eq(filter), any(Pageable.class))).thenReturn(found);
 
-        assertThat(service.listRecords(filter, 0, 5)).isSameAs(found);
+        assertThat(service.listRecords(filter, null, 0, 5)).isSameAs(found);
     }
 
     @Test
@@ -199,7 +232,7 @@ class CatalogueServiceTest {
         RecordFilter filter = new RecordFilter(null, null, null, null, "Jazz", null);
         when(repository.findMatching(eq(filter), any(Pageable.class))).thenReturn(Page.empty());
 
-        service.listRecords(filter, 1, 10);
+        service.listRecords(filter, null, 1, 10);
 
         ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
         verify(repository).findMatching(eq(filter), captor.capture());
@@ -214,7 +247,7 @@ class CatalogueServiceTest {
         // detail, so it names both parameters and the values sent.
         RecordFilter filter = new RecordFilter(null, 1990, 1980, null, null, null);
 
-        assertThatThrownBy(() -> service.listRecords(filter, 0, null))
+        assertThatThrownBy(() -> service.listRecords(filter, null, 0, null))
                 .isInstanceOf(InvalidRequestException.class)
                 .hasMessage("yearFrom (1990) must not be greater than yearTo (1980).");
         verifyNoInteractions(repository);
@@ -225,7 +258,7 @@ class CatalogueServiceTest {
         // Boundary just past equal bounds.
         RecordFilter filter = new RecordFilter(null, 1976, 1975, null, null, null);
 
-        assertThatThrownBy(() -> service.listRecords(filter, 0, null)).isInstanceOf(InvalidRequestException.class);
+        assertThatThrownBy(() -> service.listRecords(filter, null, 0, null)).isInstanceOf(InvalidRequestException.class);
     }
 
     @ParameterizedTest(name = "yearFrom={0}, yearTo={1} is a valid range")
@@ -241,7 +274,7 @@ class CatalogueServiceTest {
         RecordFilter filter = new RecordFilter(null, yearFrom, yearTo, null, null, null);
         when(repository.findMatching(eq(filter), any(Pageable.class))).thenReturn(Page.empty());
 
-        service.listRecords(filter, 0, null);
+        service.listRecords(filter, null, 0, null);
 
         verify(repository).findMatching(eq(filter), any(Pageable.class));
     }
@@ -253,7 +286,7 @@ class CatalogueServiceTest {
         RecordFilter filter = new RecordFilter(null, null, null, "Blue Note", null, null);
         when(repository.countMatching(filter)).thenReturn(8L);
 
-        Page<Record> page = service.listRecords(filter, Integer.MAX_VALUE, 100);
+        Page<Record> page = service.listRecords(filter, null, Integer.MAX_VALUE, 100);
 
         assertThat(page.getContent()).isEmpty();
         assertThat(page.getTotalElements()).isEqualTo(8);
@@ -265,7 +298,7 @@ class CatalogueServiceTest {
         // The rule is checked first, whatever the page: a 400, not an empty 200.
         RecordFilter filter = new RecordFilter(null, 1990, 1980, null, null, null);
 
-        assertThatThrownBy(() -> service.listRecords(filter, Integer.MAX_VALUE, 100))
+        assertThatThrownBy(() -> service.listRecords(filter, null, Integer.MAX_VALUE, 100))
                 .isInstanceOf(InvalidRequestException.class);
         verifyNoInteractions(repository);
     }
@@ -326,7 +359,7 @@ class CatalogueServiceTest {
 
     private Pageable requestedPageable(int page, Integer size) {
         when(repository.findMatching(any(RecordFilter.class), any(Pageable.class))).thenReturn(Page.empty());
-        service.listRecords(RecordFilter.NONE, page, size);
+        service.listRecords(RecordFilter.NONE, null, page, size);
         ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
         verify(repository).findMatching(eq(RecordFilter.NONE), captor.capture());
         return captor.getValue();
