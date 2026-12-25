@@ -18,17 +18,17 @@ test(
   { tag: '@regression' },
   async ({ seedCart, cartPage }) => {
     await seedCart([
-      { title: 'Blue Train', quantity: 2 },
-      { title: 'Kid A', quantity: 1 },
+      { title: 'Blue Train', quantity: 1 },
+      { title: 'Kid A', quantity: 2 },
     ]);
 
     await cartPage.goto();
 
     await expect(cartPage.recordTitles).toHaveText(['Blue Train', 'Kid A']);
-    await expect(cartPage.line('Blue Train').quantity).toHaveValue('2');
-    await expect(cartPage.line('Kid A').quantity).toHaveValue('1');
-    // 2 x 29.90 + 29.50
-    await expect(cartPage.total).toHaveText('€89.30');
+    await expect(cartPage.line('Blue Train').quantity).toHaveValue('1');
+    await expect(cartPage.line('Kid A').quantity).toHaveValue('2');
+    // 29.90 + 2 x 29.50
+    await expect(cartPage.total).toHaveText('€88.90');
     await expect(cartPage.header.cartLink).toHaveText('Cart (3)');
   },
 );

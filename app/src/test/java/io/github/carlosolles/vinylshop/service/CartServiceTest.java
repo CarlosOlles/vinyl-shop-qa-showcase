@@ -7,10 +7,10 @@ import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
-import io.github.carlosolles.vinylshop.api.error.InvalidRequestException;
 import io.github.carlosolles.vinylshop.api.error.ResourceNotFoundException;
 import io.github.carlosolles.vinylshop.domain.Cart;
 import io.github.carlosolles.vinylshop.domain.CartLine;
+import io.github.carlosolles.vinylshop.domain.NotEnoughStockException;
 import io.github.carlosolles.vinylshop.domain.Record;
 import io.github.carlosolles.vinylshop.repository.CartRepository;
 import io.github.carlosolles.vinylshop.repository.RecordRepository;
@@ -34,8 +34,8 @@ import org.springframework.test.util.ReflectionTestUtils;
  * record that is not in the cart and being told it worked (the domain only returns
  * {@code false}); a use case that forgets to apply the change, applies it to the
  * wrong line or returns something other than the changed cart; a quantity overflow
- * that would surface as a 500; a change made on a cart that was not locked; a
- * sold-out record refused, when v1 does not check stock.
+ * that would surface as a 500; a change made on a cart that was not locked; more
+ * copies than the stock (Task 83, issue #132).
  *
  * <p><b>Why this layer:</b> these are decisions made in the service. PIT mutates
  * {@code service} with unit tests only (Task 33), so each one needs a test here.
@@ -123,20 +123,18 @@ class CartServiceTest {
     }
 
     @Test
-    void addItemAcceptsARecordWithStock0() {
-        // Edge case: issue #12 leaves stock control for v2, so a sold-out record can
-        // still be added. Here and not in CartTest, because a stock check could be
-        // added to the service or to the domain, and this test runs both.
+    void addItemRefusesARecordWithStock0() {
+        // The rule itself is tested in CartTest. Here, that the service uses the stock of
+        // the record it loaded and lets the refusal through.
         Cart cart = lockedCart();
         Record soldOut = aRecord().withStock(0).build();
         ReflectionTestUtils.setField(soldOut, "id", 7L);
         when(records.findById(7L)).thenReturn(Optional.of(soldOut));
 
-        service.addItem(CART_ID, 7, 1);
-
-        assertThat(cart.getLines())
-                .extracting(line -> line.getRecord().getId(), CartLine::getQuantity)
-                .containsExactly(tuple(7L, 1));
+        assertThatThrownBy(() -> service.addItem(CART_ID, 7, 1))
+                .isInstanceOf(NotEnoughStockException.class)
+                .hasMessage("\"Test Title\" is sold out.");
+        assertThat(cart.getLines()).isEmpty();
     }
 
     @Test
@@ -160,16 +158,18 @@ class CartServiceTest {
     }
 
     @Test
-    void addItemBeyondTheLargestQuantityIsAnInvalidRequest() {
-        // Edge case: each request is valid on its own, but the sum does not fit an
-        // int. The domain refuses with ArithmeticException, which would be a 500.
+    void addItemBeyondTheLargestQuantityIsRefusedLikeAnyOtherAboveTheStock() {
+        // Edge case: each request is valid on its own, but the sum does not fit an int.
+        // Any other exception than this one would be a 500.
         Cart cart = lockedCart();
-        cart.add(persistedRecord(7, "19.99"), Integer.MAX_VALUE);
-        when(records.findById(7L)).thenReturn(Optional.of(persistedRecord(7, "19.99")));
+        Record record = aRecord().withStock(Integer.MAX_VALUE).build();
+        ReflectionTestUtils.setField(record, "id", 7L);
+        cart.add(record, Integer.MAX_VALUE);
+        when(records.findById(7L)).thenReturn(Optional.of(record));
 
         assertThatThrownBy(() -> service.addItem(CART_ID, 7, 1))
-                .isInstanceOf(InvalidRequestException.class)
-                .hasMessage("quantity of record 7 in the cart must not exceed 2147483647.");
+                .isInstanceOf(NotEnoughStockException.class)
+                .hasMessage("Only 2147483647 copies of \"Test Title\" are in stock.");
         assertThat(cart.getLines()).singleElement().extracting(CartLine::getQuantity).isEqualTo(Integer.MAX_VALUE);
     }
 

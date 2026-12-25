@@ -1,8 +1,8 @@
 package io.github.carlosolles.vinylshop.service;
 
-import io.github.carlosolles.vinylshop.api.error.InvalidRequestException;
 import io.github.carlosolles.vinylshop.api.error.ResourceNotFoundException;
 import io.github.carlosolles.vinylshop.domain.Cart;
+import io.github.carlosolles.vinylshop.domain.NotEnoughStockException;
 import io.github.carlosolles.vinylshop.domain.Record;
 import io.github.carlosolles.vinylshop.repository.CartRepository;
 import io.github.carlosolles.vinylshop.repository.RecordRepository;
@@ -12,7 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * The cart use cases (Task 22, issue #12): create, read, add a record, change a
- * quantity, remove a record. The rules on lines, quantities and the total are in
+ * quantity, remove a record. The rules on lines, quantities, stock and the total are in
  * {@link Cart}; this class loads what they need, defines the transactions and turns
  * "there is no such thing" into a 404.
  *
@@ -22,7 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * <p>Changes read the cart with {@link CartRepository#findForUpdate}, so two
  * simultaneous requests for one cart (a double click, two tabs) run one after the
- * other and both count.
+ * other, both count, and together they cannot pass the stock.
  *
  * <p>Quantities below 1 are rejected by Spring MVC in the controller before this
  * class is called; {@link Cart} refuses them again as a programming error.
@@ -54,20 +54,13 @@ public class CartService {
      * Adds {@code quantity} copies of a record, on top of the ones already in the cart.
      *
      * @throws ResourceNotFoundException when the cart or the record does not exist
-     * @throws InvalidRequestException when the item's quantity would no longer fit an {@code int}
+     * @throws NotEnoughStockException when the cart would hold more copies than the stock
      */
     public Cart addItem(UUID cartId, long recordId, int quantity) {
         Cart cart = cartToChange(cartId);
         Record record =
                 records.findById(recordId).orElseThrow(() -> new ResourceNotFoundException("Record", recordId));
-        try {
-            cart.add(record, quantity);
-        } catch (ArithmeticException overflow) {
-            // Two valid requests can add up to too much; that is the client's
-            // input, not a server error.
-            throw new InvalidRequestException("quantity of record " + recordId + " in the cart must not exceed "
-                    + Integer.MAX_VALUE + ".");
-        }
+        cart.add(record, quantity);
         return cart;
     }
 
@@ -75,6 +68,7 @@ public class CartService {
      * Sets the quantity of a record that is in the cart.
      *
      * @throws ResourceNotFoundException when the cart does not exist or does not hold the record
+     * @throws NotEnoughStockException when it raises the quantity above the stock
      */
     public Cart changeQuantity(UUID cartId, long recordId, int quantity) {
         Cart cart = cartToChange(cartId);

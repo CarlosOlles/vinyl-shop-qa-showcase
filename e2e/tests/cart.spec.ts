@@ -285,21 +285,21 @@ test(
     await page.setViewportSize({ width: 375, height: 800 });
     await seedCart([
       { title: 'Kind of Blue', quantity: 1 },
-      { title: 'Saxophone Colossus', quantity: 2 },
+      { title: 'Brilliant Corners', quantity: 2 },
     ]);
     await cartPage.goto();
-    await expect(cartPage.recordTitles).toHaveText(['Kind of Blue', 'Saxophone Colossus']);
+    await expect(cartPage.recordTitles).toHaveText(['Kind of Blue', 'Brilliant Corners']);
 
     const kindOfBlue = cartPage.line('Kind of Blue');
-    const saxophoneColossus = cartPage.line('Saxophone Colossus');
+    const brilliantCorners = cartPage.line('Brilliant Corners');
     await expect(kindOfBlue.quantityLabel).toBeVisible();
-    await expect(saxophoneColossus.quantityLabel).toBeVisible();
+    await expect(brilliantCorners.quantityLabel).toBeVisible();
     // Both lines in one assertion, so that a failure shows the positions of both.
     await expect
       .poll(async () => ({
         'Kind of Blue': await quantityLabelPosition(kindOfBlue),
-        'Saxophone Colossus': await quantityLabelPosition(saxophoneColossus),
+        'Brilliant Corners': await quantityLabelPosition(brilliantCorners),
       }))
-      .toEqual({ 'Kind of Blue': 'together', 'Saxophone Colossus': 'together' });
+      .toEqual({ 'Kind of Blue': 'together', 'Brilliant Corners': 'together' });
   },
 );
