@@ -89,3 +89,13 @@ The new unit test `offers exactly the orders of the API contract` compares the o
 
 - At 320 pixels with the text at 200%, the closed select cuts the end of the longest options ("Price: high to l"). The open list shows them whole.
 - The screenshot of the catalogue in `README.md` does not have the new control. Task 96 updates the README.
+
+## Review (2026-12-25): APPROVED
+
+No blocking findings. Checked again by the reviewer, on 2878cb2:
+
+- Playwright: 22 of 22 against a stack of this branch (project `r82`, removed), and the new test 20 of 20 with `--repeat-each=20`.
+- Frontend: 244 of 244 unit tests; lint of `frontend/` and `e2e/` clean.
+- Three things broken on purpose, one at a time: the form without the order (2 tests fail), a wrong text for `PRICE_ASC` (3 fail) and the order not restored from memory (1 fails).
+- Looked at 320 and 1280 pixels: no sideways scroll.
+- The two decisions are accepted: "Newly added" cannot be read as the release year, and a list with only an order needs a way back to the default one.
