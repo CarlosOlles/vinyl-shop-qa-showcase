@@ -44,7 +44,7 @@
 
 - **What it does:** the filter form has a "Sort by" select with the five orders of the API and "Default order". "Apply" opens the first page in that order and keeps the search and the filters. The order is in the address as `sort`, next to the filters, so the links to other pages, a reload, a shared address and Back keep it. An unknown value is dropped, and the filters next to it still apply.
 - **How:** `sort` is a member of `RecordFilters`, because it goes wherever the filters go. `hasFilters` does not count it: with only an order, the page still says "The catalogue has 3 pages" and not "The results have".
-- **Tests, at the lowest layer:** 11 new unit tests (`query`, `records`, `catalogue`, `filters.dom`, `catalogue.dom`), 1 pact interaction (`sort=PRICE_ASC`) and 1 browser test, `going back keeps the order in the records and in the control`. No existing test changed.
+- **Tests, at the lowest layer:** 13 new unit tests, 16 cases (`query`, `records`, `catalogue`, `filters.dom`, `catalogue.dom`), 1 pact interaction (`sort=PRICE_ASC`) and 1 browser test, `going back keeps the order in the records and in the control`. No existing test changed.
 - **Seen failing:**
   - The unit tests before the code, except three: an unknown order (`query.test.ts`), an order that is not a filter (`query.test.ts`) and its message (`catalogue.test.ts`). These passed before the code, so I broke the code to see them fail.
   - The browser test without `autocomplete="off"` on this select: "Sort by" showed the year next to records in price order. No other test noticed. Its checks of the address and of the records were not seen failing.
