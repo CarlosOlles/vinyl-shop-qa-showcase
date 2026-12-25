@@ -6,7 +6,8 @@
  * - Risk covered: a shared or reloaded address showing other results than the
  *   ones it was copied from; an empty search filtering instead of showing the
  *   whole catalogue (D9); a hand-edited address or an impossible year range
- *   sending the API a request it answers with 400.
+ *   sending the API a request it answers with 400; an order getting lost on the way, or
+ *   being taken for a filter.
  * - Why this layer: the mapping is pure string and object logic. That the form
  *   is wired to it is tested in `components/filters.dom.test.ts`, with an emulated
  *   DOM; Playwright keeps the cases that need real navigation (`filters.spec.ts`).
@@ -66,10 +67,31 @@ describe('filtersFromSearch', () => {
   });
 });
 
+describe('the order in the address', () => {
+  it('is read from the query string and written back, next to the filters and the page', () => {
+    const query: RecordFilters = { style: 'Jazz', sort: 'PRICE_ASC' };
+
+    expect(filtersFromSearch('?style=Jazz&sort=PRICE_ASC&page=2')).toEqual(query);
+    expect(catalogueHref(query, 2)).toBe('/?style=Jazz&sort=PRICE_ASC&page=2');
+  });
+
+  // Edge case: the API refuses these except the empty one, also a known order in lower
+  // case. Only the order is dropped: the filter next to it still applies.
+  it.each(['CHEAPEST', 'price_asc', ''])('is ignored when it is not a known one: "%s"', (sort) => {
+    expect(filtersFromSearch(`?style=Jazz&sort=${sort}`)).toEqual({ style: 'Jazz' });
+  });
+});
+
 describe('hasFilters', () => {
   it('tells a filtered catalogue from the whole one', () => {
     expect(hasFilters({})).toBe(false);
     expect(hasFilters({ style: 'Jazz' })).toBe(true);
+  });
+
+  // An order changes no result: with only an order, an empty shop is still an empty shop.
+  it('does not count the order as a filter', () => {
+    expect(hasFilters({ sort: 'NEWEST' })).toBe(false);
+    expect(hasFilters({ sort: 'NEWEST', style: 'Jazz' })).toBe(true);
   });
 });
 

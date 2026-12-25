@@ -60,7 +60,7 @@ export type CatalogueView =
 
 /**
  * What to show for a page of the catalogue the API returned. Every link to another
- * page keeps the `filters` the page was asked for with.
+ * page keeps the `filters` (and the order) the page was asked for with.
  */
 export function catalogueView(
   result: Page<RecordSummary>,

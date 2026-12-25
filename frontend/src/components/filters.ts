@@ -1,5 +1,5 @@
 /**
- * The catalogue's search box and filters. Applying them opens the address that
+ * The catalogue's search box, filters and order. Applying them opens the address that
  * holds them (`state/query.ts`), so the results are a normal page load: reload,
  * sharing and back/forward need no extra code (D10). Nothing is applied while
  * typing or choosing, only on submit, so no control changes the page by surprise
@@ -8,10 +8,10 @@
  * The form is usable at once; the options and year limits are filled in when
  * the facets arrive.
  */
-import { getFacets, type Facets, type RecordFilters } from '../api/records';
+import { filterParams, getFacets, type Facets, type RecordFilters } from '../api/records';
 import { element, link } from '../shared/dom';
-import { catalogueHref, filtersFromSearch, hasFilters, yearRangeError } from '../state/query';
-import { optionValues, yearLimitsHint } from './filters-view';
+import { catalogueHref, filtersFromSearch, yearRangeError } from '../state/query';
+import { optionValues, SORT_LABELS, yearLimitsHint } from './filters-view';
 
 const HINT_ID = 'year-hint';
 const ERROR_ID = 'year-error';
@@ -26,15 +26,17 @@ function field(labelText: string, control: HTMLInputElement | HTMLSelectElement)
 }
 
 /**
- * A select for one filter; `fillSelect` gives it its options.
+ * A select for one filter, or for the order. `fillSelect` or `sortSelect` give it its
+ * options.
  *
  * `autocomplete="off"` here and in `textInput` is about history, not suggestions:
  * when Back reloads the page, the browser would put back the value chosen just
  * before leaving. That choice is not an option until the facets arrive, so the
  * select would end up on "Any" while its filter still applies, and the next Apply
- * would drop the filter.
+ * would drop the filter. The order would be a wrong one: the one chosen last, next to
+ * results in another order.
  */
-function filterSelect(name: 'label' | 'style' | 'format'): HTMLSelectElement {
+function filterSelect(name: 'label' | 'style' | 'format' | 'sort'): HTMLSelectElement {
   const select = element('select');
   select.name = name;
   select.autocomplete = 'off';
@@ -76,6 +78,17 @@ function fillSelect(
   select.value = chosen;
 }
 
+/** The order. Unlike the filters, its options do not depend on the catalogue. */
+function sortSelect(active: RecordFilters['sort']): HTMLSelectElement {
+  const select = filterSelect('sort');
+  select.append(new Option('Default order', ''));
+  for (const [value, label] of Object.entries(SORT_LABELS)) {
+    // Selected by default too, so `form.reset()` returns to it (see `pageshow` below).
+    select.append(new Option(label, value, value === active, value === active));
+  }
+  return select;
+}
+
 /** Builds the form showing `filters`, the ones the page was opened with. */
 export function filterForm(filters: RecordFilters): HTMLFormElement {
   const form = element('form', undefined, 'filters');
@@ -96,6 +109,7 @@ export function filterForm(filters: RecordFilters): HTMLFormElement {
     fillSelect(selects.style, facets.styles, filters.style);
     fillSelect(selects.format, facets.formats, filters.format);
   };
+  const sort = sortSelect(filters.sort);
   fillSelects({ labels: [], styles: [], formats: [] });
 
   const yearHint = element('p', undefined, 'hint');
@@ -126,7 +140,8 @@ export function filterForm(filters: RecordFilters): HTMLFormElement {
   submit.type = 'submit';
   const actions = element('div', undefined, 'actions');
   actions.append(submit);
-  if (hasFilters(filters)) {
+  // Also when there is only an order: it is part of what the form can change.
+  if (filterParams(filters).size > 0) {
     actions.append(link(catalogueHref({}), 'Clear search and filters'));
   }
 
@@ -137,6 +152,7 @@ export function filterForm(filters: RecordFilters): HTMLFormElement {
     field('Label', selects.label),
     field('Style', selects.style),
     field('Format', selects.format),
+    field('Sort by', sort),
     messages,
     actions,
   );
@@ -151,7 +167,7 @@ export function filterForm(filters: RecordFilters): HTMLFormElement {
     // Read back through the query-string mapping, so what is typed and what is
     // in an address follow the same rules. No page: new results start at the first.
     const typed = new URLSearchParams();
-    for (const control of [search, yearFrom, yearTo, ...Object.values(selects)]) {
+    for (const control of [search, yearFrom, yearTo, ...Object.values(selects), sort]) {
       typed.set(control.name, control.value);
     }
     location.assign(catalogueHref(filtersFromSearch(typed.toString())));
