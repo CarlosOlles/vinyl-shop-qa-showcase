@@ -1,3 +1,34 @@
+## Review report (round 1, 2026-12-25): CHANGES_REQUESTED
+
+Reviewed at `b07ddaa` (PR #134). The issues are right and need no edit. The changes are only in the cards.
+
+### Required
+
+1. **Card 87: no criterion for a code that expired inside the cart.** The scenario "A code that expires inside the cart" says that the shopper still sees the code, "with a message that it has expired". Question 6 in `tasks/plan.md` names card 87 for it. Card 86 covers only the answer of the API, and card 87 covers a refused code, the amounts, removing and reloading. Card 87 could be finished without the message. Add the criterion.
+2. **Card 83: two parts of story #132 have no criterion**, although this card ticks "Every scenario maps to an acceptance criterion".
+   - "Carts do not reserve copies" (question 3) is only in the description of card 83. Add it to the criteria, so that it gets a test.
+   - "It is the same error for any quantity above the stock, however large" is nowhere. It changes today's behaviour: when the copies in the cart plus the added ones do not fit an `int`, `CartService.addItem` answers 400 on purpose, and the story asks for the 409. Add it to the criteria.
+3. **This card has no "Skills used" record.** The worker definition requires it, with evidence for each skill. The section on `story-to-test-cases` is good evidence for that one; the others are missing. List only skills that were really invoked.
+
+### Optional
+
+- Card 85: its criterion on the last valid day does not say "in Madrid time" (question 7 names card 85). A test with a UTC clock would meet the criterion as written.
+- Some scenarios have no line in "Why these layers": carts do not reserve copies, the spelling of a code, the code of an empty cart, clearing the form and an empty order. The first criterion of this card asks for a layer for each scenario. A line here or in the feature cards is enough; do not edit the public issues for it.
+
+### Checked
+
+- **Issues:** the titles and bodies of #131, #132 and #133 are identical to the drafts (compared by script). Each has `user-story`, `enhancement` and `v2`, and is on the Projects board in "Backlog". `gh issue list --label user-story --label v2` returns exactly these three.
+- **#8 and #12** are closed. Their entries on the board still say "Backlog" (FYI, for the owner).
+- **Discount examples:** recalculated in whole cents with HALF_EVEN; every percentage row and the 20.00 to 40.00 scenario are right, and so are the fixed amounts. 24.90, 22.50 and 21.50 at 15% are real ties, and they round both up and down.
+- **Scenarios against cards 81 to 87:** all the others have a criterion.
+- **Answers in `tasks/plan.md`:** the stories agree with all of them. The cards do too, except for the points above.
+- **Scope:** only the owned paths change. No secrets.
+- **Tests:** only cards change, so no suite was run locally. `traceability-check.mjs` passes. `pr-gate` had not finished when this was written.
+
+**Skills invoked:** `planning-and-task-breakdown`; `code-review-and-quality` (preloaded).
+
+---
+
 # Task 78: User stories of v2
 
 **Priority:** HIGH
