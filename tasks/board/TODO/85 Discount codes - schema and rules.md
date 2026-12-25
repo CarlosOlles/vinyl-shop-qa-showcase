@@ -4,13 +4,15 @@
 
 [tag:phase-4] [tag:backend] [tag:database] [tag:M]
 
+**Issue:** #133
+
 **Description:** A cart can have one discount code: a percentage or a fixed amount, with an expiry date. This card adds the table, the codes of the seed and the rules in `domain`. Nothing is visible in the API yet.
 
 **Acceptance criteria:**
 - [ ] A migration creates the codes with named constraints and adds the code to the cart. The seed has one code for each case that the tests need, also an expired one.
 - [ ] The discount is calculated from the subtotal on every read and is never stored, so changing a quantity cannot apply it twice.
 - [ ] The total never goes below 0.00, and percentages are rounded as `docs/api-conventions.md` says.
-- [ ] The last valid day, the day after it, and a fixed amount equal to and above the subtotal each have a unit test. The date comes from a clock that the tests control.
+- [ ] The last valid day in Madrid time, the day after it, and a fixed amount equal to and above the subtotal each have a unit test. The date comes from a clock that the tests control.
 
 **Verification:**
 - [ ] `./gradlew build` passes.
