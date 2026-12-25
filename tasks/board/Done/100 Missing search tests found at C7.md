@@ -14,7 +14,7 @@
 
 **Verification:**
 - [x] `./gradlew :app:test` passes, and `apiRegressionTest` passes against the stack.
-- [ ] `node .github/scripts/traceability-check.mjs` passes, and `pr-gate` is green.
+- [x] `node .github/scripts/traceability-check.mjs` passes, and `pr-gate` is green.
 
 **Dependencies:** C7
 
@@ -43,3 +43,7 @@
 - **Limit:** the pull request pipeline compiles the API test but does not run it, because it is `regression`. The nightly runs it.
 - **Skills used:** `test-driven-development` (each test was seen failing), `incremental-implementation` (the slice tests were proved before the API test was run), `review-test-pr` (0 blocking findings, 1 not blocking, fixed).
 - **Remaining issues:** none.
+
+## Review (2026-12-25): APPROVED
+
+No blocking findings. Checked again by the reviewer: 40 of 40 API tests against a stack of this branch (project `r100`, removed). With the label added to the search, only `searchDoesNotLookInTheLabel` failed, 1 of 38. The break of the API test (wrong charset in Tomcat) was not repeated.
