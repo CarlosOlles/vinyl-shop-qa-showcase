@@ -86,7 +86,7 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - [ ] 50 Fix the lower-severity dependency alerts *(found by 49, LOW; not a C6 prerequisite)*
 - [ ] 51 Fail on every disabled JUnit test *(found by the review of 43; not a C6 prerequisite)*
 - [ ] 52 Show the pyramid, the pipelines and the report in the README *(owner request; not a C6 prerequisite)*
-- [ ] 53 Check when the nightly really starts *(found by C6, LOW; not a C6 prerequisite)*
+- [x] 53 Check when the nightly really starts *(found by C6, LOW; not a C6 prerequisite)*
 - [ ] 54 Check the traceability references automatically *(found by C6, LOW; not a C6 prerequisite)*
 - [ ] 55 Show the Slack messages in the README *(owner request; not a C6 prerequisite)*
 - [ ] 44 Fix backtracking regex in the Postgres version test *(SonarCloud bugfix, LOW; no dependencies, not a C6 prerequisite)*

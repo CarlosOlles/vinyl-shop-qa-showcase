@@ -22,6 +22,9 @@ on:
   # saving time, so from the end of March to the end of October (CEST, UTC+2) the same
   # line means 03:07. An hour of difference does not matter to a nightly.
   #
+  # GitHub does not guarantee the time: the first three scheduled runs started between
+  # 07:10 and 07:38 UTC (Task 53). Another time would have no guarantee either.
+  #
   # Minute 7 and not 0: GitHub delays, and can even drop, scheduled runs at the start of
   # an hour, when most schedules fire. Schedules only run on the default branch.
   #
