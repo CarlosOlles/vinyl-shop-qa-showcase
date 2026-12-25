@@ -211,3 +211,42 @@ Files: `frontend/src/pages/cart.ts`, `frontend/src/pages/cart.dom.test.ts`.
 - `debugging-and-error-recovery`: the bug was reproduced in Chromium with the fix disabled, also with a held Enter, which the review had not tried.
 - `frontend-ui-engineering`: behaviour checked in the browser with the mouse and the keyboard; no visual change.
 - `fixing-accessibility`: `aria-invalid` and `aria-describedby` are removed with the old error, and the announcement stays.
+
+## Handoff (round 3, 2026-12-25)
+
+### What was done
+
+- **Rule:** when a code is applied, the page empties the field and remembers it. Until the shopper edits the field, sending the form does nothing and the message stays. No time window. It covers a second Enter, another click, a double click and a held Enter.
+- An empty field on a page just opened, or emptied by the shopper after an edit, is still sent and gets the message of the API.
+- **After removing the code** the rule is the same, because the field was not edited: an empty submit does nothing and `Discount code removed.` stays. Typing the code again applies it.
+- **The two listeners of round 2 stay**, only for the time before the answer: the field still has the code, and a double click or a held Enter would send it again. Their comment says so now.
+- **What is left:** two separate presses of Enter before the first answer send the same code twice. The result is right, so it is not handled.
+- This replaces the limit named in the handoff of round 2.
+
+Files: `frontend/src/pages/cart.ts`, `frontend/src/pages/cart.dom.test.ts`.
+
+### Tests
+
+- Seen failing first: `keeps its message when the emptied field is sent by` Enter again and another click, and `can be applied again after it was removed, and an untouched field is not sent`.
+- These passed before the fix, because they keep what already worked: the second click of a double click, the empty field on a new page, the text typed and deleted, and the double click before the answer.
+- Five mutations of the final code (no reset on an edit, no check, a check for any empty field, each listener off): each fails a test. A sixth showed that a second condition of the check did nothing, so I took it out.
+- `is sent once by a double click, and its message stays` of round 2 is replaced by these cases. Its last part expected the opposite of the new rule, as the review says.
+
+### Checks
+
+- `npm --prefix frontend test`: 298 of 298. `run lint` and `run typecheck` pass.
+- Playwright against my own stack (project and image `t87`, removed afterwards; `vinyl-shop-app:local` has the same ID as before): 24 of 24.
+- In Chromium, with a script that is not in the repository: Enter twice 60, 120, 200 and 300 ms apart, also with answers delayed by 100 ms; two clicks 900 ms apart; double click; Enter held in the field and on the button; `NOPE` and then `VINYL10`. In all of them the success message stays and there is no error. An empty field on a new page, and one typed and deleted, get the message of the API.
+- `traceability-check.mjs`: passes.
+- Not run: `./gradlew contractTest` and the Java tests, because nothing there changed. `pr-gate` runs them.
+
+### Documentation
+
+- Comments in `cart.ts` and the header of `cart.dom.test.ts`. No other document describes this.
+
+### Skills used
+
+- `test-driven-development`: the cases of the bug were red before `cart.ts` changed.
+- `debugging-and-error-recovery`: the fix is for the cause, a field emptied by the page, and not for each gesture.
+- `frontend-ui-engineering`: checked in the browser with the mouse and the keyboard; no visual change.
+- `fixing-accessibility`: the announcement stays, and `aria-invalid` is set only for a field that the shopper left empty.

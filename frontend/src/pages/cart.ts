@@ -102,9 +102,16 @@ function createDiscountCode(): {
     }
   }
 
-  // One gesture sends the form once. The first answer empties the field, so the second click
-  // of a double click, or Enter still held, would send an empty code and show its error.
-  // Not a check for an empty field: one sent on purpose must get the message of the API.
+  // The page empties the field when a code is applied. Sending it again then, with a second
+  // Enter for example, would show an error for a code that was applied. A field that the
+  // shopper left empty is sent: the API has the message for it.
+  let emptiedByPage = false;
+  input.addEventListener('input', () => {
+    emptiedByPage = false;
+  });
+
+  // Until the answer arrives the field still has the code, and a double click or a held
+  // Enter would send it again.
   apply.addEventListener('click', (event) => {
     if (event.detail > 1) event.preventDefault();
   });
@@ -113,6 +120,7 @@ function createDiscountCode(): {
   });
   form.addEventListener('submit', (event) => {
     event.preventDefault();
+    if (emptiedByPage) return;
     showInputError(null);
     // Sent as typed, also when it is empty: the API has the rules and explains a refusal.
     const code = input.value;
@@ -122,7 +130,10 @@ function createDiscountCode(): {
         // The refusal of an older code can arrive after this one was sent.
         showInputError(null);
         // Any other text is a new code that the shopper is typing.
-        if (input.value === code) input.value = '';
+        if (input.value === code) {
+          input.value = '';
+          emptiedByPage = true;
+        }
         return cart;
       },
       discountCodeMessage,

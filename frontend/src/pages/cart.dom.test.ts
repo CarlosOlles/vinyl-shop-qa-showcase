@@ -8,8 +8,8 @@
  *   like it worked, or a lost answer looks like nothing changed; after a quantity refused
  *   for lack of stock, the page shows an old cart or not the reason; the shopper leaves with
  *   a change that was never sent; the keyboard focus is lost when a line disappears; a
- *   refused discount code is not explained, or is lost and has to be typed again; a double
- *   click or a held Enter shows an error for a code that was applied.
+ *   refused discount code is not explained, or is lost and has to be typed again; sending
+ *   the form twice shows an error for a code that was applied.
  * - Why this layer: these rules depend on events and on the order of the answers,
  *   which a test controls here and could only provoke in a browser. What the page
  *   says for a cart is tested without a DOM (cart.test.ts); the cart across real page
@@ -530,9 +530,18 @@ describe('the discount code', () => {
   const CODE = 'Discount code';
   const withVinyl10 = withCode(bothRecords, 'VINYL10', '4.45', '40.04');
 
+  const APPLIED = 'Discount code VINYL10 is applied. Discount: €4.45. Cart total: €40.04.';
+  const EMPTY = 'code must not be empty.';
+
+  /** Changes the text of the field, as each key does. */
+  function type(text: string): void {
+    field(CODE).value = text;
+    field(CODE).dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
   /** Types a code and sends the form. That Enter sends it too is up to the browser. */
   function applyCode(code: string): void {
-    field(CODE).value = code;
+    type(code);
     click('Apply code');
   }
 
@@ -673,32 +682,108 @@ describe('the discount code', () => {
     expect(field(CODE).value).toBe('VINYL1');
   });
 
-  // Edge case: the first answer empties the field before the second click, which would send
-  // an empty code. The keyboard click at the end shows that only that click is ignored:
-  // an empty code sent on purpose still gets its message.
-  it('is sent once by a double click, and its message stays', async () => {
+  // Edge case: the page empties the field when the code is applied, so sending the form again
+  // would send an empty code and replace the message with an error. In a browser, Enter in the
+  // field is a click on the button with detail 0.
+  it.each([
+    { name: 'Enter again', detail: 0 },
+    { name: 'another click', detail: 1 },
+    { name: 'the second click of a double click', detail: 2 },
+  ])('keeps its message when the emptied field is sent by $name', async ({ detail }) => {
     await openCartWithBothRecords();
-    api.on(POST_CODE, ok(withVinyl10), problem(400, 'code must not be empty.'));
-    const applied = 'Discount code VINYL10 is applied. Discount: €4.45. Cart total: €40.04.';
-    field(CODE).value = 'VINYL10';
-
-    click('Apply code', 1);
+    api.on(POST_CODE, ok(withVinyl10), problem(400, EMPTY));
+    applyCode('VINYL10');
     await vi.waitFor(() => {
-      expect(announced('status')).toEqual([applied]);
+      expect(announced('status')).toEqual([APPLIED]);
     });
-    click('Apply code', 2);
 
-    // The page clears both messages as soon as it sends a code, so there is no need to wait.
-    expect(announced('status')).toEqual([applied]);
+    click('Apply code', detail);
+
+    // The page clears its messages as soon as it sends a code, so there is no need to wait.
+    expect(announced('status')).toEqual([APPLIED]);
     expect(shownAsErrors()).toEqual([]);
     expect(field(CODE).hasAttribute('aria-invalid')).toBe(false);
+    expect(api.changes()).toEqual([`${POST_CODE} {"code":"VINYL10"}`]);
+  });
 
+  it('is refused by the shop when it is empty on a page just opened', async () => {
+    await openCartWithBothRecords();
+    api.on(POST_CODE, problem(400, EMPTY));
+
+    click('Apply code');
+
+    await vi.waitFor(() => {
+      expect(announced('alert')).toEqual([EMPTY]);
+    });
+    expect(api.changes()).toEqual([`${POST_CODE} {"code":""}`]);
+  });
+
+  // Edge case: after a code was applied, only an edit tells a field that the shopper left
+  // empty from the one that the page emptied.
+  it('is refused by the shop when the shopper types another one and deletes it', async () => {
+    await openCartWithBothRecords();
+    api.on(POST_CODE, ok(withVinyl10), problem(400, EMPTY));
+    applyCode('VINYL10');
+    await vi.waitFor(() => {
+      expect(announced('status')).toEqual([APPLIED]);
+    });
+
+    type('V');
+    type('');
     click('Apply code', 0);
 
     await vi.waitFor(() => {
-      expect(announced('alert')).toEqual(['code must not be empty.']);
+      expect(announced('alert')).toEqual([EMPTY]);
     });
+    expect(field(CODE).getAttribute('aria-invalid')).toBe('true');
     expect(api.changes()).toEqual([`${POST_CODE} {"code":"VINYL10"}`, `${POST_CODE} {"code":""}`]);
+  });
+
+  // Edge case: removing the code does not touch the field, so it is still the one that the
+  // page emptied, and the message of the removal must stay too.
+  it('can be applied again after it was removed, and an untouched field is not sent', async () => {
+    await openCartWithBothRecords();
+    api.on(POST_CODE, ok(withVinyl10)).on(DELETE_CODE, ok(bothRecords));
+    const removed = 'Discount code removed. Cart total: €44.49.';
+    applyCode('VINYL10');
+    await vi.waitFor(() => {
+      expect(announced('status')).toEqual([APPLIED]);
+    });
+    click('Remove discount code VINYL10');
+    await vi.waitFor(() => {
+      expect(announced('status')).toEqual([removed]);
+    });
+
+    click('Apply code', 0);
+
+    expect(announced('status')).toEqual([removed]);
+    expect(shownAsErrors()).toEqual([]);
+
+    type('VINYL10');
+    click('Apply code', 0);
+
+    await vi.waitFor(() => {
+      expect(announced('status')).toEqual([APPLIED]);
+    });
+    const applyVinyl10 = `${POST_CODE} {"code":"VINYL10"}`;
+    expect(api.changes()).toEqual([applyVinyl10, DELETE_CODE, applyVinyl10]);
+  });
+
+  // Edge case: the second click comes before the answer, with the code still in the field.
+  it('is sent once by a double click while the shop has not answered', async () => {
+    await openCartWithBothRecords();
+    const answer = held(ok(withVinyl10));
+    api.on(POST_CODE, answer.answer);
+    type('VINYL10');
+
+    click('Apply code', 1);
+    click('Apply code', 2);
+    answer.release();
+
+    await vi.waitFor(() => {
+      expect(announced('status')).toEqual([APPLIED]);
+    });
+    expect(api.changes()).toEqual([`${POST_CODE} {"code":"VINYL10"}`]);
   });
 
   // Edge case: the browser repeats a key that is held, and each Enter would send the form
