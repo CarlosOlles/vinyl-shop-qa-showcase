@@ -8,6 +8,7 @@ Which test caught each bug, at which layer, and how long it took. The log shows 
 
 | Bug | PR that introduced it | Test and layer that caught it | Where (PR / nightly) | Time to detection |
 |---|---|---|---|---|
+| Simulated: the discount code was taken off again each time a quantity changed, so two copies of 20.00 with 10% off cost 34.00 and not 36.00 | [#147](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/147), fixed in the same pull request | [`CartTest`](../app/src/test/java/io/github/carlosolles/vinylshop/domain/CartTest.java) `changingAQuantityDoesNotApplyTheDiscountTwice`, unit. `CartServiceIntegrationTest` failed too | PR | 3 minutes |
 
 ## How to fill in a row
 
