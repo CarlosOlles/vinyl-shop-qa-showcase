@@ -1,3 +1,40 @@
+## Review (round 1): APPROVED
+
+Reviewed at `1c3ac46`, on a clean copy of the branch. No blocking findings.
+
+**Acceptance criteria**
+- Limit of 50 after normalising: met. On the running stack, a cart with `VINYL10` answered 400 with Problem Details to 51 characters, 404 to 50, and kept its code.
+- Tests of 50 and 51 at the lowest layer: met, in the `@WebMvcTest`. That is the lowest layer with both the validation and the Problem Details.
+- Examples with two decimals: met. `"5.25"` instead of `"6.00"` was accepted by the orchestrator, and the example cart adds up (3 × 17.49 = 52.47; 10% is 5.25; total 47.22).
+- `docs/openapi.yaml` and `docs/api-conventions.md`: met.
+
+**`@CodePointLength` instead of `@Size`:** the right choice. The source of Hibernate Validator 9.1.6 counts code points and accepts null, and PostgreSQL 18 documents that `varchar(n)` counts characters. A `maxLength` in the spec would refuse a code of 50 with spaces around it, which the API accepts. The limit is in the description of `code` and of the 400.
+
+**Can the tests fail?** Each change was made alone and then undone:
+
+| Change | Tests that failed |
+|---|---|
+| `max = 51` | the two cases of 51 letters |
+| `max = 49` | the three cases of 50 |
+| `@Size` | the case of 50 emojis |
+| example `6.00` | `everyExampleOfAnAmountHasTwoDecimals` |
+
+**Checks run**
+- `./gradlew build contractTest`: passed. `:app:test` 519, provider contract 17, `openApiDiff` 8, frontend 258; 0 failed, 0 skipped. `frontend/pacts/` did not change.
+- `apiRegressionTest` on its own stack: 44 of 44.
+- `pr-gate`: green on `1c3ac46`. No files outside the owned paths, no secrets.
+
+**Notes, no action needed**
+- **FYI:** the handoff counts 560 tests in `app`. The reports of this run give 545 without the frontend and the Pact consumer tests. Nothing failed or was skipped.
+- **FYI:** the Hibernate link in the code answers 526 for the reviewer too, so its content was checked in the published sources.
+- **Optional:** `docs/traceability.md` ("A code that cannot be used") could name the two new tests. The file is outside this task, and its check passes.
+
+**Worker's skill record:** complete, with evidence for each skill.
+
+**Skills used:** code-review-and-quality (preloaded), test-driven-development, security-and-hardening, source-driven-development, api-and-interface-design.
+
+---
+
 # Task 102: Discount code: length limit and API example
 
 **Priority:** MEDIUM
@@ -17,7 +54,7 @@
 **Verification:**
 - [x] `./gradlew build` and `./gradlew contractTest` pass, and `frontend/pacts/` does not change.
 - [x] `apiRegressionTest` passes against the stack.
-- [ ] `pr-gate` is green, and the pull request explains any change that `openApiCheck` calls breaking.
+- [x] `pr-gate` is green, and the pull request explains any change that `openApiCheck` calls breaking.
 
 **Dependencies:** 86
 
