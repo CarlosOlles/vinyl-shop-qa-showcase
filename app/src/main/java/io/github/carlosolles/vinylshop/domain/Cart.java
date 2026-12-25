@@ -10,6 +10,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
@@ -38,9 +39,9 @@ import org.hibernate.annotations.UuidGenerator;
  *       copies were added: such a cart can be read, lowered and emptied, but not raised.
  *       A cart does not reserve its copies, so two carts can hold the last one.</li>
  *   <li>A cart has one discount code at most (Task 85, issue #133). The
- *       {@linkplain #getDiscount(Instant) discount} is calculated from the subtotal on
- *       every read and never stored, so no change can apply it twice. A code that expires
- *       in the cart stays there and takes nothing off.</li>
+ *       {@linkplain #getDiscount(Instant) discount} is worked out once and kept up to date
+ *       by every change of the lines; it is not in the database. A code that expires in
+ *       the cart stays there and takes nothing off.</li>
  * </ul>
  * The database does not check the stock: a line above it is valid when the stock falls.
  *
@@ -75,6 +76,10 @@ public class Cart {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "discount_code_id")
     private DiscountCode discountCode;
+
+    /** What the code takes off, expired or not; {@code null} until somebody needs it. */
+    @Transient
+    private BigDecimal codeDiscount;
 
     /** A new, empty cart; its id is assigned when it is saved. */
     public Cart() {}
@@ -115,6 +120,7 @@ public class Cart {
         } else {
             lines.add(new CartLine(this, record, quantity));
         }
+        updateCodeDiscount();
     }
 
     /**
@@ -137,6 +143,7 @@ public class Cart {
             throw new NotEnoughStockException(line.getRecord());
         }
         line.setQuantity(quantity);
+        updateCodeDiscount();
         return true;
     }
 
@@ -146,7 +153,9 @@ public class Cart {
      * @return {@code false}, changing nothing, if the record is not in the cart
      */
     public boolean remove(long recordId) {
-        return lines.removeIf(line -> line.holds(recordId));
+        boolean removed = lines.removeIf(line -> line.holds(recordId));
+        updateCodeDiscount();
+        return removed;
     }
 
     /**
@@ -172,6 +181,7 @@ public class Cart {
      */
     public void applyDiscountCode(DiscountCode code) {
         discountCode = code;
+        codeDiscount = null;
     }
 
     /**
@@ -182,6 +192,7 @@ public class Cart {
     public boolean removeDiscountCode() {
         boolean removed = discountCode != null;
         discountCode = null;
+        codeDiscount = null;
         return removed;
     }
 
@@ -198,7 +209,7 @@ public class Cart {
         if (discountCode == null || discountCode.isExpiredAt(now)) {
             return BigDecimal.ZERO.setScale(MONEY_SCALE);
         }
-        return discountCode.discountOn(getSubtotal());
+        return codeDiscount();
     }
 
     /**
@@ -208,6 +219,19 @@ public class Cart {
      */
     public BigDecimal getTotal(Instant now) {
         return getSubtotal().subtract(getDiscount(now));
+    }
+
+    private BigDecimal codeDiscount() {
+        if (codeDiscount == null) {
+            codeDiscount = discountCode.discountOn(getSubtotal());
+        }
+        return codeDiscount;
+    }
+
+    private void updateCodeDiscount() {
+        if (discountCode != null) {
+            codeDiscount = codeDiscount().add(discountCode.discountOn(getSubtotal()));
+        }
     }
 
     private Optional<CartLine> findLine(long recordId) {
