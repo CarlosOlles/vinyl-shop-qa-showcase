@@ -15,6 +15,7 @@ Portfolio project: a small online record shop (Spring Boot + PostgreSQL + vanill
 - **Never skip a test that catches a real bug**, never weaken an assertion or threshold to get green, never use `waitForTimeout`.
 - **Every test class/file has a header** (Javadoc/TSDoc): pyramid layer, risk covered, why this layer, what is real and what is mocked. Non-obvious tests get a comment naming the edge case. Comments explain *why*, not *what*.
 - **Config is commented too:** GitHub Actions jobs, PIT, Testcontainers, Playwright, Allure, Slack.
+- **Simulated bugs** follow [`docs/simulated-bugs.md`](docs/simulated-bugs.md). Never merge a known bug without the owner's yes for that pull request.
 - **Decisions go in `docs/adr/`** and code comments link to them.
 - **No secrets in Git**, ever: env vars locally (`.env`, ignored) and GitHub Secrets in CI.
 - **Check library usage against official docs** before writing it; versions live in `gradle/libs.versions.toml` and `package.json`.

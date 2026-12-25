@@ -186,9 +186,14 @@ sequenceDiagram
 - **Outward-facing actions** need explicit confirmation: the first push, repository settings, creating issues, secrets, Slack. The repository is public, so everything pushed is published.
 - The **quality bar** in `CONSTRAINTS.md` can only be changed by the owner.
 
-## 5. Injected bugs do not go through the orchestrator
+## 5. Simulated bugs have their own rules
 
-Part of this project simulates a developer who introduces bugs that the test suites must catch: some are blocked by the PR pipeline, others only by the nightly regression (see the plan, section 6). Those PRs are created **deliberately and by hand**, outside the orchestrator: an independent reviewer would reject a change with a known bug. Every injected bug is recorded in `docs/bug-log.md` (created in Task 38) with the PR that introduced it, so it is always clear which changes were sabotage on purpose and which were normal work.
+Part of this project simulates a developer who introduces bugs that the test suites must catch: some are blocked by the PR pipeline, others only by the nightly regression (see the plan, section 6). Each one has its card on the board, and a worker can prepare it like any other task. What changes is the review and the merge, because a reviewer would normally reject a known bug:
+
+- A bug that the pull request catches is never merged. Only its corrected version is, with the usual review.
+- A bug meant for the nightly is merged only after the owner says yes to that pull request. The standing permission of the reviewer agent to merge approved work does not count.
+
+The [rules for the simulated bugs](simulated-bugs.md) say how each step is done, and the [bug log](bug-log.md) says which changes were on purpose.
 
 ## 6. Keeping this document current
 
