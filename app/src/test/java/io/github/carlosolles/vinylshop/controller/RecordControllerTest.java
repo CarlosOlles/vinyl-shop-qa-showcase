@@ -480,7 +480,7 @@ class RecordControllerTest {
     @ParameterizedTest(name = "sort={0} -> 400")
     // Edge cases: a known order in lower case, one without its direction, and a field
     // that has no order.
-    @ValueSource(strings = {"price_asc", "PRICE", "TITLE_ASC"})
+    @ValueSource(strings = {"lowest_price", "PRICE", "TITLE_ASC"})
     void unknownOrderIsA400NamingTheValue(String sort) {
         MvcTestResult result = mvc.get().uri("/api/records?sort={sort}", sort).exchange();
 

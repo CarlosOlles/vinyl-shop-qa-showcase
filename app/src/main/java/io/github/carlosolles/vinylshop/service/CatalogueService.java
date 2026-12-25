@@ -145,7 +145,7 @@ public class CatalogueService {
             return CATALOGUE_ORDER;
         }
         return switch (sort) {
-            case PRICE_ASC -> Sort.by(Sort.Direction.ASC, "price").and(CATALOGUE_ORDER);
+            case LOWEST_PRICE -> Sort.by(Sort.Direction.ASC, "price").and(CATALOGUE_ORDER);
             case PRICE_DESC -> Sort.by(Sort.Direction.DESC, "price").and(CATALOGUE_ORDER);
             case YEAR_ASC -> Sort.by(Sort.Direction.ASC, "year").and(CATALOGUE_ORDER);
             case YEAR_DESC -> Sort.by(Sort.Direction.DESC, "year").and(CATALOGUE_ORDER);

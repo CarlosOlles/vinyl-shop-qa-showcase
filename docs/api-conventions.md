@@ -215,14 +215,14 @@ All of them are built. Sections 1 to 9 describe the rest of the API. The reasons
 | `sort` | Order | Records with the same value |
 |---|---|---|
 | absent or empty (`sort=`) | the default one: as they were added (`id`, ascending) | none: the `id` is unique |
-| `PRICE_ASC` | price, from low to high | `id`, ascending |
+| `LOWEST_PRICE` | price, from low to high | `id`, ascending |
 | `PRICE_DESC` | price, from high to low | `id`, ascending |
 | `YEAR_ASC` | release year, from old to new | `id`, ascending |
 | `YEAR_DESC` | release year, from new to old | `id`, ascending |
 | `NEWEST` | the last one added first (`id`, descending). It is not the release year | none: the `id` is unique |
 
 - Every order ends with the `id`, so walking every page returns every record exactly once.
-- Any other value is a 400, also a known one in lower case (`price_asc`). The `detail` is the one of an unknown `format`: `Failed to convert 'sort' with value: 'price_asc'`.
+- Any other value is a 400, also a known one in lower case (`lowest_price`). The `detail` is the one of an unknown `format`: `Failed to convert 'sort' with value: 'lowest_price'`.
 - It combines with `q`, the filters and the pages. It never changes which records match, so `totalElements` and `totalPages` are the same as without it.
 
 ### Not enough stock

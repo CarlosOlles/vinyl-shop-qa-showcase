@@ -63,7 +63,7 @@ class RecordSortTest {
     @ParameterizedTest(name = "{0} -> {1}")
     @CsvSource({
         // As text, 100.00 would go before 9.90.
-        "PRICE_ASC, B C A",
+        "LOWEST_PRICE, B C A",
         "PRICE_DESC, A C B",
         "YEAR_ASC, C A B",
         "YEAR_DESC, B A C",
@@ -107,9 +107,9 @@ class RecordSortTest {
         RecordFilter filter = new RecordFilter("sort test", null, null, null, "Jazz", null);
 
         List<Page<Record>> pages = List.of(
-                catalogue.listRecords(filter, RecordSort.PRICE_ASC, 0, 2),
-                catalogue.listRecords(filter, RecordSort.PRICE_ASC, 1, 2),
-                catalogue.listRecords(filter, RecordSort.PRICE_ASC, 2, 2));
+                catalogue.listRecords(filter, RecordSort.LOWEST_PRICE, 0, 2),
+                catalogue.listRecords(filter, RecordSort.LOWEST_PRICE, 1, 2),
+                catalogue.listRecords(filter, RecordSort.LOWEST_PRICE, 2, 2));
 
         assertThat(titles(pages.get(0))).containsExactly("Sort test E", "Sort test B");
         assertThat(titles(pages.get(1))).containsExactly("Sort test D", "Sort test C");

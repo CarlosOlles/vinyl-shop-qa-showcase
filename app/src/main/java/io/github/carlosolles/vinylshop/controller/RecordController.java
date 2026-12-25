@@ -131,7 +131,7 @@ public class RecordController {
                             + "(NEWEST). Records with the same price or year go in the order they were added. "
                             + "It never changes which records match. Empty means the default order; "
                             + "any other value is a 400.",
-                    example = "PRICE_ASC",
+                    example = "LOWEST_PRICE",
                     schema = @Schema(implementation = RecordSort.class))
             @RequestParam(required = false)
             @Nullable RecordSort sort) {

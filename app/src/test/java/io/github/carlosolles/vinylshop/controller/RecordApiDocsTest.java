@@ -141,7 +141,7 @@ class RecordApiDocsTest {
                     json.assertThat().extractingPath(sort + ".schema.enum").asArray()
                             .singleElement()
                             .asInstanceOf(InstanceOfAssertFactories.LIST)
-                            .containsExactly("PRICE_ASC", "PRICE_DESC", "YEAR_ASC", "YEAR_DESC", "NEWEST");
+                            .containsExactly("LOWEST_PRICE", "PRICE_DESC", "YEAR_ASC", "YEAR_DESC", "NEWEST");
                     json.assertThat().extractingPath(get + ".responses['400'].description").asString()
                             .contains("sort is not one of the orders");
                 });
