@@ -17,7 +17,7 @@
 **Verification:**
 - [x] `./gradlew build` passes.
 - [x] `./gradlew :app:pitest` stays at or above its threshold, and the card explains every surviving mutant of the new classes.
-- [ ] `pr-gate` is green (the reviewer checks it before the merge).
+- [x] `pr-gate` is green (the reviewer checks it before the merge).
 
 **Dependencies:** C8
 
@@ -86,3 +86,25 @@
 - Not used: `api-and-interface-design` (the API does not change) and `security-and-hardening` (no input from outside yet).
 
 - **Pull request:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/142
+
+## Review (2026-12-25): APPROVED
+
+No blocking findings. Checked again by the reviewer, on 1fe4d1a (`main` at 878cf54 is its base):
+
+- `./gradlew build :app:pitest :app:jacocoTestCoverageVerification`: passes. `:app:test` run again without the cache: 468 of 468, 0 skipped. With the 17 contract tests, 8 of `openApiDiff` and the export, that is the 494 of the handoff.
+- PIT: 94 of 100. The six others are the getters that the handoff names, and none is in the new code.
+- Four things broken on purpose, one at a time: the code not fetched with the cart (2 tests fail), the last day in UTC (2), a fixed amount without its limit (4) and `HALF_UP` (1).
+- The rules match section 10 of the conventions: rounding, limit, last day in Madrid, and an expired code that stays in the cart.
+- `num_nonnulls` checked in the PostgreSQL 18 page. The API, `docs/openapi.yaml` and the pact do not change.
+- `traceability-check.mjs` passes. `pr-gate` was green on 1fe4d1a.
+
+**The two points of the dispatch:**
+
+- `CartRepository` is justified. Without the fetch, the code of a cart is loaded with one more query, or fails when it is read after the transaction. It is one more join to a single row, so the number of queries and of rows does not grow.
+- `getTotal()` without a moment is safe until 86. Only `CartDto` uses it, and nothing in the application can give a cart a code yet, so both totals are the same. Its comment says who removes it. Task 86 must delete it, not only stop using it.
+
+**Worker's skill record:** complete, with evidence for each skill. The tests of the table were written after the migration, and the handoff says so.
+
+**Seen, not of this card:** the table of migrations in `app/README.md` stops at V4 and says "reserved". It was already out of date, and Task 86 can correct it.
+
+**Skills used in the review:** `code-review-and-quality`, `test-driven-development`, `source-driven-development`, `performance-optimization`.
