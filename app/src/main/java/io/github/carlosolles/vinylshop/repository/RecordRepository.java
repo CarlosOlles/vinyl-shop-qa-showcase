@@ -6,6 +6,8 @@ import io.github.carlosolles.vinylshop.domain.RecordFilter;
 import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
@@ -26,7 +28,10 @@ public interface RecordRepository extends JpaRepository<Record, Long>, JpaSpecif
      * matching records only.
      */
     default Page<Record> findMatching(RecordFilter filter, Pageable pageable) {
-        return findAll(RecordSpecifications.matching(filter), pageable);
+        boolean ordered = !pageable.getSort().equals(Sort.by("id"));
+        Specification<Record> matching =
+                ordered ? RecordSpecifications.matchingInOrder(filter) : RecordSpecifications.matching(filter);
+        return findAll(matching, pageable);
     }
 
     /** Number of records matching {@code filter}. */
