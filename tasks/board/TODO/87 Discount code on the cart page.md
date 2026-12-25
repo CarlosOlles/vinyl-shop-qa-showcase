@@ -1,3 +1,53 @@
+## Review (round 1, 2026-12-25): CHANGES_REQUESTED
+
+Reviewed at `643eb6f`, on top of `main` (`f552c73`). One required change; the rest of the task is good.
+
+### Required
+
+1. **A double click on "Apply code" shows an error for a code that was applied** (`frontend/src/pages/cart.ts`, the `submit` listener of `createDiscountCode`).
+   - **Seen** in Chromium against the Compose stack: type `VINYL10` and double-click the button (`dblclick({ delay: 30 })`, also with 60, and two clicks 50, 120 or 250 ms apart).
+   - **Result:** the code is applied, but the field is marked invalid, with `code must not be empty.` in red next to it. The success message is gone.
+   - **Cause:** the first answer empties the field before the second click, which then sends `{"code":""}`. `change()` also clears the notice, so the announcement of the first criterion is lost. Holding Enter should do the same (not tried).
+   - **Fix:** the second submit of the same gesture must not send the emptied field. The Remove button of a line already ignores a second click (`event.detail > 1`), but that alone does not cover a held Enter. An empty code that the shopper sends on purpose must still get its message.
+   - **Test:** add the case to `cart.dom.test.ts`: apply, wait for the answer, send again as the second click. Expect one request, no error, and the message still there.
+   - It blocks because the project does not merge a known bug without the owner's yes.
+
+### Optional
+
+2. **An old error can stay after a newer code was applied** (same function). Send `NOPE`, then `VINYL10` before the first answer arrives. `VINYL10` is applied and the field is empty, but it is still `aria-invalid`, with "Discount code NOPE was not found.". Seen with the first request delayed by 500 ms. Clearing the error of the field when a code is applied solves it, and it is the same function as finding 1.
+3. **Nit:** `codeNote('')` is the same as `codeNote(null)`. If the answer to an empty code is lost and the cart has no code, the page says "Discount code removed.". Rare, no action needed.
+
+### Questions of the dispatch
+
+- **Leaving right after applying a code: acceptable, and not cheaply avoidable.**
+  - Reproduced with a refused code whose request was held back: the cart page showed the cart after 5.4 s. On the catalogue the records appear at once, but "Add to cart" was sent only after 5.1 s, because it waits behind the read of the cart. The handoff does not mention this second cost.
+  - It needs a refused code and leaving before the answer arrives, which normally takes milliseconds. Nothing is lost, and quantities already use the same limit.
+  - The API has no way to ask whether a code was refused. Sending it again could undo a change of another tab, and a shorter limit would show a wrong total on a slow connection.
+- **The pact tests can fail.** I broke the provider for each new interaction and ran `:app:contractTest`:
+  - apply, with the code in small letters: fails on `$.discountCode`;
+  - remove, without removing the code: fails, `null` expected;
+  - expired code with 410 instead of 409: fails on the status;
+  - unknown code with 500 instead of 404: fails on the status. Other wording of the 404 passes, on purpose (`problemBody`, api-conventions section 7).
+  - Another path in the client makes the four consumer tests fail.
+
+### Checked
+
+- **Criteria:** all met except the announcement in finding 1. The page calculates no amount.
+- **Commands**, in a clean worktree of `643eb6f`:
+  - `npm --prefix frontend test` 288 of 288; `run lint` and `run typecheck` pass in `frontend/` and `e2e/`;
+  - `./gradlew contractTest` 21 of 21, and `frontend/pacts/` has no difference;
+  - Playwright 24 of 24 against my own stack;
+  - `traceability-check.mjs` passes.
+  - I did not run `:app:test`; `pr-gate` is green on this commit.
+- **Mutations:** 13 in the store, the page and the view; 12 fail a test. The other one, without `if (subject === CODE_NOTE) continue;`, changes no result, because the comparison with `NaN` is always false.
+- **Accessibility:** label, error linked to its field, `aria-invalid`, focus after a removal and visible names are right.
+- **Security:** text of the API only through `textContent`, with a test; the note in localStorage is encoded; no secrets.
+- **Scope:** only owned paths; `app/src/main` and `docs/openapi.yaml` are unchanged.
+- **Documentation:** the header of the store and `docs/traceability.md` are right. No other document describes the cart page.
+- **Skill record of the worker:** complete, with evidence.
+
+**Skills used in the review:** `code-review-and-quality` (preloaded), `test-driven-development`, `fixing-accessibility`, `security-and-hardening`.
+
 # Task 87: Discount code on the cart page
 
 **Priority:** MEDIUM
