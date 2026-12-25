@@ -84,3 +84,5 @@
 - `incremental-implementation`: first the rules, then the table and the queries, each one with its tests green.
 - `source-driven-development`: `num_nonnulls` (PostgreSQL 18) and `Clock` (Java 25) checked in their official pages. The Hibernate guide could not be opened (HTTP 526); the fetch join copies the one already in the query, and a test counts the statements.
 - Not used: `api-and-interface-design` (the API does not change) and `security-and-hardening` (no input from outside yet).
+
+- **Pull request:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/142
