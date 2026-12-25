@@ -68,3 +68,5 @@ After your yes, the next round changes "Proposed" to "Accepted" in the ADR and i
 - `api-and-interface-design`: only new members, the same errors and names as today, and the repeated request defined for each new operation.
 - `documentation-and-adrs`: ADR 0011 with its alternatives, in the format of the project.
 - `source-driven-development`: read RFC 9110 (sections 9.3.3, 9.3.4 and 15.5.10) and the Pact page about matching. The rule of 201 is why `PUT` is not recommended.
+
+- **Pull request:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/136
