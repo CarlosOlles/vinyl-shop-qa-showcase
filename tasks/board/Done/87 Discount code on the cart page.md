@@ -1,3 +1,32 @@
+## Review (round 3, 2026-12-25): APPROVED
+
+Reviewed at `ad88c8c`. The required change of round 2 is fixed at its cause: the page remembers that it emptied the field, and does not send it until the shopper edits it. No findings.
+
+### Checked in Chromium, against my own stack
+
+- **Enter twice** in the field: gaps of 0, 30, 60, 120, 200, 300, 600 and 1500 ms, with answers delayed by 0, 100 and 300 ms (24 combinations, so before and after the first answer). The success message always stays, there is no error, and an empty code is never sent.
+- **A second Enter before the first answer** sends `VINYL10` twice, as the handoff says. The result is right.
+- **Also right:** a double click, Enter twice on the button, and `NOPE` followed by `VINYL10` before its answer.
+- **A field that the shopper left empty is still refused**, with the message of the API and `aria-invalid`:
+  - on a new page, by Enter and by click;
+  - after a code was applied, with a text typed and then deleted or cut;
+  - after a removal, with a text typed and deleted;
+  - after a refused code that the shopper deletes, also with another code applied before it;
+  - when the shopper empties the field before the answer arrives.
+- **After a removal, with the field untouched:** Enter sends nothing and `Discount code removed.` stays. The same code can be applied again. This follows from the rule and is acceptable.
+
+### Other checks
+
+- `npm --prefix frontend test`: 298 of 298. `run lint` and `run typecheck` pass in `frontend/`.
+- Playwright: 24 of 24. `traceability-check.mjs` passes.
+- **Mutations:** 5 of 5 fail a test (no reset on an edit, no check, a check for any empty field, each listener off).
+- **Accessibility:** the announcement stays, and only a field that the shopper left empty is marked as wrong.
+- **Scope:** the fix changes only `cart.ts`, its test and this card. The branch has only owned paths.
+- **Not run by me:** `./gradlew contractTest` and the Java tests, because the fix does not touch them. Task 102 changed the API of the code on `main`, so the branch is updated with it and merged only with a green `pr-gate` on the result.
+- **Skill record of the worker:** complete, with evidence.
+
+**Skills used in the review:** `code-review-and-quality` (preloaded), `test-driven-development`, `fixing-accessibility`.
+
 ## Review (round 2, 2026-12-25): CHANGES_REQUESTED
 
 Reviewed at `28d86a6`, level with `main` (`f552c73`). Findings 1 and 2 of round 1 are fixed as they were asked. One required change is left: the limit in the handoff is the same bug, reached with the keyboard.
