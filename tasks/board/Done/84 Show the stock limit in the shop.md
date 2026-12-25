@@ -19,7 +19,7 @@
 - [x] `npm --prefix frontend test`, `run lint` and `run typecheck` pass.
 - [x] `./gradlew contractTest` passes and leaves no difference.
 - [x] Every Playwright test passes against the stack.
-- [ ] `node .github/scripts/traceability-check.mjs` passes and `pr-gate` is green.
+- [x] `node .github/scripts/traceability-check.mjs` passes and `pr-gate` is green.
 
 **Dependencies:** 83
 
@@ -87,3 +87,16 @@
 - `playwright-best-practices`: locators by role in the page object and web-first assertions.
 
 **Cleaned up:** the Compose project `t84`, its volume and the image `vinyl-shop-app:t84`.
+
+## Review (2026-12-25): APPROVED
+
+No blocking findings. Checked again by the reviewer, on f5d7d22 (the branch with `main` merged in):
+
+- Playwright: 23 of 23 against a stack of this branch (project `r84`, removed), and the new test 20 of 20 with `--repeat-each=20`.
+- Frontend: 258 of 258 unit tests; lint of `frontend/` and `e2e/` clean. The contract tests run in `pr-gate`.
+- Three things broken on purpose, one at a time: the cart not read again after a refusal (6 tests fail), the next page not looking at the stock (2 fail) and the button left on a sold out card (1 fails).
+- Looked at a sold out record and a refused quantity, at 320 and 1280 pixels: no sideways scroll, and the reason is next to the field.
+- The two decisions are accepted: the reason next to the field, and the next page reading the stock so that it does not wait 5 seconds.
+- The four changed tests follow from the requirement, and none checks less than before.
+
+**Nit, no change asked:** `catalogue.ts` decides by the text "Sold out" and the record page by a `soldOut` member. A test notices if that text changes.
