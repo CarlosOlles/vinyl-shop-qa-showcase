@@ -32,9 +32,9 @@
 
 | Scheduled run (01:07 UTC) | Started | Report on Pages | Slack job |
 |---|---|---|---|
-| [51273134268](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51273134268) | 2026-12-23 07:10 UTC | not published | passed |
-| [51535057514](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51535057514) | 2026-12-24 07:21 UTC | published | passed |
-| [51748726482](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51748726482) | 2026-12-25 07:37 UTC | published | passed |
+| [51273134268](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51273134268) | 2026-12-23 07:10 UTC | not published | passed, but posted nothing: the secret did not exist yet |
+| [51535057514](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51535057514) | 2026-12-24 07:21 UTC | published | posted |
+| [51748726482](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51748726482) | 2026-12-25 07:37 UTC | published | posted |
 
 - **Result:** every run started six to six and a half hours late. The documents and the comment in `nightly.yml` say so. The schedule does not change, because GitHub guarantees no time.
 - **Waiting for the owner:** confirm that the Slack message of the run of 2026-12-24 or 2026-12-25 arrived. A green job only shows that Slack accepted it.
