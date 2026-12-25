@@ -13,7 +13,7 @@
 
 **Verification:**
 - [x] `npm --prefix frontend test`, `run lint` and `run typecheck` pass.
-- [ ] `pr-gate` is green.
+- [x] `pr-gate` is green.
 
 **Dependencies:** C7
 
@@ -56,3 +56,7 @@
 - **Skills used:** `test-driven-development` (each test seen failing with the page broken, table above); `incremental-implementation` (the two test files alone first, then the whole suite); `fixing-accessibility` (its rules on focus and announcements: focus on the heading, `status` role and `aria-busy` are checked).
 - **Remaining issues:** none.
 - **Pull request:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/124
+
+## Review (2026-12-25): APPROVED
+
+No blocking findings. Checked again by the reviewer: 220 of 220 frontend tests, lint and type check. Two of the 15 breaks were repeated (the catalogue left busy, and the record page without its `status` role), and each new test failed as the handoff says.
