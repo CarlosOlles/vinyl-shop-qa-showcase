@@ -85,3 +85,5 @@ None was deleted, and the seed is the same.
 - `source-driven-development`: no new library was needed; the lock follows the PostgreSQL and Spring pages already linked in `CartRepository`.
 - `story-to-test-cases`: 29 cases from #132. It found the conflict in `CartApiTest`, which this card did not list.
 - `write-tests`: wrote the four service tests and the API test, and saw each one fail with the shop broken.
+
+- **Pull request:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/138
