@@ -11,7 +11,7 @@ package io.github.carlosolles.vinylshop.domain;
  */
 public enum RecordSort {
     /** From the cheapest to the most expensive. */
-    LOWEST_PRICE,
+    PRICE_ASC,
     /** From the most expensive to the cheapest. */
     PRICE_DESC,
     /** From the earliest release year to the last. */

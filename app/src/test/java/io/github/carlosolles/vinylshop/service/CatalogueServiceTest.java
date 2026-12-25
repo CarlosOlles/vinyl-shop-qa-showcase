@@ -124,7 +124,7 @@ class CatalogueServiceTest {
         // Issue #131, "Choose an order" and "Records with the same price or year": the
         // id that ends the order is ascending also when the price or the year is not.
         return Stream.of(
-                Arguments.of(RecordSort.LOWEST_PRICE, Sort.by(Sort.Order.asc("price"), Sort.Order.asc("id"))),
+                Arguments.of(RecordSort.PRICE_ASC, Sort.by(Sort.Order.asc("price"), Sort.Order.asc("id"))),
                 Arguments.of(RecordSort.PRICE_DESC, Sort.by(Sort.Order.desc("price"), Sort.Order.asc("id"))),
                 Arguments.of(RecordSort.YEAR_ASC, Sort.by(Sort.Order.asc("year"), Sort.Order.asc("id"))),
                 Arguments.of(RecordSort.YEAR_DESC, Sort.by(Sort.Order.desc("year"), Sort.Order.asc("id"))),
