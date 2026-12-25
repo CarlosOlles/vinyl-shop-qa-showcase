@@ -4,18 +4,18 @@
 
 [tag:phase-4] [tag:docs] [tag:S]
 
-**Description:** The README is what a recruiter reads. It should show the shop of v2 and lead to the bug log, which has its first rows.
+**Description:** The README is what a recruiter reads. Task 103 already shows the features, tests and numbers of v2. What is left is the story of a simulated bug, the bug log with its first rows, and the changelog.
 
 **Acceptance criteria:**
-- [ ] The README describes v2, its screenshots are of v2, and one of the bugs is told from the red nightly to the fix with real links.
+- [ ] One of the bugs is told in the README from the red nightly to the fix with real links.
 - [ ] `docs/bug-log.md` has a row for each simulated bug, and every link in it works.
 - [ ] `CHANGELOG.md` has the changes of v2, simulated bugs included.
 
 **Verification:**
-- [ ] Every number and claim about v2 was checked against the repository or a run, and the card says how.
+- [ ] Every new number and claim was checked against the repository or a run, and the card says how.
 - [ ] `pr-gate` is green.
 
-**Dependencies:** 93, 95
+**Dependencies:** 93, 95, 103
 
 **Parent:** None
 
@@ -29,4 +29,5 @@
 **Estimated scope:** S
 
 **Notes:**
+- The status at the top of the README says that v2 is finished but not released. Task 97 changes it when v2.0.0 is out.
 - Reports are deleted after 30 days: keep what the story needs as text or as an image.
