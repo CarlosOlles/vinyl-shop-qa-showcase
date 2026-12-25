@@ -2,13 +2,17 @@ package io.github.carlosolles.vinylshop.domain;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -27,12 +31,16 @@ import org.hibernate.annotations.UuidGenerator;
  *       that line's quantity.</li>
  *   <li>Every quantity is at least 1. Taking a record out is {@link #remove(long)},
  *       never quantity 0.</li>
- *   <li>The {@linkplain #getTotal() total} is the sum of price times quantity,
+ *   <li>The {@linkplain #getSubtotal() subtotal} is the sum of price times quantity,
  *       rounded once, HALF_EVEN, to two decimals.</li>
  *   <li>No change can leave a line with more copies than the record's stock, unless it
  *       already had as many (Task 83, issue #132). The stock may have fallen since the
  *       copies were added: such a cart can be read, lowered and emptied, but not raised.
  *       A cart does not reserve its copies, so two carts can hold the last one.</li>
+ *   <li>A cart has one discount code at most (Task 85, issue #133). The
+ *       {@linkplain #getDiscount(Instant) discount} is calculated from the subtotal on
+ *       every read and never stored, so no change can apply it twice. A code that expires
+ *       in the cart stays there and takes nothing off.</li>
  * </ul>
  * The database does not check the stock: a line above it is valid when the stock falls.
  *
@@ -62,6 +70,11 @@ public class Cart {
     @OneToMany(mappedBy = "cart", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("id")
     private List<CartLine> lines = new ArrayList<>();
+
+    // Lazy, like the record of a line: CartRepository loads it with the cart.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "discount_code_id")
+    private DiscountCode discountCode;
 
     /** A new, empty cart; its id is assigned when it is saved. */
     public Cart() {}
@@ -141,11 +154,52 @@ public class Cart {
      * decimals once, after summing, so per-line rounding cannot lose or add cents.
      * {@code 0.00} for an empty cart.
      */
-    public BigDecimal getTotal() {
+    public BigDecimal getSubtotal() {
         return lines.stream()
                 .map(CartLine::amount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add)
                 .setScale(MONEY_SCALE, RoundingMode.HALF_EVEN);
+    }
+
+    /** The code of this cart, also when it has expired. */
+    public Optional<DiscountCode> getDiscountCode() {
+        return Optional.ofNullable(discountCode);
+    }
+
+    /**
+     * Gives the cart this code, instead of the one it had. The caller refuses a code that
+     * has already expired.
+     */
+    public void applyDiscountCode(DiscountCode code) {
+        discountCode = code;
+    }
+
+    /**
+     * What the code takes off the subtotal at {@code now}, with two decimals and never
+     * negative: {@code 0.00} without a code or with an expired one.
+     */
+    public BigDecimal getDiscount(Instant now) {
+        if (discountCode == null || discountCode.isExpiredAt(now)) {
+            return BigDecimal.ZERO.setScale(MONEY_SCALE);
+        }
+        return discountCode.discountOn(getSubtotal());
+    }
+
+    /**
+     * What the shopper pays at {@code now}: the subtotal minus the discount, never below
+     * {@code 0.00}. Whoever shows several amounts reads them all with the same
+     * {@code now}, so midnight cannot fall between two of them.
+     */
+    public BigDecimal getTotal(Instant now) {
+        return getSubtotal().subtract(getDiscount(now));
+    }
+
+    /**
+     * The total of v1, before any discount. The API still shows this one, because it has no
+     * discount codes yet; Task 86 replaces it with {@link #getTotal(Instant)}.
+     */
+    public BigDecimal getTotal() {
+        return getSubtotal();
     }
 
     private Optional<CartLine> findLine(long recordId) {

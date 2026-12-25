@@ -18,11 +18,12 @@ import org.springframework.data.jpa.repository.Query;
 public interface CartRepository extends JpaRepository<Cart, UUID> {
 
     /**
-     * The cart with its lines and their records, in one query: showing a cart needs
-     * all of them, and loading them lazily would take one query per line. Left
-     * joins, so an empty cart is found too.
+     * The cart with its lines, their records and its discount code, in one query:
+     * showing a cart needs all of them, and loading them lazily would take one query
+     * per line. Left joins, so an empty cart and one without a code are found too.
      */
-    @Query("select c from Cart c left join fetch c.lines l left join fetch l.record where c.id = :id")
+    @Query("select c from Cart c left join fetch c.lines l left join fetch l.record left join fetch c.discountCode"
+            + " where c.id = :id")
     Optional<Cart> findWithLinesById(UUID id);
 
     /**
