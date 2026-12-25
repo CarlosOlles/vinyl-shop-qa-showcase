@@ -2,7 +2,7 @@
 
 The shared rules of the shop's REST API. Every endpoint follows them, the frontend's API client (`frontend/src/api/`) relies on them, and from Phase 1 the Pact contracts (`frontend/pacts/`, D11) and the OpenAPI baseline (`docs/openapi.yaml`, Task 23) freeze them. Once those exist, changing a rule here breaks a contract on purpose: it needs its own PR, a reason, and the owner's approval. The reasoning behind the main choices is in [ADR 0008](adr/0008-api-conventions.md).
 
-Status: agreed in Task 15 and reviewed and approved by the owner on 2026-12-16. Where an endpoint's task decides a detail later, this document says so.
+Status: agreed in Task 15 and reviewed and approved by the owner on 2026-12-16. Where an endpoint's task decides a detail later, this document says so. The rules of v2 are in [section 10](#10-rules-of-v2): agreed in Task 79 and approved by the owner on 2026-12-25.
 
 ## 1. Paths and versioning
 
@@ -137,6 +137,7 @@ No other members. There are no extension members in v1: no `errors` list, no `ti
 | 400 Bad Request | A parameter or body that cannot be converted (`page=abc`, malformed record or cart id), a missing required parameter, an unreadable JSON body, a value outside its allowed range or set (`size=0`, `quantity < 1`, unknown format), or a rule between values (`yearFrom > yearTo`). |
 | 404 Not Found | The record or cart in the path does not exist, the record to add to a cart does not exist, the cart does not hold the item in the path, or the path itself does not exist. |
 | 405 Method Not Allowed | The path exists but not with this method; the `Allow` header lists the methods it has. |
+| 409 Conflict | **New in v2** ([section 10](#10-rules-of-v2)). The request is valid, but the state of the shop refuses it: not enough copies in stock, or a discount code that has expired. |
 | 415 Unsupported Media Type | A request body that is not `application/json`. |
 | 500 Internal Server Error | Anything unexpected. The `detail` is fixed and says nothing about the cause; the full exception is logged on the server. The same applies to every 5xx. |
 | 401, 403 | Not used in v1; reserved for login and roles (v3). |
@@ -195,3 +196,125 @@ Cart operations return the whole cart so the frontend never has to compute a tot
 - It is `no-store` and not `no-cache`, because `no-cache` lets the browser reuse a stored answer on Back without asking the server ([MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control#no-cache)).
 - `CartNoStoreFilter` sets it for the path, so a new cart endpoint gets it without doing anything, and so do the errors Spring MVC answers before reaching a controller (unknown path, 405, 415).
 - It is not in `docs/openapi.yaml`: no client reads it, and it would have to be repeated on every documented response while the undocumented ones (405, 415, 500) would still be missing. `CartControllerTest` guards it instead.
+
+## 10. Rules of v2
+
+The API does not follow these rules yet. Sections 1 to 9 describe what it does today. Each task below builds its part, corrects the sentences above that stop being true, and removes its "not built yet". The reasons are in [ADR 0011](adr/0011-sort-stock-and-discounts-in-the-api.md).
+
+### Sorting the catalogue
+
+*Not built yet: Task 81. Story [#131](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/131).*
+
+`GET /api/records` takes one more optional parameter, `sort`:
+
+| `sort` | Order | Records with the same value |
+|---|---|---|
+| absent or empty (`sort=`) | the default one: as they were added (`id`, ascending) | none: the `id` is unique |
+| `PRICE_ASC` | price, from low to high | `id`, ascending |
+| `PRICE_DESC` | price, from high to low | `id`, ascending |
+| `YEAR_ASC` | release year, from old to new | `id`, ascending |
+| `YEAR_DESC` | release year, from new to old | `id`, ascending |
+| `NEWEST` | the last one added first (`id`, descending). It is not the release year | none: the `id` is unique |
+
+- Every order ends with the `id`, so walking every page returns every record exactly once.
+- Any other value is a 400, also a known one in lower case (`price_asc`). The `detail` is the one of an unknown `format`: `Failed to convert 'sort' with value: 'price_asc'`.
+- It combines with `q`, the filters and the pages. It never changes which records match, so `totalElements` and `totalPages` are the same as without it.
+
+### Not enough stock
+
+*Not built yet: Task 83. Story [#132](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/132).*
+
+A cart cannot get more copies of a record than its stock. The rule looks at the copies that the cart would hold after the request, for `POST /api/carts/{id}/items` and `PUT /api/carts/{id}/items/{recordId}`. When they are too many, the answer is a **409** and the cart does not change:
+
+```json
+{
+  "title": "Conflict",
+  "status": 409,
+  "detail": "Only 3 copies of \"Kind of Blue\" are in stock.",
+  "instance": "/api/carts/3f0b6c1e-8a4d-4f7e-9d2a-5b1c7e9a0d44/items"
+}
+```
+
+| Stock | `detail` |
+|---|---|
+| 2 or more | `Only 3 copies of "Kind of Blue" are in stock.` |
+| 1 | `Only 1 copy of "Kind of Blue" is in stock.` |
+| 0 | `"Kind of Blue" is sold out.` |
+
+- The text has the title and not the `id`, because the page shows it to the shopper. The number is only in the text: there is no extra member.
+- A cart that already holds more than the stock can be read, lowered and emptied, but not raised. With 5 copies in the cart and 3 in stock, a `PUT` of 4 or 3 is accepted, and so is a `PUT` of 5, which changes nothing. A `PUT` of 6 and a `POST` of 1 are a 409.
+- Large quantities get the same 409, also when the copies in the cart plus the new ones pass the largest 32-bit integer (2147483647). Today that sum is a 400. A single `quantity` above that number is still a 400, because the body cannot be read.
+- A 400 or a 404 goes first: the stock is only checked when the request is valid and the cart and the record exist.
+- A cart does not reserve its copies: two carts can hold the last one.
+
+### Discount codes
+
+*Not built yet: Tasks 85 and 86. Story [#133](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/133).*
+
+| Operation | Request | Success |
+|---|---|---|
+| Apply a code, or replace the one of the cart | `POST /api/carts/{id}/discount-code` with `{"code": "VINYL10"}` | `200` with the whole cart |
+| Remove it | `DELETE /api/carts/{id}/discount-code`, without a body | `200` with the whole cart |
+
+- The path is singular, unlike the plural names of section 1, because a cart has one code at most.
+- Capital letters and surrounding spaces do not matter: `"  vinyl10 "` is `VINYL10`. Answers always have the code in capital letters and without those spaces.
+- Applying the same code twice gives the same cart, so repeating this `POST` is safe, unlike the one on `/items`.
+- An empty cart can have a code, and a cart keeps its code when its last record is removed.
+- These requests change the cart, so they wait for each other like the rest of its changes (section 8).
+
+A refused request leaves the cart as it was, with the code that it had:
+
+| Case | Status | `detail` |
+|---|---|---|
+| The code is missing, `null`, empty or only spaces | 400 | `code must not be empty.` |
+| The cart does not exist | 404 | `Cart 3f0b6c1e-8a4d-4f7e-9d2a-5b1c7e9a0d44 was not found.` |
+| The code does not exist | 404 | `Discount code NOPE was not found.` |
+| The code has expired | 409 | `Discount code SUMMER10 has expired.` |
+| `DELETE` on a cart without a code, also when it is repeated | 404 | `The cart has no discount code.` |
+
+- A code with a null character does not exist, so it is a 404 and not a 500: PostgreSQL cannot store it (as in section 6).
+- A client that gets a 404 after applying a code does not know whether the cart or the code is missing. It reads the cart to find out, as it already does when it adds a record.
+
+**The cart.** Every cart endpoint answers with four more members: `subtotal`, `discount`, `discountCode` and `discountCodeExpired`. This cart has a code of 10%:
+
+```json
+{
+  "id": "3f0b6c1e-8a4d-4f7e-9d2a-5b1c7e9a0d44",
+  "items": [
+    { "recordId": 42, "artist": "Miles Davis", "title": "Kind of Blue", "price": "19.99", "quantity": 3, "lineTotal": "59.97" }
+  ],
+  "subtotal": "59.97",
+  "discountCode": "VINYL10",
+  "discountCodeExpired": false,
+  "discount": "6.00",
+  "total": "53.97"
+}
+```
+
+| Member | Meaning | Without a code | With an expired code |
+|---|---|---|---|
+| `subtotal` | the sum of the line totals; it is the `total` of v1 | the same | the same |
+| `discountCode` | the code of the cart, a string | `null` | the code |
+| `discountCodeExpired` | whether that code has expired, a boolean | `false` | `true` |
+| `discount` | what the code takes off, never negative; the page adds the minus sign | `"0.00"` | `"0.00"` |
+| `total` | what the shopper pays: `subtotal` − `discount` | equal to `subtotal` | equal to `subtotal` |
+
+- In an empty cart the three amounts are `"0.00"`, with or without a code.
+- A client that only knows the cart of v1 keeps working: no member is removed or renamed, and `total` is still the amount to pay.
+
+**The amounts.** A code is a whole percentage from 1 to 100, or a fixed amount above `0.00`. The discount is calculated from the subtotal each time the cart is read, and it is never stored.
+
+- **Percentage:** `subtotal` × percentage ÷ 100, rounded once, `HALF_EVEN`, to two decimals. Only the discount is rounded, not each line.
+- **Fixed amount:** the amount of the code, or the `subtotal` when that is lower. So the total is never below `0.00`.
+
+| Subtotal | Code | Before rounding | Discount | Total |
+|---|---|---|---|---|
+| 59.97 | 10% | 5.997 | 6.00 | 53.97 |
+| 24.90 | 15% | 3.735 | 3.74 | 21.16 |
+| 22.50 | 15% | 3.375 | 3.38 | 19.12 |
+| 21.50 | 15% | 3.225 | 3.22 | 18.28 |
+| 50.00 | 5.00 | 5.00 | 5.00 | 45.00 |
+| 5.00 | 5.00 | 5.00 | 5.00 | 0.00 |
+| 3.00 | 5.00 | 5.00 | 3.00 | 0.00 |
+
+**The last day.** A code has a last valid day, which is included, in the time zone `Europe/Madrid`. A code whose last day is 31 January is accepted on that day at 23:59 and refused on 1 February at 00:00. A code that expires inside a cart stays there: `discountCodeExpired` is `true` and it takes nothing off, until the shopper removes or replaces it.
