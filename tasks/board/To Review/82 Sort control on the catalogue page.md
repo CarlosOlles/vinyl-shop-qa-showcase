@@ -40,7 +40,7 @@
 
 ## Handoff (2026-12-25, round 1)
 
-**Pull request:** PR_URL
+**Pull request:** [#139](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/139)
 
 - **What it does:** the filter form has a "Sort by" select with the five orders of the API and "Default order". "Apply" opens the first page in that order and keeps the search and the filters. The order is in the address as `sort`, next to the filters, so the links to other pages, a reload, a shared address and Back keep it. An unknown value is dropped, and the filters next to it still apply.
 - **How:** `sort` is a member of `RecordFilters`, because it goes wherever the filters go. `hasFilters` does not count it: with only an order, the page still says "The catalogue has 3 pages" and not "The results have".
