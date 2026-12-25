@@ -8,7 +8,7 @@
  * `textContent`, never `innerHTML` (docs/api-conventions.md, section 7).
  */
 import type { Cart } from '../api/cart';
-import { errorMessage } from '../api/client';
+import { ApiError, errorMessage } from '../api/client';
 import { renderHeader } from '../layout/header';
 import { element, focusHeading, link } from '../shared/dom';
 import { appRoot } from '../shared/page';
@@ -78,15 +78,23 @@ function createRow(line: CartLineView): Row {
   // in progress, which the answer to another change must not overwrite.
   let settledText = '';
 
-  function showInputError(message: string | null): void {
+  /** @param isInvalid whether the message is about the text that is in the field now */
+  function showInputError(message: string | null, isInvalid = message !== null): void {
     inputError.textContent = message ?? '';
-    if (message === null) {
-      input.removeAttribute('aria-invalid');
-      input.removeAttribute('aria-describedby');
-    } else {
-      input.setAttribute('aria-invalid', 'true');
-      input.setAttribute('aria-describedby', inputError.id);
-    }
+    if (message === null) input.removeAttribute('aria-describedby');
+    else input.setAttribute('aria-describedby', inputError.id);
+    if (isInvalid) input.setAttribute('aria-invalid', 'true');
+    else input.removeAttribute('aria-invalid');
+  }
+
+  /**
+   * Says next to the field why the shop refused a quantity: on a phone, the notice above
+   * the list can be off the screen. The field already shows the real quantity again.
+   */
+  function showRefusal(message: string): void {
+    // Another tab may have taken the record out, and its line is gone.
+    if (item.isConnected) showInputError(message, false);
+    else notify(message, true);
   }
 
   input.addEventListener('change', () => {
@@ -100,6 +108,7 @@ function createRow(line: CartLineView): Row {
     void change(
       () => cartStore.setQuantity(recordId, quantity),
       (cart) => quantityMessage(cart, recordId, title),
+      showRefusal,
     );
   });
   remove.addEventListener('click', (event) => {
@@ -161,10 +170,15 @@ function showCart(cart: Cart | null): void {
   if (focused !== null && !focused.isConnected) focusHeading(heading);
 }
 
-/** Runs a change, then shows the cart it left and announces it. */
+/**
+ * Runs a change, then shows the cart it left and announces it.
+ *
+ * @param showRefusal says that the shop has too few copies; other errors go to the notice
+ */
 async function change(
   action: () => Promise<Cart | null>,
   describe: (cart: Cart | null) => string,
+  showRefusal?: (message: string) => void,
 ): Promise<void> {
   latestChange += 1;
   const thisChange = latestChange;
@@ -183,7 +197,11 @@ async function change(
     // Not the last cart shown: a change before this one may have succeeded
     // without being shown, because this one was already waiting.
     if (thisChange === latestChange) showCart(cartStore.lastConfirmed());
-    notify(changeErrorMessage(error), true);
+    if (showRefusal !== undefined && error instanceof ApiError && error.status === 409) {
+      showRefusal(error.detail);
+    } else {
+      notify(changeErrorMessage(error), true);
+    }
   }
 }
 

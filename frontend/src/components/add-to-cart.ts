@@ -1,9 +1,10 @@
 /**
- * The "Add to cart" button, used on every catalogue card and on the record page,
- * with a line under it that says what happened. Each click adds one copy; clicks
- * are queued by the cart store, so the button stays enabled and keeps the focus.
+ * The "Add to cart" button, used on the catalogue cards and on the record page, with a
+ * line under it that says what happened. Each click adds one copy; clicks are queued by
+ * the cart store, so the button stays enabled and keeps the focus.
  *
- * Sold-out records can be added: stock is not checked in v1 (issue #12).
+ * The pages leave it out for a sold out record. They can be older than the stock, so the
+ * shop decides (docs/api-conventions.md, section 10): when it refuses, the line says why.
  */
 import type { Cart } from '../api/cart';
 import { errorMessage } from '../api/client';

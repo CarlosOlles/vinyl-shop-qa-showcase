@@ -8,7 +8,8 @@
  *   not (an unknown id in localStorage makes every add fail); a change whose answer
  *   is lost is reported as not made, or repeated; a change still waiting to be sent
  *   is lost without a warning when the shopper leaves the page; the next page shows
- *   the cart from before a change that was still on its way.
+ *   the cart from before a change that was still on its way; a change refused for lack of
+ *   stock leaves the count of an old cart, or makes the next page wait for it.
  * - Why this layer: it is logic over the stored id and the API's answers. That a
  *   real browser keeps localStorage between pages is one Playwright case (Task 32).
  * - Real / mocked: the store is real; the API is an in-memory fake that follows
@@ -37,6 +38,8 @@ const UNKNOWN_RECORD_ID = 999;
 class FakeCartApi implements CartApi {
   readonly carts = new Map<string, Map<number, number>>();
   readonly calls: string[] = [];
+  /** Copies in stock by record. A record that is not here never runs out. */
+  readonly stock = new Map<number, number>();
   /** When set, the next request fails with it. */
   failure: Error | null = null;
   /** When set, the next change is applied but its answer is lost. */
@@ -62,7 +65,9 @@ class FakeCartApi implements CartApi {
     await this.request('add');
     const items = this.items(id);
     if (item.recordId === UNKNOWN_RECORD_ID) throw notFound();
-    items.set(item.recordId, (items.get(item.recordId) ?? 0) + item.quantity);
+    const copies = (items.get(item.recordId) ?? 0) + item.quantity;
+    this.checkStock(items, item.recordId, copies);
+    items.set(item.recordId, copies);
     return this.changed(id);
   }
 
@@ -70,6 +75,7 @@ class FakeCartApi implements CartApi {
     await this.request('change');
     const items = this.items(id);
     if (!items.has(recordId)) throw notFound();
+    this.checkStock(items, recordId, quantity);
     items.set(recordId, quantity);
     return this.changed(id);
   }
@@ -78,6 +84,17 @@ class FakeCartApi implements CartApi {
     await this.request('remove');
     if (!this.items(id).delete(recordId)) throw notFound();
     return this.changed(id);
+  }
+
+  async getRecord(recordId: number): Promise<{ stock: number }> {
+    await this.request('record');
+    return { stock: this.stock.get(recordId) ?? Infinity };
+  }
+
+  /** The rule of the API (docs/api-conventions.md, section 10, "Not enough stock"). */
+  private checkStock(items: Map<number, number>, recordId: number, copies: number): void {
+    const stock = this.stock.get(recordId) ?? Infinity;
+    if (copies > stock && copies > (items.get(recordId) ?? 0)) throw notEnoughStock(stock);
   }
 
   private async request(name: string): Promise<void> {
@@ -127,6 +144,14 @@ class FakeCartApi implements CartApi {
 /** One answer for "no such cart", "no such item" and "no such record", as in the real API. */
 function notFound(): ApiError {
   return new ApiError(404, 'Not Found', 'Not found.');
+}
+
+function notEnoughStock(stock: number): ApiError {
+  return new ApiError(
+    409,
+    'Conflict',
+    `Only ${String(stock)} copies of "Kind of Blue" are in stock.`,
+  );
 }
 
 function setup(storedId?: string) {
@@ -708,6 +733,96 @@ describe('cart store: the page after one that was left with a change on its way'
     expect(api.calls).toEqual(['get']);
   });
 
+  it('does not wait for a change refused for lack of stock, even while that page reads the cart', async () => {
+    const { api, items, store, newStore } = await shopWithOneCopy();
+    api.stock.set(1, 3);
+    // The shopper leaves after the refusal and before the page has read the cart again.
+    api.onRequest = () => {
+      api.onRequest = () => {
+        api.calls.length = 0;
+        void newStore()
+          .load()
+          .then((cart) => {
+            shown = quantities(cart);
+          });
+      };
+    };
+    let shown: ReturnType<typeof quantities> | undefined;
+
+    await expect(store.setQuantity(1, 4)).rejects.toMatchObject({ status: 409 });
+    await settle();
+
+    expect(shown).toEqual([[1, 1]]);
+    expect(api.calls).toEqual(['get']);
+    expect(items.get(1)).toBe(1);
+  });
+
+  // Edge case: the page is gone before the refusal arrives, so nobody removes its note. The
+  // stock tells the next page that the change can never be in the cart.
+  it.each<{ name: string; change: (store: CartStore) => Promise<unknown> }>([
+    { name: 'a quantity', change: (store) => store.setQuantity(1, 2) },
+    { name: 'an add', change: (store) => store.add(1) },
+  ])('soon stops waiting for $name above the stock', async ({ change }) => {
+    const { api, store, newStore } = await shopWithOneCopy();
+    api.stock.set(1, 1);
+    api.leavePage = true;
+    void change(store);
+    await settle();
+
+    let shown: ReturnType<typeof quantities> | undefined;
+    void newStore()
+      .load()
+      .then((cart) => {
+        shown = quantities(cart);
+      });
+    await vi.advanceTimersByTimeAsync(500);
+
+    expect(shown).toEqual([[1, 1]]);
+  });
+
+  // Edge cases: the shop accepts these quantities. The first is exactly the stock. The
+  // second is above it, but it lowers a cart that already held more.
+  it.each([
+    { name: 'raised to exactly the stock', stock: 4, before: 1 },
+    { name: 'lowered to one above the stock', stock: 3, before: 5 },
+  ])('still waits for a quantity $name', async ({ stock, before }) => {
+    const { api, items, store, newStore } = await shopWithOneCopy();
+    items.set(1, before);
+    api.stock.set(1, stock);
+    api.leavePage = true;
+    void store.setQuantity(1, 4);
+    await settle();
+
+    const loading = newStore().load();
+    await vi.advanceTimersByTimeAsync(1_000);
+    items.set(1, 4);
+    await vi.advanceTimersByTimeAsync(1_000);
+
+    expect(quantities(await loading)).toEqual([[1, 4]]);
+  });
+
+  // Edge case: not knowing the stock is no reason to show an old cart, or none.
+  it('still waits when the stock cannot be read', async () => {
+    const { api, items, store, newStore } = await shopWithOneCopy();
+    api.leavePage = true;
+    void store.setQuantity(1, 4);
+    await settle();
+
+    const loading = newStore().load();
+    await settle();
+    api.onRequest = () => {
+      api.onRequest = () => {
+        api.failure = new TypeError('Failed to fetch');
+      };
+    };
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(api.calls).toContain('record');
+    items.set(1, 4);
+    await vi.advanceTimersByTimeAsync(1_000);
+
+    expect(quantities(await loading)).toEqual([[1, 4]]);
+  });
+
   it('reads the cart once after a lost change that the page already reported', async () => {
     const { api, store, newStore } = await shopWithOneCopy();
     api.failure = new TypeError('Failed to fetch');
@@ -716,6 +831,52 @@ describe('cart store: the page after one that was left with a change on its way'
 
     expect(quantities(await newStore().load())).toEqual([[1, 1]]);
     expect(api.calls).toEqual(['get']);
+  });
+});
+
+// The shop has 3 copies, and another tab has already put all of them in the cart. The page
+// still counts 1, so without reading the cart again it would go on showing that.
+describe('cart store: a change refused for lack of stock', () => {
+  async function shopWithAnotherTab() {
+    const shop = setup();
+    const { id } = await shop.store.add(1);
+    shop.api.stock.set(1, 3);
+    const otherTab = shop.newStore();
+    await otherTab.load();
+    await otherTab.setQuantity(1, 3);
+    const shown: (Cart | null)[] = [];
+    shop.store.subscribe((cart) => shown.push(cart));
+    return { ...shop, id, shown };
+  }
+
+  it.each<{ name: string; change: (store: CartStore) => Promise<unknown> }>([
+    { name: 'an add', change: (store) => store.add(1) },
+    { name: 'a quantity', change: (store) => store.setQuantity(1, 4) },
+  ])('reports why and publishes the cart of the server after $name', async ({ change }) => {
+    const { store, shown } = await shopWithAnotherTab();
+
+    await expect(change(store)).rejects.toMatchObject({
+      status: 409,
+      detail: 'Only 3 copies of "Kind of Blue" are in stock.',
+    });
+
+    expect(shown.map(quantities)).toEqual([[[1, 3]]]);
+    expect(quantities(store.lastConfirmed())).toEqual([[1, 3]]);
+  });
+
+  // Edge case: the reason is known, so failing to read the cart must not replace it.
+  it('still reports why when the cart cannot be read', async () => {
+    const { api, store, shown } = await shopWithAnotherTab();
+    api.onRequest = () => {
+      api.onRequest = () => {
+        api.failure = new TypeError('Failed to fetch');
+      };
+    };
+
+    await expect(store.setQuantity(1, 4)).rejects.toMatchObject({ status: 409 });
+
+    expect(shown).toEqual([]);
+    expect(quantities(store.lastConfirmed())).toEqual([[1, 1]]);
   });
 });
 

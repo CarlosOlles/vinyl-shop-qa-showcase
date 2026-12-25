@@ -26,7 +26,7 @@ function viewContent(view: RecordView): HTMLElement[] {
         element('p', view.artist, 'artist'),
         price,
         fields,
-        ...addToCart(view.id, view.title),
+        ...(view.soldOut ? [] : addToCart(view.id, view.title)),
       ];
     }
     case 'not-found':

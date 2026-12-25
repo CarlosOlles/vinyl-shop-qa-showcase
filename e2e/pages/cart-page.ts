@@ -9,7 +9,7 @@ export class CartPage {
   readonly total: Locator;
   /** The lines and the total, or the message shown instead of them. */
   readonly content: Locator;
-  /** What happened after the last change: the new quantity, a removal or an error. */
+  /** What happened after the last change: the new quantity, a removal or an error of the cart. */
   readonly status: Locator;
   private readonly page: Page;
 
@@ -40,6 +40,8 @@ export class CartLine {
   readonly quantityLabel: Locator;
   readonly total: Locator;
   readonly removeButton: Locator;
+  /** Why the quantity was not accepted, by the page or by the shop. */
+  readonly quantityError: Locator;
 
   constructor(page: Page, content: Locator, title: string) {
     // `exact`: "Closer" must not also match a longer title that contains it.
@@ -52,6 +54,7 @@ export class CartLine {
     this.quantityLabel = line.getByText(/^Quantity\b/);
     this.total = line.getByTestId('line-total');
     this.removeButton = line.getByRole('button', { name: 'Remove' });
+    this.quantityError = line.getByRole('alert');
   }
 
   /** Types a quantity and leaves the field: the page saves it on `change`, not on every key. */

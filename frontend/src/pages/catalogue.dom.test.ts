@@ -5,7 +5,7 @@
  * - Pyramid layer: unit, with an emulated DOM (Vitest and jsdom, `npm test`).
  * - Risk covered: the page asks for other records than its address says, or shows another
  *   order than the one it asked for; a card or a
- *   link shows the wrong record; an answer with an error status is shown as records, or
+ *   link shows the wrong record; a sold out record can be added to the cart; an answer with an error status is shown as records, or
  *   as nothing; text from the API, error messages included, runs as HTML; "Try again"
  *   does nothing, loses the keyboard focus, or leaves the page loading when it fails too.
  * - Why this layer: it is the code between the logic and the screen, and every answer
@@ -102,8 +102,6 @@ it('asks for the page and the filters of the address and shows the records', asy
         '1979 · Philips · Flamenco · LP',
         '€24.50',
         'Sold out',
-        'Add to cart',
-        '',
       ],
     ]);
   });
@@ -271,9 +269,10 @@ it('shows the error and the button again when trying again fails too', async () 
   expect(document.activeElement?.textContent).toBe('Catalogue');
 });
 
+// Edge case: the last copy. One less, and the card has no button (the first test).
 it('adds the record of the card that was clicked', async () => {
   api
-    .on('GET /api/records?page=0', ok(page([kindOfBlue, laLeyenda])))
+    .on('GET /api/records?page=0', ok(page([kindOfBlue, { ...laLeyenda, stock: 1 }])))
     .on('POST /api/carts', ok(cart('0.00')))
     .on(`POST /api/carts/${CART_ID}/items`, ok(cart('24.50', cartItem(laLeyenda, 1, '24.50'))));
   await openCatalogue('/');

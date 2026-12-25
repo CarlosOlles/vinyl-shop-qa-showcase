@@ -4,7 +4,8 @@
  * - Layer: UI E2E, `@regression` (nightly).
  * - Risk covered: the shopper sees a cart that is not the real one: lost on a reload,
  *   out of date after Back or after leaving a page while a change is being saved, a
- *   record on two lines, or a change lost without a word. Or, on a phone, cannot tell
+ *   record on two lines, or a change lost without a word. Or asks for more copies than
+ *   the stock and is not told why the cart did not change. Or, on a phone, cannot tell
  *   which field a label belongs to.
  * - Why this layer: it needs a real localStorage, page loads, browser cache, DOM and
  *   layout, and only a browser delivers a request whose page is gone. The cart's rules
@@ -206,6 +207,29 @@ test(
     await expect(cartPage.line('Blue Train').quantity).toHaveValue('1');
     // 29.90 + 2 x 29.50
     await expect(cartPage.total).toHaveText('€88.90');
+  },
+);
+
+// Issue #132, scenario "The page after a refused change". Edge case: 13 is one more than the
+// 12 copies in the seed. The only case of this in a browser: it proves that the packaged
+// page, the API and the real stock work together. The variants are in cart.dom.test.ts,
+// cart-store.test.ts and CartTest.
+test(
+  'a quantity above the stock is refused with the reason, and the cart stays as it was',
+  { tag: '@regression' },
+  async ({ seedCart, cartPage }) => {
+    await seedCart([{ title: 'Kind of Blue', quantity: 1 }]);
+    await cartPage.goto();
+
+    await cartPage.line('Kind of Blue').setQuantity(13);
+
+    // The message first: the page shows it after the cart, so what follows is the final state.
+    await expect(cartPage.line('Kind of Blue').quantityError).toHaveText(
+      'Only 12 copies of "Kind of Blue" are in stock.',
+    );
+    await expect(cartPage.line('Kind of Blue').quantity).toHaveValue('1');
+    await expect(cartPage.total).toHaveText('€24.90');
+    await expect(cartPage.header.cartLink).toHaveText('Cart (1)');
   },
 );
 

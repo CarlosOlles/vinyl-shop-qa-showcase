@@ -2,7 +2,7 @@
 
 Which tests prove each acceptance criterion of v1, and at which layer. The criteria are the 45 Gherkin scenarios in the five v1 user stories. **Every scenario has at least one test.** In one of them, a detail is not tested exactly as the story describes it: see [Known gap](#known-gap).
 
-The stories of v2 are added while they are built. [Stock control in the cart](#stock-control-in-the-cart-132) has only the scenarios of the API; the ones of the page come with Task 84.
+The stories of v2 are added while they are built.
 
 The table shows how many scenarios of each story have a test at each layer.
 
@@ -14,7 +14,7 @@ The table shows how many scenarios of each story have a test at each layer.
 | [#11 Accent- and case-insensitive search](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/11) | 8 | 4 | 7 | 0 | 1 | 2 | 1 |
 | [#12 Cart](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/12) | 10 | 10 | 8 | 6 | 6 | 8 | 5 |
 | [#131 Sort the catalogue](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/131) | 10 | 9 | 6 | 0 | 1 | 1 | 1 |
-| [#132 Stock control in the cart](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/132) | 6 | 4 | 1 | 4 | 0 | 1 | 0 |
+| [#132 Stock control in the cart](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/132) | 9 | 7 | 1 | 4 | 2 | 1 | 1 |
 
 ## How to read the tables
 
@@ -120,8 +120,6 @@ The table shows how many scenarios of each story have a test at each layer.
 
 ## Stock control in the cart ([#132](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/132))
 
-Three more scenarios of this story are about the pages. Task 84 builds them and adds their rows: "Sold out records in the shop", "The page after a refused add" and "The page after a refused change".
-
 | Scenario | Tests |
 |---|---|
 | Add up to the stock | **Unit:** [`CartTest`][CartTest] `addingUpToExactlyTheStockIsAccepted`, `addingMoreThanTheStockIsRefusedAndLeavesTheCartUnchanged`, `copiesOfOtherRecordsDoNotCount`; [`CartServiceTest`][CartServiceTest] `addItemRefusesARecordWithStock0` |
@@ -130,6 +128,9 @@ Three more scenarios of this story are about the pages. Task 84 builds them and 
 | A cart that already holds more than the stock | **Unit:** [`CartTest`][CartTest] `aCartAboveTheStockCanBeLoweredOrKept`, `aCartAboveTheStockCannotBeRaised`, `aCartAboveTheStockCanBeEmptied`<br>**Service:** [`CartServiceIntegrationTest`][CartServiceIntegrationTest] `aCartAboveAStockThatFellIsReadAsItIsAndCanBeLowered` |
 | Two requests at the same time | **Service:** [`CartServiceIntegrationTest`][CartServiceIntegrationTest] `ofTwoSimultaneousAddsOfTheLastCopyOneIsRefused` |
 | Carts do not reserve copies | **Service:** [`CartServiceIntegrationTest`][CartServiceIntegrationTest] `theLastCopyCanBeInTwoCarts` |
+| Sold out records in the shop | **Unit:** [`catalogue.dom.test.ts`][catalogue.dom.test.ts] `asks for the page and the filters of the address and shows the records`, `adds the record of the card that was clicked`; [`record-detail.dom.test.ts`][record-detail.dom.test.ts] `says that a record is sold out and has no button to add it`; [`record-detail.test.ts`][record-detail.test.ts] `does not take a record with one copy for a sold out one` |
+| The page after a refused add | **Unit:** [`add-to-cart.dom.test.ts`][add-to-cart.dom.test.ts] `says why the shop refused an add and counts the copies the cart really has`; [`cart-store.test.ts`][cart-store.test.ts] `still reports why when the cart cannot be read`<br>**Contract:** [`cart.pact.test.ts`][cart.pact.test.ts] `gets a 409 with an explanation when the record to add is sold out` |
+| The page after a refused change | **Unit:** [`cart.dom.test.ts`][cart.dom.test.ts] `says why the shop refused a quantity and shows the cart as it really is`, `still says why a quantity was refused when its line is no longer in the cart`; [`cart-store.test.ts`][cart-store.test.ts] `does not wait for a change refused for lack of stock, even while that page reads the cart`<br>**Contract:** [`cart.pact.test.ts`][cart.pact.test.ts] `gets a 409 with an explanation when the quantity is above the stock`<br>**UI:** [`cart.spec.ts`][cart.spec.ts] `a quantity above the stock is refused with the reason, and the cart stays as it was` |
 
 ## Known gap
 
