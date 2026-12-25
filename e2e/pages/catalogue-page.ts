@@ -18,6 +18,8 @@ export interface Filters {
  */
 export class CataloguePage {
   readonly header: Header;
+  /** The title of the page, above the form. */
+  readonly heading: Locator;
   /** Titles of the records on this page, in order. */
   readonly recordTitles: Locator;
   /** The cards of the records on this page, in order. */
@@ -39,6 +41,7 @@ export class CataloguePage {
   constructor(page: Page) {
     this.page = page;
     this.header = new Header(page);
+    this.heading = page.getByRole('heading', { level: 1, name: 'Catalogue' });
     this.form = page.getByRole('search', { name: 'Catalogue' });
     this.results = page.getByRole('region', { name: 'Catalogue' });
     this.recordTitles = this.results.getByRole('heading', { level: 2 });
