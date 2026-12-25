@@ -18,7 +18,7 @@
 **Verification:**
 - [x] `./gradlew build` passes, and `apiRegressionTest` passes against the stack.
 - [x] `./gradlew :app:pitest` stays at or above its threshold.
-- [ ] `node .github/scripts/traceability-check.mjs` passes and `pr-gate` is green. *(The script passes. `pr-gate` runs on the pull request.)*
+- [x] `node .github/scripts/traceability-check.mjs` passes and `pr-gate` is green. *(The script passes. `pr-gate` runs on the pull request.)*
 
 **Dependencies:** 79
 
@@ -80,3 +80,11 @@ The database sorts, filters and cuts the pages in one query, so the slice is the
 - **The API test does not prove that a missing `id` is noticed:** PostgreSQL returned the two equal prices in the right order by chance. `RecordSortTest` proves it.
 - `README.md` still says 45 scenarios. They are the ones of v1, and Task 96 updates the README.
 - Task 83 changes the same three documents. The second one to merge updates its branch and generates `docs/openapi.yaml` again.
+
+## Review (2026-12-25): APPROVED
+
+No blocking findings. Checked again by the reviewer:
+
+- `apiRegressionTest`: 41 of 41, 0 skipped, against a stack of this branch (project `r81`, removed).
+- Two orders broken on purpose: `PRICE_DESC` without the `id`, and `NEWEST` by release year. Each one failed in `RecordSortTest` and in `CatalogueServiceTest`, 4 of 43 in all.
+- **Correction to "Remaining issues":** with only spaces, `sort=%20` answers 200 with the default order, not 400. `sort=%20PRICE_ASC` is accepted, as the handoff says. Both are harmless and need no change.
