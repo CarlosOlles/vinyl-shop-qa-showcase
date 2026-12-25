@@ -76,10 +76,10 @@ public final class RecordSpecifications {
         };
     }
 
-    /** Whether the text column {@code column} contains {@code term}. */
+    /** Whether {@code column} contains {@code term}, both {@link #folded}. */
     private static Predicate contains(CriteriaBuilder cb, Expression<String> column, Expression<String> term) {
         // locate is 1-based; 0 means "not found".
-        return cb.greaterThan(cb.locate(folded(cb, column), cb.lower(term)), 0);
+        return cb.greaterThan(cb.locate(folded(cb, column), folded(cb, term)), 0);
     }
 
     /** {@code lower(unaccent(value))}: the case- and accent-insensitive form compared by the search. */
