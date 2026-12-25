@@ -32,6 +32,8 @@
 
 ## Handoff (2026-12-25, round 1)
 
+- **Pull request:** #126. The box of `pr-gate` above is for the reviewer, once the last run is green.
+
 - **Cause:** the probable cause of the card was right, but it was not the only one. With `min(14rem, 100%)` alone, the page fits at 375 pixels and is still 336 wide at 320: the heading "Catalogue" and the title "Disintegration" (page 3) are single words wider than their line, and the pagination does not wrap.
 - **Fix, in `frontend/src/styles.css`:** `min(14rem, 100%)` in `.record-list`, `overflow-wrap: break-word` in `main`, and `flex-wrap: wrap` in `.pagination`. `main` is shared, so the record and cart pages also break a word that does not fit. Nothing else changes there.
 - **Decision:** at 320 pixels the words break without a hyphen ("Disintegrat-ion"). The alternative was a smaller heading, which would no longer be at 200%.
