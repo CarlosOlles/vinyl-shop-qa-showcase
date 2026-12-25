@@ -99,3 +99,7 @@ To undo it: `gh release delete v1.0.0 --cleanup-tag` removes the release and the
 - **Pull request:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/128
 - **Still open:** the tag and the release (second criterion), and the start from the tag (first verification).
 - **Skills used:** `git-workflow-and-versioning` (annotated tag, changelog written for readers), `documentation-and-adrs` (claims checked against the code), `shipping-and-launch` (checks before the release, and how to undo it). No ADR: the plan already decides the tagged releases.
+
+## Review (2026-12-25): the documents are approved
+
+No blocking findings in `CHANGELOG.md` and `README.md`. The pull request merges now, because the tag needs them in `main`. The card stays in `In Progress` until the owner answers and the release exists.
