@@ -1,3 +1,35 @@
+## Review (round 2, 2026-12-25): CHANGES_REQUESTED
+
+Reviewed at `28d86a6`, level with `main` (`f552c73`). Findings 1 and 2 of round 1 are fixed as they were asked. One required change is left: the limit in the handoff is the same bug, reached with the keyboard.
+
+### Required
+
+1. **Pressing Enter twice still shows an error for a code that was applied** (`frontend/src/pages/cart.ts`, the `submit` listener of `createDiscountCode`).
+   - **Seen** in Chromium against the Compose stack: type `VINYL10` and press Enter twice, 60, 120, 200 or 300 ms apart. With answers delayed by 100 ms, it happens from 120 ms.
+   - **Result:** the same as finding 1 of round 1. The page sends `VINYL10` and then an empty code. The success message is gone, the field is `aria-invalid`, and it says `code must not be empty.`. The code, the discount and the total stay right on the page.
+   - **It does not happen** when the second press comes before the first answer: `VINYL10` is sent twice, and the result is right.
+   - **Cause:** the page emptied the field, not the shopper. The fix recognises two gestures (`event.detail`, `event.repeat`) and not that cause. My round 1 text asked only for "the same gesture", so the worker did what it said.
+   - **Suggested fix:** remember that the page emptied the field after applying a code. Until the shopper edits it, ignore a submit of the empty field, and keep the success message. This also covers the double click and the held Enter once the answer has arrived. Decide whether the two listeners are still worth keeping: they also avoid equal requests before the answer.
+   - **What changes with it:** an empty submit right after a code was applied does nothing, instead of showing the message. A field that the shopper left or made empty must still get the message of the API. The last part of `is sent once by a double click, and its message stays` expects the opposite today, so move that check to a field the page did not empty.
+   - **Test:** in `cart.dom.test.ts`, apply, wait for the answer, and submit again as a new gesture (`detail` 0). Expect one request, the message still there and no error. Then type a text, delete it and submit: the message of the API appears.
+   - It blocks for the same reason as in round 1: the project does not merge a known bug without the owner's yes.
+
+### Checked
+
+- **Finding 1, in Chromium:** `dblclick` with 30 and 60 ms, two clicks 50, 120 and 250 ms apart, and Enter held in the field and on the button. Each sends one request and the success message stays.
+- **Finding 2, in Chromium:** `NOPE` and then `VINYL10`, with answers delayed by 300 ms: no old error is left.
+- **An empty code is still refused:** by click, by Enter and by double click on a new page, and by a click 900 ms after a code was applied. Each sends one empty code and shows the message of the API.
+- **Mutations of the fix:** 6 of 6 fail a test (the click, the repeat, the repeat of any key, every Enter, the old error, a check for an empty field in the page).
+- **Commands:**
+  - `npm --prefix frontend test`: 292 of 292. `run lint` and `run typecheck` pass in `frontend/`.
+  - Playwright against my own stack: 24 of 24.
+  - `traceability-check.mjs` passes.
+  - Not run: `./gradlew contractTest` and the Java tests, because the fix does not touch them. The `contract` job is green on this commit; `build-and-smoke` and `pr-gate` had not finished when I wrote this.
+- **Scope:** the fix changes only `cart.ts`, its test and this card.
+- **Skill record of the worker:** complete, with evidence.
+
+**Skills used in the review:** `code-review-and-quality` (preloaded), `test-driven-development`, `fixing-accessibility`.
+
 ## Review (round 1, 2026-12-25): CHANGES_REQUESTED
 
 Reviewed at `643eb6f`, on top of `main` (`f552c73`). One required change; the rest of the task is good.
