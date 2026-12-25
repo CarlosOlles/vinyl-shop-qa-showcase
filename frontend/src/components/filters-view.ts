@@ -5,15 +5,15 @@
 import type { Facets, RecordSort } from '../api/records';
 
 /**
- * The orders as the shopper reads them, in the order they are offered. "Arrivals", because
- * the newest in the shop is not the one with the latest release year.
+ * The orders as the shopper reads them, in the order they are offered. "Newly added" and
+ * not "newest", which could also mean the latest release year.
  */
 export const SORT_LABELS: Readonly<Record<RecordSort, string>> = {
   PRICE_ASC: 'Price: low to high',
   PRICE_DESC: 'Price: high to low',
   YEAR_ASC: 'Year: old to new',
   YEAR_DESC: 'Year: new to old',
-  NEWEST: 'Newest arrivals first',
+  NEWEST: 'Newly added',
 };
 
 /**

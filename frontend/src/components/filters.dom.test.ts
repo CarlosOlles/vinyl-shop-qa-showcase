@@ -256,7 +256,7 @@ it('offers the orders of the API and opens the address of the chosen one', async
     'Price: high to low': '/?sort=PRICE_DESC',
     'Year: old to new': '/?sort=YEAR_ASC',
     'Year: new to old': '/?sort=YEAR_DESC',
-    'Newest arrivals first': '/?sort=NEWEST',
+    'Newly added': '/?sort=NEWEST',
   };
   await openForm({});
   expect(shownOrder()).toBe('Default order');

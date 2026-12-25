@@ -8,6 +8,8 @@ export interface Filters {
   label?: string;
   style?: string;
   format?: string;
+  /** The order, by the text the shopper reads: "Price: low to high". */
+  sort?: string;
 }
 
 /**
@@ -32,6 +34,8 @@ export class CataloguePage {
   readonly label: Locator;
   readonly style: Locator;
   readonly format: Locator;
+  /** The order of the results. Its options do not wait for the facets. */
+  readonly sort: Locator;
   /** Below the results: "Page 2 of 4" and the links to the pages around it. */
   readonly pagination: Locator;
   readonly nextPage: Locator;
@@ -52,6 +56,7 @@ export class CataloguePage {
     this.label = this.form.getByRole('combobox', { name: 'Label' });
     this.style = this.form.getByRole('combobox', { name: 'Style' });
     this.format = this.form.getByRole('combobox', { name: 'Format' });
+    this.sort = this.form.getByRole('combobox', { name: 'Sort by' });
   }
 
   /** Opens a page of the catalogue, counted from 1 as people see it. */
@@ -65,8 +70,11 @@ export class CataloguePage {
     await this.apply();
   }
 
-  /** Applies filters, keeping the search. Selecting waits until the option has arrived. */
-  async filterBy({ yearFrom, yearTo, label, style, format }: Filters): Promise<void> {
+  /**
+   * Applies filters and the order, keeping the search. Selecting waits until the option
+   * has arrived.
+   */
+  async filterBy({ yearFrom, yearTo, label, style, format, sort }: Filters): Promise<void> {
     const years = { 'Year from': yearFrom, 'Year to': yearTo };
     for (const [name, value] of Object.entries(years)) {
       if (value !== undefined) await this.form.getByRole('textbox', { name }).fill(value);
@@ -74,6 +82,7 @@ export class CataloguePage {
     if (label !== undefined) await this.label.selectOption(label);
     if (style !== undefined) await this.style.selectOption(style);
     if (format !== undefined) await this.format.selectOption(format);
+    if (sort !== undefined) await this.sort.selectOption({ label: sort });
     await this.apply();
   }
 
