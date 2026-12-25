@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.github.carlosolles.vinylshop.support.PostgresTestcontainer;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -25,7 +26,8 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
  * {@code /v3/api-docs}, which the OpenAPI baseline (Task 23) and the API tests'
  * response validation (Task 30) read: a create documented as 200, an amount
  * described as a number, members not marked required (a response without them would
- * then pass validation), an undocumented 400, 404 or 409, a quantity without its minimum.
+ * then pass validation), an undocumented 400, 404 or 409, a quantity without its minimum,
+ * an example of an amount that breaks its own pattern (Task 102).
  *
  * <p><b>Why this layer:</b> springdoc generates the spec at runtime from the
  * annotations, so only a running context shows it.
@@ -82,6 +84,25 @@ class CartApiDocsTest {
                         json.assertThat().extractingPath(operation + ".responses['201'].headers.Location").isNotNull();
                     }
                 });
+    }
+
+    /**
+     * All the schemas, not only the cart's: swagger-core reads an example as JSON, so any
+     * amount that ends in 0 can lose it ("6.00" was published as "6.0").
+     */
+    @Test
+    void everyExampleOfAnAmountHasTwoDecimals() {
+        assertThat(mvc.get().uri("/v3/api-docs"))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.components.schemas.*.properties.*[?(@.pattern)]")
+                .asArray()
+                // Only amounts have a pattern: the five of the cart, and the price of a record
+                // in the list and in its detail.
+                .hasSize(7)
+                .allSatisfy(amount -> assertThat(((Map<?, ?>) amount).get("example"))
+                        .asString()
+                        .matches("\\d+\\.\\d{2}"));
     }
 
     @Test

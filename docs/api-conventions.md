@@ -272,11 +272,13 @@ A refused request leaves the cart as it was, with the code that it had:
 | Case | Status | `detail` |
 |---|---|---|
 | The code is missing, `null`, empty or only spaces | 400 | `code must not be empty.` |
+| The code has more than 50 characters | 400 | `code must have at most 50 characters.` |
 | The cart does not exist | 404 | `Cart 3f0b6c1e-8a4d-4f7e-9d2a-5b1c7e9a0d44 was not found.` |
 | The code does not exist | 404 | `Discount code NOPE was not found.` |
 | The code has expired | 409 | `Discount code SUMMER10 has expired.` |
 | `DELETE` on a cart without a code, also when it is repeated | 404 | `The cart has no discount code.` |
 
+- The 50 characters are counted in the code as it is stored: in capital letters and without the spaces around it. A code of exactly 50 that does not exist is a 404.
 - A code with a null character does not exist, so it is a 404 and not a 500: PostgreSQL cannot store it (as in section 6).
 - A client that gets a 404 after applying a code does not know whether the cart or the code is missing. It reads the cart to find out, as it already does when it adds a record.
 
