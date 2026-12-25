@@ -76,7 +76,16 @@ Pull request: https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/147
 
 ### The bug
 
-A refactor of `Cart` that keeps the discount in a field, so that it is not calculated again on every read. Adding, changing or removing a record updates the field, and the update adds the discount of the new subtotal to the old amount instead of replacing it. With 10% off, going from one copy of 20.00 to two gives a discount of 6.00 instead of 4.00.
+A refactor of `Cart` that keeps the discount in a field, so that it is not calculated again on every read. Adding, changing or removing a record updates the field, and the update adds the discount of the new subtotal to the old amount instead of replacing it. The amounts depend on whether the discount was read before the change, on the same object. Going from one copy of 20.00 to two, with 10% off:
+
+| Where | Discount | Total |
+|---|---|---|
+| Correct | 4.00 | 36.00 |
+| In the shop, answer to the change | 8.00 | 32.00 |
+| In the shop, next read of the cart | 4.00 | 36.00 |
+| In the unit test, which reads the discount first | 6.00 | 34.00 |
+
+In the shop every request loads the cart again, so the field starts empty: the update calculates the discount of the new subtotal and adds it once more. The shopper sees it twice, never three times, and only until the page is loaded again. Adding and removing a record do the same, and so does a code with a fixed amount.
 
 ### Trial, before the pull request
 
@@ -111,7 +120,7 @@ but was:
 
 - `CartServiceIntegrationTest` `theDiscountCodeStaysInTheCartAndFollowsItsSubtotal` failed 10 seconds later: `"2.00"` expected, `"4.00"` found.
 - 519 tests, 2 failed. The API and UI smoke tests did not run, because the build stops before them.
-- **Time to detection:** pushed at 14:57:23 UTC, the unit test failed at 14:59:39, `build-and-smoke` was red at 15:00:01 and `pr-gate` at 15:00:21. That is 3 minutes from the push to the red check.
+- **Time to detection:** pushed at 14:57:26 UTC, the unit test failed at 14:59:39, `build-and-smoke` was red at 15:00:01 and `pr-gate` at 15:00:21. That is 3 minutes from the push to the red check.
 
 ### Fix
 
@@ -138,3 +147,15 @@ A new commit in the same pull request, with no rewritten history. The discount i
 - `git-workflow-and-versioning`: the bug, the fix and the records are separate commits, and nothing was force-pushed.
 - `documentation-and-adrs`: the row and this handoff. No ADR, because no decision changes.
 - `incremental-implementation`: trial, bug, red run, fix and records, each checked before the next.
+
+
+## Handoff (round 2, 2026-12-25)
+
+Only texts change. Both required points and the nit of the review are done.
+
+- **Amounts tried again** on `fe51553`, in a temporary worktree that is removed, with a temporary test through `CartService` and PostgreSQL that printed them. The review is right: 32.00 after the change and 36.00 on the next read. It also showed the double discount after adding and after removing a record, and with `WELCOME5`.
+- **`docs/bug-log.md`:** the row says what the shopper saw, and "There are no entries yet" is gone.
+- **Description of the pull request:** same correction.
+- **This card:** "The bug" of round 1 has the amounts of the shop and of the unit test, and the time of the push is the one of GitHub.
+- **Tests:** none changed. The Java suite was not repeated, because no code changed since its last run (519 of 519). `traceability-check.mjs` passes. The result of `pr-gate` for this round is in the pull request.
+- **Skills used:** `test-driven-development` (the bug was reproduced before its amounts were written), `documentation-and-adrs` (each number checked against that run), `git-workflow-and-versioning` (one new commit, no force-push).

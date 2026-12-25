@@ -4,11 +4,9 @@ Which test caught each bug, at which layer, and how long it took. The log shows 
 
 **The bugs in this log are on purpose.** From v2 on, some pull requests put a bug into the shop to test the test suites ([the bugs](../vinyl-shop-qa-showcase-plan.md#6-simulating-developer-bugs), [the rules](simulated-bugs.md)). Those pull requests look like normal work, and this log says which ones they were. Each bug gets its row in the pull request that fixes it, so a bug that is still in `main` is not here yet: its card on the [board](../tasks/board/) says it.
 
-**There are no entries yet:** v1 has no injected bugs.
-
 | Bug | PR that introduced it | Test and layer that caught it | Where (PR / nightly) | Time to detection |
 |---|---|---|---|---|
-| Simulated: the discount code was taken off again each time a quantity changed, so two copies of 20.00 with 10% off cost 34.00 and not 36.00 | [#147](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/147), fixed in the same pull request | [`CartTest`](../app/src/test/java/io/github/carlosolles/vinylshop/domain/CartTest.java) `changingAQuantityDoesNotApplyTheDiscountTwice`, unit. `CartServiceIntegrationTest` failed too | PR | 3 minutes |
+| Simulated: after any change of the records in a cart with a discount code, the cart showed the discount twice. Two copies of 20.00 with 10% off cost 32.00 instead of 36.00, until the page was loaded again | [#147](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/147), fixed in the same pull request | [`CartTest`](../app/src/test/java/io/github/carlosolles/vinylshop/domain/CartTest.java) `changingAQuantityDoesNotApplyTheDiscountTwice`, unit. `CartServiceIntegrationTest` failed too | PR | 3 minutes |
 
 ## How to fill in a row
 
