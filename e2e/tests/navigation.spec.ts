@@ -1,16 +1,19 @@
 /**
- * Moving through the catalogue: pages, records and their addresses, also on a narrow
- * screen with large text.
+ * Moving through the catalogue: pages, records, their addresses and the way back, also on
+ * a narrow screen with large text.
  *
  * - Layer: UI E2E, `@regression` (nightly).
  * - Risk covered: an address does not lead back to what it showed, so a reload, a
- *   bookmark or a shared link opens the wrong page or record. On a
+ *   bookmark or a shared link opens the wrong page or record. Back loses the shopper's
+ *   place in the list, or another page of it opens halfway down. On a
  *   phone with large text, the page is wider than the screen and has to be scrolled
  *   sideways to read each line.
  * - Why this layer: only a real browser proves the links, the address bar, the reload
  *   and the rendering together. The rules (which page an address asks for, how a record
  *   is shown) are unit tested (catalogue.test.ts, record-detail.test.ts). Only a
- *   browser calculates the layout: the emulated DOM of the unit tests has no sizes.
+ *   browser calculates the layout and has a history with scroll positions: the emulated
+ *   DOM of the unit tests has neither, so catalogue-position.dom.test.ts covers only when
+ *   the page decides to move.
  * - Real: everything (packaged frontend, API, PostgreSQL). Mocked: nothing.
  * - Data: the catalogue seed (V3__seed_catalogue.sql), which no test modifies.
  */
@@ -69,6 +72,31 @@ test(
     await newTab.reload();
     await expect(sharedRecord.title).toHaveText('Maiden Voyage');
     await expect(sharedRecord.price).toHaveText('€24.00');
+  },
+);
+
+// Found by explore-feature at C7. The list arrives after the page, too late for the browser
+// to restore the position itself. Edge cases: the last record, on a phone, is the furthest
+// from the top; and the next page is opened from the restored place, at its end.
+test(
+  'Back returns to the opened record, and the next page starts at the top',
+  { tag: '@regression' },
+  async ({ page, cataloguePage, recordPage, goBackWithReload }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    await cataloguePage.goto(2);
+    await expect(cataloguePage.recordTitles).toHaveCount(20);
+    const lastTitle = cataloguePage.recordTitles.last();
+    const title = await lastTitle.innerText();
+    await lastTitle.getByRole('link').click();
+    await expect(recordPage.title).toHaveText(title);
+
+    await goBackWithReload();
+    await expect(lastTitle).toHaveText(title);
+    await expect(lastTitle).toBeInViewport();
+
+    await cataloguePage.nextPage.click();
+    await expect(cataloguePage.pagination).toContainText('Page 3 of 4');
+    await expect(cataloguePage.heading).toBeInViewport();
   },
 );
 
