@@ -73,3 +73,31 @@ After `cfa59fa`, `main` only got the sign-off of C9 (`9e5b9ed`), so the numbers 
 **Pull request.** [#150](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/150). `pr-gate` is green in run 51804617028. The README was seen on GitHub in this branch: every image loads and the tables are readable.
 
 **Remaining.** The status at the top of the README has to change when v2.0.0 is released (Task 97); card 96 says it too. The changelog is left for Task 96.
+
+
+## Review report (round 1): APPROVED
+
+Reviewed at `488c6f0`, with `main` at `9e5b9ed`. No blocking findings.
+
+**Numbers, each checked again at its source**
+- Tests: the live pyramid page of `cfa59fa` gives 638 tests and 936 cases, and the same tests per layer as the README and the `alt` text.
+- Coverage and mutation, from the artifacts of nightly 51801381014: JaCoCo 364 of 370 lines and 104 of 114 branches; Vitest 755 of 771 lines and 367 of 379 branches; PIT 109 of 115, 6 without coverage, test strength 100%. The README names that run, its date and its commit. The minimums are those of `CONSTRAINTS.md`.
+- Durations: 3 min 53 s (nightly, started by hand) and 3 min 19 s (push to `main`), from the times of the runs.
+- Scenarios: counted in the eight GitHub issues, 45 of v1 and 29 of v2, 74 in total.
+- The latest release is v1.0.0.
+
+**Images.** The ten new ones were opened. Each one matches its `alt` text, shows v2 and has no personal data. The two Slack images did not change and are labelled as v1.
+
+**Text.** The claims about the layers were compared with the tests: requests at the same time in `CartServiceIntegrationTest`; reload, Back and narrow screens in `e2e/tests`. The two tests of the 50 characters exist in `CartControllerTest`. Card 96 keeps only what is left.
+
+**Checks run**
+- `node .github/scripts/traceability-check.mjs`: passes, 311 references in 74 scenarios.
+- `node --test .github/scripts/*.test.mjs`: 108 of 108.
+- A script over the README: 47 different links, anchors and images, none broken.
+- No code changed, so the other suites were not run locally; `pr-gate` ran them.
+
+**Scope and secrets.** Only owned paths changed, and there are no secrets in the diff.
+
+**Skill record of the worker.** Present, with evidence, and right for a change of documentation.
+
+**Skills used in the review.** documentation-and-adrs, fixing-accessibility, playwright-best-practices; code-review-and-quality was preloaded.
