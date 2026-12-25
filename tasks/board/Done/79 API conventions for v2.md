@@ -1,3 +1,27 @@
+## Review report (round 1, 2026-12-25): APPROVED
+
+Reviewed at `1d00824` (PR #136). No blocking findings.
+
+### Checked
+
+- **Amounts:** recalculated with an own script in whole cents, `HALF_EVEN`. The seven rows of the table (also the column before rounding) and both example carts are right, and so is the 20.00 to 40.00 scenario of #133. The table has all the rows of the story, plus the one of the example cart.
+- **Stories #131 to #133 and "Questions of Phase 4":** every scenario that concerns the API has a rule, and none says something else. The only exception to "however large" (one `quantity` above 2147483647 is a 400) is written, and the owner accepted it.
+- **Sections 1 to 9 and the code of today:** the names, the money pattern, `null` for a missing value, the 404 of a repeated `DELETE` and `no-store` still hold. In `CartService` the sum that does not fit is a 400 today, as the text says. `format` is an enum `@RequestParam`, so `sort` can work and fail in the same way. The sentences that v2 makes false are left to cards 81, 83 and 86, and section 10 says so.
+- **RFC 9110:** read sections 9.3.4 (201 when a `PUT` creates, 200 or 204 when it changes) and 15.5.10 (conflict with the current state that the user may solve). The ADR describes both correctly.
+- **ADR 0011:** follows the format of the others, is in the index, and has the alternatives with their reasons. Its trial of the pact and of the object member was not repeated; Task 86 has a criterion for it.
+- **Approval:** the answer of the owner is in this card.
+- **Skills record of the worker:** present, with evidence for the three skills.
+- **Scope:** only the owned paths change. No secrets.
+- **Tests:** only documents change, so no suite was run locally. `traceability-check.mjs` passes: 201 references in 45 scenarios. The merge waits for `pr-gate`.
+
+### Notes (no action needed)
+
+- FYI: the description of the PR still says "do not merge yet". It was written before the owner's answer, which is in this card. The squash commit does not use that text.
+
+**Skills invoked:** `api-and-interface-design`, `documentation-and-adrs`; `code-review-and-quality` (preloaded).
+
+---
+
 # Task 79: API conventions for v2
 
 **Priority:** HIGH
