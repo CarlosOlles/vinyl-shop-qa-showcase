@@ -145,8 +145,8 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - [ ] 97 Release v2.0.0 *(owner confirms the release)*
 - [x] 98 Catalogue fits a narrow screen with large text *(LOW; found by C7, not a C8 prerequisite)*
 - [ ] 99 Back returns to the same place in the catalogue *(LOW; found by C7, not a C8 prerequisite)*
-- [ ] 100 Missing search tests found at C7 *(LOW; found by C7, not a C8 prerequisite)*
-- [ ] 101 Missing page tests found at C7 *(LOW; found by C7, not a C8 prerequisite)*
+- [x] 100 Missing search tests found at C7 *(LOW; found by C7, not a C8 prerequisite)*
+- [x] 101 Missing page tests found at C7 *(LOW; found by C7, not a C8 prerequisite)*
 
 ### Gates
 | Checkpoint | Waits for | Blocks |

@@ -9,7 +9,7 @@ The table shows how many scenarios of each story have a test at each layer.
 | [#8 Catalogue with pagination](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/8) | 8 | 7 | 5 | 5 | 1 | 3 | 2 |
 | [#9 Record detail](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/9) | 7 | 5 | 3 | 2 | 2 | 3 | 2 |
 | [#10 Combinable catalogue filters](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/10) | 12 | 8 | 10 | 3 | 3 | 4 | 3 |
-| [#11 Accent- and case-insensitive search](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/11) | 8 | 4 | 7 | 0 | 1 | 1 | 1 |
+| [#11 Accent- and case-insensitive search](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/11) | 8 | 4 | 7 | 0 | 1 | 2 | 1 |
 | [#12 Cart](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/12) | 10 | 10 | 8 | 6 | 6 | 8 | 5 |
 
 ## How to read the tables
@@ -40,7 +40,7 @@ The table shows how many scenarios of each story have a test at each layer.
 | Page past the last one | **Unit:** [`CatalogueServiceTest`][CatalogueServiceTest] `pageWhoseOffsetDoesNotFitAnIntIsEmptyWithTheRealTotals`; [`catalogue.dom.test.ts`][catalogue.dom.test.ts] `links to the last page from one that does not exist`<br>**Slice:** [`RecordControllerTest`][RecordControllerTest] `pagePastTheLastOneIsAnEmpty200WithTheTotals`<br>**Service:** [`CatalogueServiceIntegrationTest`][CatalogueServiceIntegrationTest] `pagePastTheLastOneIsEmptyWithTheTotals`<br>**API:** [`CatalogueApiTest`][CatalogueApiTest] `walkingThePagesOfAFilterFindsEveryMatchOnce` |
 | Invalid page or size is rejected | **Slice:** [`RecordControllerTest`][RecordControllerTest] `invalidPageOrSizeIsA400NamingTheParameter`<br>**API:** [`CatalogueApiTest`][CatalogueApiTest] `rejectsAnInvalidParameter` |
 | Catalogue page in the browser keeps the page on reload | **Unit:** [`catalogue.test.ts`][catalogue.test.ts] `maps the one-based page people see to the zero-based API page`; [`catalogue.dom.test.ts`][catalogue.dom.test.ts] `asks for the page and the filters of the address and shows the records`<br>**UI:** [`navigation.spec.ts`][navigation.spec.ts] `reloading page 2 of the catalogue shows the same records` |
-| Catalogue page shows an error state when the API fails | **Unit:** [`catalogue.test.ts`][catalogue.test.ts] `shows the API's detail for a Problem Details error`; [`catalogue.dom.test.ts`][catalogue.dom.test.ts] `shows an error instead of records when the API answers with an error status`, `shows the detail of an error as text, never as HTML`, `offers to try again when the records cannot be loaded, and then shows them`<br>**UI:** [`try-again.spec.ts`][try-again.spec.ts] `Try again loads the records once the API answers` |
+| Catalogue page shows an error state when the API fails | **Unit:** [`catalogue.test.ts`][catalogue.test.ts] `shows the API's detail for a Problem Details error`; [`catalogue.dom.test.ts`][catalogue.dom.test.ts] `shows an error instead of records when the API answers with an error status`, `shows the detail of an error as text, never as HTML`, `offers to try again when the records cannot be loaded, and then shows them`, `shows the error and the button again when trying again fails too`<br>**UI:** [`try-again.spec.ts`][try-again.spec.ts] `Try again loads the records once the API answers` |
 
 ## Record detail ([#9](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/9))
 
@@ -75,8 +75,8 @@ The table shows how many scenarios of each story have a test at each layer.
 
 | Scenario | Tests |
 |---|---|
-| Search matches artist and title | **Slice:** [`RecordSearchTest`][RecordSearchTest] `searchMatchesTheTitle`, `searchMatchesTheArtist`<br>**Contract:** [`records.pact.test.ts`][records.pact.test.ts] `gets the records that match a search` |
-| Search ignores case and accents | **Slice:** [`RecordSearchTest`][RecordSearchTest] `artistSearchIgnoresCaseAndAccents`, `titleSearchIgnoresCaseAndAccents` |
+| Search matches artist and title | **Slice:** [`RecordSearchTest`][RecordSearchTest] `searchMatchesTheTitle`, `searchMatchesTheArtist`, `searchDoesNotLookInTheLabel`, `searchDoesNotLookInTheStyle`<br>**Contract:** [`records.pact.test.ts`][records.pact.test.ts] `gets the records that match a search` |
+| Search ignores case and accents | **Slice:** [`RecordSearchTest`][RecordSearchTest] `artistSearchIgnoresCaseAndAccents`, `titleSearchIgnoresCaseAndAccents`<br>**API:** [`CatalogueApiTest`][CatalogueApiTest] `searchWithAnAccentInTheAddressFindsTheSameRecordsAsWithoutIt` |
 | Search ignores extra spaces | **Unit:** [`SearchTermNormaliserTest`][SearchTermNormaliserTest] `trimsAndCollapsesWhitespace`<br>**Slice:** [`RecordSearchTest`][RecordSearchTest] `extraSpacesFindTheSameRecordsAsSingleSpaces` |
 | Special characters are matched literally | **Slice:** [`RecordSearchTest`][RecordSearchTest] `slashMatchesLiterally`, `apostropheMatchesLiterallyAndDoesNotBreakTheQuery`, `percentMatchesLiterally`, `underscoreMatchesLiterally`, `fullWidthPercentMatchesLiterally`, `fullWidthUnderscoreMatchesLiterally`, `fullWidthBackslashMatchesLiterally`, `nullCharacterMatchesNothing` |
 | Empty or blank search returns the whole catalogue (D9) | **Unit:** [`SearchTermNormaliserTest`][SearchTermNormaliserTest] `absentEmptyOrBlankIsNoSearch`; [`query.test.ts`][query.test.ts] `treats empty values as not filtered: %s`<br>**Slice:** [`RecordSearchTest`][RecordSearchTest] `emptyOrBlankTermIsTheWholeCatalogue`, `blankTermStillAppliesTheFilters`; [`RecordControllerTest`][RecordControllerTest] `emptyFilterValuesMeanNoFilter` |
