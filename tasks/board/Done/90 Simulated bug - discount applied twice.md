@@ -1,3 +1,21 @@
+## Review (round 2, 2026-12-25): APPROVED
+
+Reviewed at `3ecd08d`. Round 1 accepted the rest, so this round checks the corrected texts. No findings.
+
+- **Amounts:** the row, the description of the pull request and this card say 32.00 after the change and 36.00 on the next read. They match what round 1 measured on `fe51553`, and the code of that commit. 6.00 and 34.00 are now only in this card, as the amounts of the unit test.
+- **Scope of the bug:** "after any change of the records" is right: adding, changing and removing all call the wrong update.
+- **Times:** GitHub received the push at 14:57:26 UTC. `build-and-smoke` was red at 15:00:01 and `pr-gate` at 15:00:21, 2 min 55 s later. "3 minutes" is right.
+- **`docs/bug-log.md`:** "There are no entries yet" is gone, and the row of 89 is unchanged. `tasks/plan.md` keeps the tick of 89.
+- **Scope of the change:** only the owned paths. `app/`, `frontend/`, `api-tests/`, `e2e/` and `.github/` are identical to `main`, so `Cart.java` and every test are too. No secrets, and nothing to review for security or performance.
+- **Skill record:** present, with evidence, and it covers the change.
+
+### Validation
+
+- `./gradlew :app:test --tests '*CartTest' --tests '*CartServiceIntegrationTest' --rerun`: 68 of 68, 0 skipped. The full suite was not repeated locally.
+- `node .github/scripts/traceability-check.mjs` passes.
+- `pr-gate` is green on `3ecd08d`, and the branch is up to date with `main`.
+- Skills invoked: `documentation-and-adrs`, `git-workflow-and-versioning`, `test-driven-development`; `code-review-and-quality` preloaded.
+
 ## Review (round 1, 2026-12-25): CHANGES_REQUESTED
 
 Reviewed at `902c70a`. The exercise itself is right. The bug log describes the wrong damage for the shopper, and that row is the result of this task.
