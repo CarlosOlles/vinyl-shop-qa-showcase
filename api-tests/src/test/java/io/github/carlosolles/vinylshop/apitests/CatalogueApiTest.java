@@ -7,7 +7,9 @@ import static org.hamcrest.Matchers.equalTo;
 import io.github.carlosolles.vinylshop.apitests.support.OpenApiValidation;
 import io.github.carlosolles.vinylshop.apitests.support.ProblemDetails;
 import io.restassured.path.json.JsonPath;
+import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -23,15 +25,15 @@ import org.junit.jupiter.params.provider.ValueSource;
  *
  * <p><b>Layer:</b> API end-to-end (REST Assured over real HTTP against a running app).
  *
- * <p><b>Risk covered:</b> parts that work alone but not together. Search, filters
- * and pagination end in one query plus a count, so a wrong combination loses or
- * repeats records on some page. A search term with an accent that the server decodes
+ * <p><b>Risk covered:</b> parts that work alone but not together. Search, filters,
+ * order and pagination end in one query plus a count, so a wrong combination loses,
+ * repeats or misplaces records on some page. A search term with an accent that the server decodes
  * with the wrong charset, so it finds nothing. Also an answer that no longer matches the
  * published contract, checked on every request by {@link OpenApiValidation}.
  *
  * <p><b>Why this layer:</b> the variants of each rule (accents, wildcards, year
- * bounds, page sizes) are covered in {@code :app} by {@code RecordSearchTest},
- * {@code RecordFilterTest} and {@code RecordControllerTest}. Only here do query
+ * bounds, each order, page sizes) are covered in {@code :app} by {@code RecordSearchTest},
+ * {@code RecordFilterTest}, {@code RecordSortTest} and {@code RecordControllerTest}. Only here do query
  * string, controller, SQL and JSON of the packaged app run in one request.
  *
  * <p><b>Real vs mocked:</b> nothing is mocked. The tests only read the seeded
@@ -95,6 +97,25 @@ class CatalogueApiTest {
 
         assertThat(walk(Map.of("style", "Rock", "format", "LP"), 5, matches.size()))
                 .containsExactlyElementsOf(matches);
+    }
+
+    @Test
+    void walkingThePagesOfASortedFilterFindsEveryMatchOnceInOrder() {
+        List<Map<String, Object>> matches = wholeCatalogue().stream()
+                .filter(record -> "Rock".equals(record.get("style")) && "LP".equals(record.get("format")))
+                .sorted(Comparator.comparing(CatalogueApiTest::price).reversed()
+                        .thenComparing(CatalogueApiTest::id))
+                .toList();
+        // Edge case: records with the same price go by id, ascending although the price is
+        // descending. Without two of them, a tie-breaker in the wrong direction would pass.
+        // A missing one can still pass here, because PostgreSQL may return ties by id by
+        // chance: RecordSortTest in :app catches that.
+        assertThat(matches.stream().map(CatalogueApiTest::price).distinct().count())
+                .as("different prices: fewer than the matches, so at least two share one")
+                .isLessThan(matches.size());
+
+        assertThat(walk(Map.of("style", "Rock", "format", "LP", "sort", "PRICE_DESC"), 5, matches.size()))
+                .containsExactlyElementsOf(matches.stream().map(record -> record.get("id")).toList());
     }
 
     @Test
@@ -224,6 +245,15 @@ class CatalogueApiTest {
 
     private static boolean contains(Map<String, Object> record, String text) {
         return (record.get("artist") + "\n" + record.get("title")).toLowerCase(Locale.ROOT).contains(text);
+    }
+
+    /** The price as a number: the API sends it as text, and as text 9.90 is more than 100.00. */
+    private static BigDecimal price(Map<String, Object> record) {
+        return new BigDecimal((String) record.get("price"));
+    }
+
+    private static long id(Map<String, Object> record) {
+        return ((Number) record.get("id")).longValue();
     }
 
     private static int year(Map<String, Object> record) {

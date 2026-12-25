@@ -70,14 +70,14 @@ The response is this envelope:
 
 - A page past the last one is not an error: `200` with `"content": []` and the totals of the whole result. That includes page numbers so large that `page × size` does not fit the database offset (`page=2147483647`): the catalogue answers them without querying the page. A `page` too large for a 32-bit integer is a conversion error, 400.
 - No match (for example filters that exclude everything) is not an error either: `200`, `"content": []`, `"totalElements": 0`, `"totalPages": 0`.
-- The order is deterministic and always ends with the record `id` as a tie-breaker, so walking every page returns every item exactly once. v1 has no `sort` parameter (sorting is v2); the catalogue's default order is ascending `id`, the order records were added (Task 17). It is documented on the endpoint and does not depend on the database collation, so the first page is the same on every environment.
+- The order is deterministic and always ends with the record `id` as a tie-breaker, so walking every page returns every item exactly once. The catalogue's default order is ascending `id`, the order records were added (Task 17), and the client can ask for another one with `sort` ([section 10](#sorting-the-catalogue)). The orders are documented on the endpoint and do not depend on the database collation, so the first page is the same on every environment.
 - The envelope is the API's own DTO, not Spring Data's `Page` serialised as is: its JSON is not a stable format (Spring Data warns against it and its `PagedModel` nests the numbers under a `page` object).
 - The frontend shows pages one-based (`/?page=2`); one unit-tested function maps between the two (Task 24).
 
 ## 6. Query parameters and filters
 
 - Parameter names are camelCase (`yearFrom`, `yearTo`, `label`, `style`, `format`, `q`).
-- Filters combine with AND, and with pagination.
+- Filters combine with AND, and with pagination. `sort` is not a filter: it changes the order, never which records match ([section 10](#sorting-the-catalogue)).
 - A range is inclusive on both bounds, and either bound may be given alone; equal bounds are a one-year range. `yearFrom` greater than `yearTo` → 400, with a `detail` naming both values (`yearFrom (1990) must not be greater than yearTo (1980).`).
 - An empty or blank search term `q` returns the whole catalogue, still filtered and paginated (D9).
 - `q` is free text, unlike the filters (Task 20): it matches the records whose artist or title contains it, ignoring case and accents on both sides (`camaron`, `CAMARÓN` and `Camarón` all find `Camarón de la Isla`; PostgreSQL `lower(unaccent(...))`). Surrounding whitespace is dropped and inner runs of whitespace count as one space. Every character matches itself: `%`, `_`, `'` and `/` are not wildcards or syntax (`q=%` finds only `100% Colombian`). A character that `unaccent` folds counts as its plain form, so the full-width `％` and `＿` find the same records as `%` and `_` (Task 67). It combines with the filters by AND.
@@ -134,7 +134,7 @@ No other members. There are no extension members in v1: no `errors` list, no `ti
 
 | Status | When |
 |---|---|
-| 400 Bad Request | A parameter or body that cannot be converted (`page=abc`, malformed record or cart id), a missing required parameter, an unreadable JSON body, a value outside its allowed range or set (`size=0`, `quantity < 1`, unknown format), or a rule between values (`yearFrom > yearTo`). |
+| 400 Bad Request | A parameter or body that cannot be converted (`page=abc`, malformed record or cart id), a missing required parameter, an unreadable JSON body, a value outside its allowed range or set (`size=0`, `quantity < 1`, unknown format or order), or a rule between values (`yearFrom > yearTo`). |
 | 404 Not Found | The record or cart in the path does not exist, the record to add to a cart does not exist, the cart does not hold the item in the path, or the path itself does not exist. |
 | 405 Method Not Allowed | The path exists but not with this method; the `Allow` header lists the methods it has. |
 | 409 Conflict | **New in v2** ([section 10](#10-rules-of-v2)). The request is valid, but the state of the shop refuses it: not enough copies in stock, or a discount code that has expired. |
@@ -199,11 +199,11 @@ Cart operations return the whole cart so the frontend never has to compute a tot
 
 ## 10. Rules of v2
 
-The API does not follow these rules yet. Sections 1 to 9 describe what it does today. Each task below builds its part, corrects the sentences above that stop being true, and removes its "not built yet". The reasons are in [ADR 0011](adr/0011-sort-stock-and-discounts-in-the-api.md).
+The API does not follow yet the parts marked "not built yet". Sections 1 to 9 describe what it does today. Each task below builds its part, corrects the sentences above that stop being true, and removes its "not built yet". The reasons are in [ADR 0011](adr/0011-sort-stock-and-discounts-in-the-api.md).
 
 ### Sorting the catalogue
 
-*Not built yet: Task 81. Story [#131](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/131).*
+*Built in Task 81. Story [#131](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/131).*
 
 `GET /api/records` takes one more optional parameter, `sort`:
 

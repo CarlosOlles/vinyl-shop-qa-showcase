@@ -46,13 +46,14 @@ public class CatalogueService {
     public static final int MAX_PAGE_SIZE = 100;
 
     /**
-     * The default order, and the end of every other one ({@link #orderOf}): by id, which is the order records were added (the seed
-     * rows in {@code V3__seed_catalogue.sql} order). The id is unique, so walking
-     * every page returns every record exactly once, filtered or not. Ordering by
-     * artist or title would depend on the database collation, which can
-     * differ between PostgreSQL servers (the Alpine image used here and a
-     * Debian-based one, for example), so the first page could change with the
-     * image. Price, year and id are numbers and do not have that problem.
+     * The default order, and the end of every other one but {@code NEWEST}
+     * ({@link #orderOf}): by id, which is the order records were added (the seed rows
+     * in {@code V3__seed_catalogue.sql} order). The id is unique, so walking every
+     * page returns every record exactly once, filtered or not. Ordering by artist or
+     * title would depend on the database collation, which can differ between
+     * PostgreSQL servers (the Alpine image used here and a Debian-based one, for
+     * example), so the first page could change with the image. Price, year and id are
+     * numbers and do not have that problem.
      */
     static final Sort CATALOGUE_ORDER = Sort.by(Sort.Direction.ASC, "id");
 
