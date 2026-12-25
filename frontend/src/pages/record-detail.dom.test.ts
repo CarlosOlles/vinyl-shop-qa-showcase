@@ -3,9 +3,10 @@
  * a record, and how the shopper recovers from a failure.
  *
  * - Pyramid layer: unit, with an emulated DOM (Vitest and jsdom, `npm test`).
- * - Risk covered: a wrong link looks like a broken shop; "Try again" does nothing, or
- *   loses the keyboard focus; the tab keeps the title of something else; an error
- *   message from the API runs as HTML.
+ * - Risk covered: a wrong link looks like a broken shop; "Try again" does nothing,
+ *   loses the keyboard focus, or leaves the page loading when it fails too; nobody is
+ *   told that the record is loading; the tab keeps the title of something else; an
+ *   error message from the API runs as HTML.
  * - Why this layer: it is the code between the logic and the screen, and every answer
  *   can be prepared here. What to show for each answer is tested without a DOM
  *   (record-detail.test.ts); deep links and reloads in e2e/tests/navigation.spec.ts.
@@ -18,6 +19,7 @@ import {
   FakeApi,
   cart,
   cartItem,
+  held,
   kindOfBlue,
   offline,
   ok,
@@ -89,6 +91,23 @@ it('shows the record of the address and adds it to the cart', async () => {
   expect(api.changes()).toEqual([`POST /api/carts/${CART_ID}/items {"recordId":42,"quantity":1}`]);
 });
 
+it('says that it is loading until the record arrives', async () => {
+  const answer = held(ok(kindOfBlue));
+  api.on('GET /api/records/42', answer.answer);
+
+  // Not `openRecord`, which waits until the loading message is gone.
+  await openPage('/record.html?id=42', api, () => import('./record-detail'));
+  expect(announced('status')).toEqual(['Loading record…']);
+  expect(isBusy()).toBe(true);
+
+  answer.release();
+  await vi.waitFor(() => {
+    expect(heading()).toBe('Kind of Blue');
+  });
+  expect(announced('status')).toEqual([]);
+  expect(isBusy()).toBe(false);
+});
+
 it('says that a record does not exist and leads back to the catalogue', async () => {
   api.on('GET /api/records/999', problem(404, 'Record 999 does not exist.'));
 
@@ -126,4 +145,21 @@ it('offers to try again when the record cannot be loaded, and then shows it', as
     expect(document.activeElement?.textContent).toBe('Kind of Blue');
   });
   expect(announced('alert')).toEqual([]);
+});
+
+// Edge case: the second failure has another message, so the first error cannot pass for it.
+it('shows the error and the button again when trying again fails too', async () => {
+  api.on('GET /api/records/42', offline, problem(500, 'The record could not be read.'));
+  await openRecord('/record.html?id=42');
+
+  click('Try again');
+
+  await vi.waitFor(() => {
+    // The heading of the error, which is new after each attempt.
+    expect(document.activeElement?.textContent).toBe('Record');
+  });
+  expect(announced('alert')).toEqual(['The record could not be read.']);
+  expect(control('Try again')).toBeDefined();
+  expect(announced('status')).toEqual([]);
+  expect(isBusy()).toBe(false);
 });

@@ -6,7 +6,7 @@
  * - Risk covered: the page asks for other records than its address says; a card or a
  *   link shows the wrong record; an answer with an error status is shown as records, or
  *   as nothing; text from the API, error messages included, runs as HTML; "Try again"
- *   does nothing, or loses the keyboard focus.
+ *   does nothing, loses the keyboard focus, or leaves the page loading when it fails too.
  * - Why this layer: it is the code between the logic and the screen, and every answer
  *   can be prepared here. What to show for each answer is tested without a DOM
  *   (catalogue.test.ts); real links, reloads and Back in e2e/tests/navigation.spec.ts.
@@ -220,6 +220,25 @@ it('offers to try again when the records cannot be loaded, and then shows them',
   });
   expect(announced('alert')).toEqual([]);
   // The button is gone; without this the focus would start again from the top.
+  expect(document.activeElement?.textContent).toBe('Catalogue');
+});
+
+// Edge case: the second failure has another message, so the first error cannot pass for it.
+it('shows the error and the button again when trying again fails too', async () => {
+  api.on('GET /api/records?page=0', offline, problem(500, 'The records could not be read.'));
+  await openCatalogue('/');
+  await vi.waitFor(() => {
+    expect(control('Try again')).toBeDefined();
+  });
+
+  click('Try again');
+
+  await vi.waitFor(() => {
+    expect(announced('alert')).toEqual(['The records could not be read.']);
+  });
+  expect(control('Try again')).toBeDefined();
+  expect(announced('status')).toEqual([]);
+  expect(isBusy()).toBe(false);
   expect(document.activeElement?.textContent).toBe('Catalogue');
 });
 

@@ -52,8 +52,9 @@ tasks.processTestResources {
     from(rootProject.layout.projectDirectory.file("docs/openapi.yaml"))
 }
 
-// The default `test` task is switched off: every test here needs a running app,
-// so `./gradlew build` (which runs `check` -> `test`) must never execute them, or
+// The default `test` task is switched off: almost every test here needs a running
+// app (OpenApiValidationTest, which checks the validator itself, does not), so
+// `./gradlew build` (which runs `check` -> `test`) must never execute them, or
 // a plain build would fail on any machine without the stack up. The tests still
 // compile during `build`, so a broken test is caught without running it. This
 // turns off a task, not a test: the same tests run through the two tasks below.

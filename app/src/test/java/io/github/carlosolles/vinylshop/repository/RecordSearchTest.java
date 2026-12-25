@@ -41,7 +41,8 @@ import org.springframework.test.context.ActiveProfiles;
  * <p><b>Risk covered:</b> {@code unaccent} or {@code lower} applied to only one
  * side of the comparison (the column or the term: plan, section 6, the v2 bug
  * {@code camaron} no longer finding {@code Camarón}), a search over one of the two
- * columns only, a {@code %} or {@code _} acting as a wildcard, also when
+ * columns only, or also over the label or the style, which have their own filters,
+ * a {@code %} or {@code _} acting as a wildcard, also when
  * {@code unaccent} makes it out of its full-width form after the escaping, a quote
  * breaking the query, a null character that PostgreSQL refuses ending as an error, a
  * blank term that searches for nothing instead of returning the whole catalogue
@@ -105,6 +106,24 @@ class RecordSearchTest {
         // columns are joined with OR, so each record comes back once.
         assertThat(search("miles davis")).extracting(Record::getTitle)
                 .containsExactly("Kind of Blue", "Bags' Groove", "Miles Davis Volume 1", "Bitches Brew");
+    }
+
+    @Test
+    void searchDoesNotLookInTheLabel() {
+        // Issue #11, Notes: the search covers artist and title only. Two records are on
+        // the label "Riverside", and no artist or title contains the word.
+        // Spelled as in the catalogue, to also find a search that compares the case.
+        assertThat(catalogue).filteredOn(r -> r.getLabel().equals("Riverside")).hasSize(2);
+
+        assertEmptyPage("Riverside");
+    }
+
+    @Test
+    void searchDoesNotLookInTheStyle() {
+        // The same for the style, which eight records have.
+        assertThat(catalogue).filteredOn(r -> r.getStyle().equals("Flamenco")).hasSize(8);
+
+        assertEmptyPage("Flamenco");
     }
 
     @ParameterizedTest(name = "''{0}'' finds {1}")
@@ -299,6 +318,14 @@ class RecordSearchTest {
 
     private List<Record> search(String term) {
         return repository.findMatching(new RecordFilter(term, null, null, null, null, null), ALL_BY_ID).getContent();
+    }
+
+    private void assertEmptyPage(String term) {
+        Page<Record> page = repository.findMatching(
+                new RecordFilter(term, null, null, null, null, null), PageRequest.of(0, 20, Sort.by("id")));
+
+        assertThat(page.getContent()).isEmpty();
+        assertThat(page.getTotalElements()).isZero();
     }
 
     /** The oracle: records whose folded artist or title contains the folded term. */

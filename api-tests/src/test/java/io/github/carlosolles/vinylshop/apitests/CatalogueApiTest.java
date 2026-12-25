@@ -25,7 +25,8 @@ import org.junit.jupiter.params.provider.ValueSource;
  *
  * <p><b>Risk covered:</b> parts that work alone but not together. Search, filters
  * and pagination end in one query plus a count, so a wrong combination loses or
- * repeats records on some page. Also an answer that no longer matches the
+ * repeats records on some page. A search term with an accent that the server decodes
+ * with the wrong charset, so it finds nothing. Also an answer that no longer matches the
  * published contract, checked on every request by {@link OpenApiValidation}.
  *
  * <p><b>Why this layer:</b> the variants of each rule (accents, wildcards, year
@@ -96,6 +97,17 @@ class CatalogueApiTest {
                 .containsExactlyElementsOf(matches);
     }
 
+    @Test
+    void searchWithAnAccentInTheAddressFindsTheSameRecordsAsWithoutIt() {
+        // REST Assured sends the Ó as its UTF-8 bytes, %C3%93, like a browser. Only here
+        // does Tomcat decode them: the slices of :app use MockMvc or call the repository.
+        List<Object> withoutAccent = search("camaron");
+
+        // Two empty lists would be equal too.
+        assertThat(withoutAccent).isNotEmpty();
+        assertThat(search("CAMARÓN")).containsExactlyElementsOf(withoutAccent);
+    }
+
     @ParameterizedTest(name = "?{0}={1}")
     @CsvSource({"page, -1", "size, 0", "format, 8-track", "yearFrom, abc"})
     void rejectsAnInvalidParameter(String parameter, String value) {
@@ -142,6 +154,18 @@ class CatalogueApiTest {
                 .get(RECORDS + "/{id}", id)
         .then()
                 .spec(ProblemDetails.notFound(RECORDS + "/" + id));
+    }
+
+    /** The ids on the first page of a search. */
+    private static List<Object> search(String term) {
+        return given()
+                .spec(OpenApiValidation.requestSpec())
+                .queryParam("q", term)
+        .when()
+                .get(RECORDS)
+        .then()
+                .statusCode(200)
+                .extract().jsonPath().getList("content.id");
     }
 
     /**
