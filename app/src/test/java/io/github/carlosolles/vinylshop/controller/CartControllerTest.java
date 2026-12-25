@@ -5,9 +5,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import io.github.carlosolles.vinylshop.api.error.InvalidRequestException;
 import io.github.carlosolles.vinylshop.api.error.ResourceNotFoundException;
 import io.github.carlosolles.vinylshop.domain.Cart;
+import io.github.carlosolles.vinylshop.domain.NotEnoughStockException;
 import io.github.carlosolles.vinylshop.domain.Record;
 import io.github.carlosolles.vinylshop.service.CartService;
 import java.util.UUID;
@@ -30,7 +30,8 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
  * The cart endpoints (Task 22, issue #12): {@code POST /api/carts},
  * {@code GET /api/carts/{id}}, {@code POST /api/carts/{id}/items},
  * {@code PUT} and {@code DELETE /api/carts/{id}/items/{recordId}}. Status codes,
- * the JSON of the cart, the 400s and 404s, and {@code Cache-Control} (Task 45).
+ * the JSON of the cart, the 400s, 404s and 409s (Task 83, issue #132), and
+ * {@code Cache-Control} (Task 45).
  *
  * <p><b>Layer:</b> integration slice ({@code @WebMvcTest}: Spring MVC with the real
  * DispatcherServlet, Jackson, Bean Validation and {@code GlobalExceptionHandler};
@@ -42,7 +43,8 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
  * bound to the wrong argument; a malformed id, a missing field, a quantity below 1
  * or one that is not a JSON integer that reaches the service (where 1.5 would
  * silently become 1) or is not a 400 Problem Details; an unknown cart, record or
- * item that is not a 404 Problem Details; an answer the browser may store, so that
+ * item that is not a 404 Problem Details; too few copies in stock that is not a 409
+ * with its explanation; an answer the browser may store, so that
  * Back shows an old cart (Task 45).
  *
  * <p><b>Why this layer:</b> binding, validation and JSON happen inside Spring MVC; a
@@ -246,14 +248,31 @@ class CartControllerTest {
                 "Cart item 999 was not found.");
     }
 
-    @Test
-    void quantityTheServiceRefusesIsA400() {
-        when(carts.addItem(CART_ID, 7, 1)).thenThrow(new InvalidRequestException("quantity is too large."));
+    @ParameterizedTest(name = "{0} {1}")
+    // The largest quantity that can be read: a maximum in the validation would answer 400
+    // before the stock is checked. One more is a 400, in the test above.
+    @CsvSource(delimiter = '|', value = {
+        "POST | /items   | {\"recordId\": 7, \"quantity\": 2147483647}",
+        "PUT  | /items/7 | {\"quantity\": 2147483647}"
+    })
+    void quantityTheServiceRefusesIsA409(String method, String path, String body) {
+        NotEnoughStockException refused = new NotEnoughStockException(
+                aRecord().withTitle("Kind of Blue").withStock(3).build());
+        when(carts.addItem(CART_ID, 7, Integer.MAX_VALUE)).thenThrow(refused);
+        when(carts.changeQuantity(CART_ID, 7, Integer.MAX_VALUE)).thenThrow(refused);
 
-        assertProblem(
-                send(HttpMethod.POST, CART + "/items", "{\"recordId\": 7, \"quantity\": 1}"),
-                HttpStatus.BAD_REQUEST,
-                "quantity is too large.");
+        MvcTestResult result = send(HttpMethod.valueOf(method), CART + path, body);
+
+        assertThat(result).hasStatus(HttpStatus.CONFLICT).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        // Strict: the number of copies is only in the text (ADR 0011).
+        assertThat(result).bodyJson().isStrictlyEqualTo("""
+                {
+                  "title": "Conflict",
+                  "status": 409,
+                  "detail": "Only 3 copies of \\"Kind of Blue\\" are in stock.",
+                  "instance": "%s"
+                }
+                """.formatted(CART + path));
     }
 
     @ParameterizedTest(name = "{0} {1} {2} is a {3}")
@@ -269,6 +288,7 @@ class CartControllerTest {
         "GET    | /api/carts/{unknown}    | application/json | 404",
         "GET    | /api/carts/{id}/nothing | application/json | 404",
         "GET    | /api/carts              | application/json | 405",
+        "PUT    | /api/carts/{id}/items/8 | application/json | 409",
         "POST   | /api/carts/{id}/items   | text/plain       | 415",
         "GET    | /api/carts/{broken}     | application/json | 500"
     })
@@ -280,6 +300,8 @@ class CartControllerTest {
         when(carts.addItem(CART_ID, 7, 1)).thenReturn(cartWithTwoLines());
         when(carts.changeQuantity(CART_ID, 7, 1)).thenReturn(cartWithTwoLines());
         when(carts.removeItem(CART_ID, 7)).thenReturn(cartWithTwoLines());
+        when(carts.changeQuantity(CART_ID, 8, 1))
+                .thenThrow(new NotEnoughStockException(aRecord().withStock(0).build()));
         when(carts.getCart(unknown)).thenThrow(new ResourceNotFoundException("Cart", unknown));
         when(carts.getCart(broken)).thenThrow(new IllegalStateException("database is down"));
         String uri = path.replace("{id}", CART_ID.toString())

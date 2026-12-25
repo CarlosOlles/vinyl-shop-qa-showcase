@@ -9,14 +9,17 @@ import static org.awaitility.Awaitility.await;
 import io.github.carlosolles.vinylshop.api.error.ResourceNotFoundException;
 import io.github.carlosolles.vinylshop.domain.Cart;
 import io.github.carlosolles.vinylshop.domain.CartLine;
+import io.github.carlosolles.vinylshop.domain.NotEnoughStockException;
 import io.github.carlosolles.vinylshop.domain.Record;
 import io.github.carlosolles.vinylshop.repository.CartRepository;
 import io.github.carlosolles.vinylshop.repository.RecordRepository;
 import io.github.carlosolles.vinylshop.support.PostgresTestcontainer;
+import io.github.carlosolles.vinylshop.support.TestDataBuilders.RecordBuilder;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -34,7 +37,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * The cart flow with committed transactions: add, change quantity, remove, total;
- * and two simultaneous changes to one cart (Task 22, issue #12).
+ * two simultaneous changes to one cart (Task 22, issue #12); and the stock limit
+ * between requests and between carts (Task 83, issue #132).
  *
  * <p><b>Layer:</b> integration (full Spring context, real PostgreSQL in
  * Testcontainers).
@@ -45,12 +49,16 @@ import org.springframework.transaction.support.TransactionTemplate;
  * change that leaves half of itself behind; a change that also reaches the lines of
  * another cart with the same record; and simultaneous requests that lose one
  * of the two changes, or end as a 500 on the deferred one-line-per-record
- * constraint, which PostgreSQL only checks at commit.
+ * constraint, which PostgreSQL only checks at commit. For the stock: two simultaneous
+ * requests that both take the last copy, a refused change that is committed all the
+ * same, a cart that cannot be read or lowered once the stock has fallen below it, and
+ * a cart that takes copies away from the other carts.
  *
  * <p><b>Why this layer:</b> commits, lazy loading and row locks only exist with the
  * real transaction manager and engine. {@code CartServiceTest} covers the decisions
- * with mocked repositories. The test is not {@code @Transactional}: that would keep
- * one session open around every call and hide exactly these faults.
+ * with mocked repositories, and {@code CartTest} the limits of the stock rule. The test
+ * is not {@code @Transactional}: that would keep one session open around every call and
+ * hide exactly these faults.
  *
  * <p><b>Real vs mocked:</b> nothing is mocked. The test commits, so it deletes the
  * carts and records it created (cleanup rule in {@code TestDataBuilders}). Same
@@ -95,7 +103,11 @@ class CartServiceIntegrationTest {
     }
 
     private long newRecord(String title, String price) {
-        Record record = records.save(aRecord().withTitle(title).withPrice(price).build());
+        return newRecord(aRecord().withTitle(title).withPrice(price));
+    }
+
+    private long newRecord(RecordBuilder builder) {
+        Record record = records.save(builder.build());
         createdRecords.add(record.getId());
         return record.getId();
     }
@@ -189,6 +201,87 @@ class CartServiceIntegrationTest {
             assertCart(second.get(10, TimeUnit.SECONDS), "30.00", tuple("Double Click", 3));
         }
         assertCart(service.getCart(cartId), "30.00", tuple("Double Click", 3));
+    }
+
+    @Test
+    void ofTwoSimultaneousAddsOfTheLastCopyOneIsRefused() throws Exception {
+        // Edge case: each request fits the stock on its own, but not both. The second
+        // one must count the copy that the first one added while it waited. Without the
+        // lock both see 2 copies and both are told that they got the third.
+        UUID cartId = newCart();
+        long record = newRecord(aRecord().withTitle("Last Copy").withPrice("10.00").withStock(3));
+        service.addItem(cartId, record, 2);
+        assertCart(service.getCart(cartId), "20.00", tuple("Last Copy", 2));
+
+        try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
+            Future<Cart> second = transaction.execute(status -> {
+                service.addItem(cartId, record, 1);
+                carts.flush();
+                Future<Cart> other = executor.submit(() -> service.addItem(cartId, record, 1));
+                // As above: commit only once the second request is waiting or has finished.
+                await().atMost(Duration.ofSeconds(10)).until(() -> other.isDone() || aSessionWaitsForALock());
+                return other;
+            });
+
+            assertThat(second)
+                    .failsWithin(Duration.ofSeconds(10))
+                    .withThrowableOfType(ExecutionException.class)
+                    .withCauseInstanceOf(NotEnoughStockException.class);
+        }
+        assertCart(service.getCart(cartId), "30.00", tuple("Last Copy", 3));
+    }
+
+    @Test
+    void aCartAboveAStockThatFellIsReadAsItIsAndCanBeLowered() {
+        // Edge case: 4 is lower than what the cart holds and still above the stock.
+        UUID cartId = newCart();
+        long record = newRecord(aRecord().withTitle("Fewer Left").withPrice("10.00").withStock(5));
+        service.addItem(cartId, record, 5);
+        // Nothing in the shop changes a stock yet, so the test does it in the database.
+        jdbc.update("UPDATE record SET stock = 3 WHERE id = ?", record);
+
+        Cart opened = service.getCart(cartId);
+        assertThat(opened.getLines().getFirst().getRecord().getStock()).isEqualTo(3);
+        assertCart(opened, "50.00", tuple("Fewer Left", 5));
+
+        service.changeQuantity(cartId, record, 4);
+        assertCart(service.getCart(cartId), "40.00", tuple("Fewer Left", 4));
+    }
+
+    @Test
+    void theLastCopyCanBeInTwoCarts() {
+        // A cart does not reserve its copies: the stock is the same after each add.
+        long record = newRecord(aRecord().withTitle("Only One").withPrice("10.00").withStock(1));
+        UUID theirs = newCart();
+        service.addItem(theirs, record, 1);
+        assertThat(stockOf(record)).isEqualTo(1);
+        UUID mine = newCart();
+
+        service.addItem(mine, record, 1);
+
+        assertCart(service.getCart(mine), "10.00", tuple("Only One", 1));
+        assertCart(service.getCart(theirs), "10.00", tuple("Only One", 1));
+        assertThat(stockOf(record)).isEqualTo(1);
+    }
+
+    @Test
+    void aChangeRefusedForStockLeavesTheCommittedCartAsItWas() {
+        // Edge case: one copy would still fit, and must not be added either.
+        UUID cartId = newCart();
+        long record = newRecord(aRecord().withTitle("Three Left").withPrice("10.00").withStock(3));
+        service.addItem(cartId, record, 2);
+
+        assertThatThrownBy(() -> service.addItem(cartId, record, 2)).isInstanceOf(NotEnoughStockException.class);
+        assertCart(service.getCart(cartId), "20.00", tuple("Three Left", 2));
+
+        assertThatThrownBy(() -> service.changeQuantity(cartId, record, 4))
+                .isInstanceOf(NotEnoughStockException.class);
+        assertCart(service.getCart(cartId), "20.00", tuple("Three Left", 2));
+    }
+
+    /** The stock in the database, not the one of a record that was loaded before. */
+    private int stockOf(long recordId) {
+        return jdbc.queryForObject("SELECT stock FROM record WHERE id = ?", Integer.class, recordId);
     }
 
     private boolean aSessionWaitsForALock() {

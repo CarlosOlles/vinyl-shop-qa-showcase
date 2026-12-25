@@ -3,6 +3,8 @@ package io.github.carlosolles.vinylshop.controller;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.carlosolles.vinylshop.support.PostgresTestcontainer;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -23,7 +25,7 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
  * {@code /v3/api-docs}, which the OpenAPI baseline (Task 23) and the API tests'
  * response validation (Task 30) read: a create documented as 200, an amount
  * described as a number, members not marked required (a response without them would
- * then pass validation), an undocumented 400 or 404, a quantity without its minimum.
+ * then pass validation), an undocumented 400, 404 or 409, a quantity without its minimum.
  *
  * <p><b>Why this layer:</b> springdoc generates the spec at runtime from the
  * annotations, so only a running context shows it.
@@ -42,13 +44,16 @@ class CartApiDocsTest {
 
     @ParameterizedTest(name = "{0} {1}")
     @CsvSource({
-        "post,   /api/carts,                       201, false",
-        "get,    /api/carts/{id},                  200, true",
-        "post,   /api/carts/{id}/items,            200, true",
-        "put,    /api/carts/{id}/items/{recordId}, 200, true",
-        "delete, /api/carts/{id}/items/{recordId}, 200, true"
+        "post,   /api/carts,                       201, ''",
+        "get,    /api/carts/{id},                  200, 400 404",
+        "post,   /api/carts/{id}/items,            200, 400 404 409",
+        "put,    /api/carts/{id}/items/{recordId}, 200, 400 404 409",
+        "delete, /api/carts/{id}/items/{recordId}, 200, 400 404"
     })
-    void operationIsDocumentedWithItsResponses(String method, String path, String success, boolean canFail) {
+    void operationIsDocumentedWithItsResponses(String method, String path, String success, String failures) {
+        List<String> errors = failures.isEmpty() ? List.of() : List.of(failures.split(" "));
+        List<String> responses = new ArrayList<>(errors);
+        responses.add(success);
         assertThat(mvc.get().uri("/v3/api-docs"))
                 .hasStatusOk()
                 .bodyJson()
@@ -59,11 +64,11 @@ class CartApiDocsTest {
                             .extractingPath(operation + ".responses['" + success
                                     + "'].content['application/json'].schema['$ref']")
                             .isEqualTo("#/components/schemas/Cart");
-                    if (canFail) {
-                        // Exactly these: no undocumented error, no default 200 left over.
-                        json.assertThat().extractingPath(operation + ".responses").asMap()
-                                .containsOnlyKeys(success, "400", "404");
-                        for (String error : new String[] {"400", "404"}) {
+                    // Exactly these: no undocumented error, no default 200 left over.
+                    json.assertThat().extractingPath(operation + ".responses").asMap()
+                            .containsOnlyKeys(responses.toArray(String[]::new));
+                    if (!errors.isEmpty()) {
+                        for (String error : errors) {
                             json.assertThat()
                                     .extractingPath(operation + ".responses['" + error
                                             + "'].content['application/problem+json'].schema")
@@ -72,7 +77,6 @@ class CartApiDocsTest {
                         String id = operation + ".parameters[?(@.name == 'id')].schema";
                         json.assertThat().extractingPath(id + ".format").asArray().containsExactly("uuid");
                     } else {
-                        json.assertThat().extractingPath(operation + ".responses").asMap().containsOnlyKeys(success);
                         json.assertThat().extractingPath(operation + ".responses['201'].headers.Location").isNotNull();
                     }
                 });

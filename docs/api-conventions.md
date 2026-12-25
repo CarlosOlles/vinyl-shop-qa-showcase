@@ -137,7 +137,7 @@ No other members. There are no extension members in v1: no `errors` list, no `ti
 | 400 Bad Request | A parameter or body that cannot be converted (`page=abc`, malformed record or cart id), a missing required parameter, an unreadable JSON body, a value outside its allowed range or set (`size=0`, `quantity < 1`, unknown format or order), or a rule between values (`yearFrom > yearTo`). |
 | 404 Not Found | The record or cart in the path does not exist, the record to add to a cart does not exist, the cart does not hold the item in the path, or the path itself does not exist. |
 | 405 Method Not Allowed | The path exists but not with this method; the `Allow` header lists the methods it has. |
-| 409 Conflict | **New in v2** ([section 10](#10-rules-of-v2)). The request is valid, but the state of the shop refuses it: not enough copies in stock, or a discount code that has expired. |
+| 409 Conflict | The request is valid, but the state of the shop refuses it: not enough copies in stock ([section 10](#not-enough-stock)). From Task 86, also a discount code that has expired. |
 | 415 Unsupported Media Type | A request body that is not `application/json`. |
 | 500 Internal Server Error | Anything unexpected. The `detail` is fixed and says nothing about the cause; the full exception is logged on the server. The same applies to every 5xx. |
 | 401, 403 | Not used in v1; reserved for login and roles (v3). |
@@ -145,10 +145,10 @@ No other members. There are no extension members in v1: no `errors` list, no `ti
 ### In the code
 
 - `GlobalExceptionHandler` (`app/src/main/java/.../api/error/`) is the only place that builds error responses. It extends Spring MVC's `ResponseEntityExceptionHandler`, which already turns Spring's own exceptions (conversion, missing parameter, unreadable body, unknown path, wrong method...) into Problem Details with the right 4xx; the handler adds the application's exceptions, a catch-all 500, the `instance` path and the 5xx rule.
-- Code signals an error by throwing `ResourceNotFoundException("Record", id)` (404) or `InvalidRequestException("yearFrom (1990) must not be greater than yearTo (1980).")` (400). They carry no HTTP types, so a service can throw them without depending on Spring MVC. Controllers never build error bodies or `ResponseEntity`s for errors themselves.
+- Code signals an error by throwing `ResourceNotFoundException("Record", id)` (404) or `InvalidRequestException("yearFrom (1990) must not be greater than yearTo (1980).")` (400). A cart that would get more copies than the stock throws `NotEnoughStockException` (409, Task 83), which is in the domain because the rule is. They carry no HTTP types, so a service can throw them without depending on Spring MVC. Controllers never build error bodies or `ResponseEntity`s for errors themselves.
 - Bean Validation constraints on controller parameters and bodies (for example `@Min(0)` on `page`, `@Min(1)` on `quantity`) end in Spring MVC's validation exceptions, which the handler answers with 400 Problem Details. Spring 7.1's default details for them are generic (`Validation failure` for `HandlerMethodValidationException`, `Invalid request content.` for `MethodArgumentNotValidException`), so `GlobalExceptionHandler` overrides `handleHandlerMethodValidationException` and `handleMethodArgumentNotValid` to build the `detail` from the first violation: the name the client used (the `@RequestParam` name, or the body field) followed by the constraint's message, ending with a full stop (`size must be greater than or equal to 1.`, `quantity must be greater than or equal to 1.`). Task 17 added this and `spring-boot-starter-validation`; `GlobalExceptionHandlerTest` covers both exceptions.
 - Constraint messages are literal English sentences (`@Min(value = 1, message = "must be greater than or equal to 1")`), never the default message keys: Hibernate Validator translates those into the request's `Accept-Language`, which would make `detail` Spanish for a Spanish browser. Do not put `@Validated` on a controller: it switches to AOP method validation, whose `ConstraintViolationException` would end as a 500. Spring MVC validates constrained parameters without it.
-- Do not annotate exceptions with `@ResponseStatus`: the catch-all `@ExceptionHandler(Exception.class)` runs before Spring's `ResponseStatusExceptionResolver` and would turn them into a 500. Throw one of the two exceptions above instead.
+- Do not annotate exceptions with `@ResponseStatus`: the catch-all `@ExceptionHandler(Exception.class)` runs before Spring's `ResponseStatusExceptionResolver` and would turn them into a 500. Throw one of the exceptions above instead.
 - Tests: `GlobalExceptionHandlerTest` (`@WebMvcTest`) pins the shape for 400, 404, 405 and 500. Each endpoint's own `@WebMvcTest` checks its status codes and that the body is Problem Details.
 
 ### Limit
@@ -182,7 +182,8 @@ Cart operations return the whole cart so the frontend never has to compute a tot
 - `POST /api/carts` takes no body. `POST /api/carts/{id}/items` takes `{"recordId": 42, "quantity": 1}` and `PUT /api/carts/{id}/items/{recordId}` takes `{"quantity": 4}`; every member is required.
 - `PUT` and `DELETE` on a record that is not in the cart are a 404, whether or not the record exists in the catalogue. So a repeated `DELETE` answers 404: it is still idempotent, because that describes the state of the cart, not the status code ([RFC 9110, section 9.2.2](https://www.rfc-editor.org/rfc/rfc9110#section-9.2.2)).
 - `POST` is not idempotent: a client that repeats it after a timeout may add twice, and sees the real quantity in the next answer.
-- Simultaneous changes to one cart are applied one after the other, so none is lost.
+- The stock limits `POST` and `PUT`: see [section 10](#not-enough-stock).
+- Simultaneous changes to one cart are applied one after the other, so none is lost and together they cannot pass the stock.
 - `Location` holds the path only (`/api/carts/{id}`), without scheme and host.
 
 ## 9. Caching
@@ -199,7 +200,7 @@ Cart operations return the whole cart so the frontend never has to compute a tot
 
 ## 10. Rules of v2
 
-The API does not follow yet the parts marked "not built yet". Sections 1 to 9 describe what it does today. Each task below builds its part, corrects the sentences above that stop being true, and removes its "not built yet". The reasons are in [ADR 0011](adr/0011-sort-stock-and-discounts-in-the-api.md).
+The API does not follow the rules marked "not built yet". Sections 1 to 9 describe what it does today. Each task below builds its part, corrects the sentences above that stop being true, and removes its "not built yet". The reasons are in [ADR 0011](adr/0011-sort-stock-and-discounts-in-the-api.md).
 
 ### Sorting the catalogue
 
@@ -222,7 +223,7 @@ The API does not follow yet the parts marked "not built yet". Sections 1 to 9 de
 
 ### Not enough stock
 
-*Not built yet: Task 83. Story [#132](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/132).*
+*Built in Task 83. Story [#132](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/132).*
 
 A cart cannot get more copies of a record than its stock. The rule looks at the copies that the cart would hold after the request, for `POST /api/carts/{id}/items` and `PUT /api/carts/{id}/items/{recordId}`. When they are too many, the answer is a **409** and the cart does not change:
 
@@ -243,7 +244,7 @@ A cart cannot get more copies of a record than its stock. The rule looks at the 
 
 - The text has the title and not the `id`, because the page shows it to the shopper. The number is only in the text: there is no extra member.
 - A cart that already holds more than the stock can be read, lowered and emptied, but not raised. With 5 copies in the cart and 3 in stock, a `PUT` of 4 or 3 is accepted, and so is a `PUT` of 5, which changes nothing. A `PUT` of 6 and a `POST` of 1 are a 409.
-- Large quantities get the same 409, also when the copies in the cart plus the new ones pass the largest 32-bit integer (2147483647). Today that sum is a 400. A single `quantity` above that number is still a 400, because the body cannot be read.
+- Large quantities get the same 409, also when the copies in the cart plus the new ones pass the largest 32-bit integer (2147483647). A single `quantity` above that number is still a 400, because the body cannot be read.
 - A 400 or a 404 goes first: the stock is only checked when the request is valid and the cart and the record exist.
 - A cart does not reserve its copies: two carts can hold the last one.
 
