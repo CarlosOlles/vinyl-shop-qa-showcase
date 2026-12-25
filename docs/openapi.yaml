@@ -69,7 +69,9 @@ paths:
   /api/carts/{id}/items:
     post:
       description: "If the record is already in the cart, the quantity is added to\
-        \ its item, so repeating the request adds again. Stock is not checked."
+        \ its item, so repeating the request adds again. The item cannot get more\
+        \ copies than the record's stock, counting the ones already in the cart. A\
+        \ cart does not reserve them."
       operationId: addItem
       parameters:
       - description: Cart id.
@@ -98,14 +100,20 @@ paths:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
           description: "id is not a UUID, recordId or quantity is missing or not an\
-            \ integer, quantity is below 1, or the item's quantity would exceed the\
-            \ largest 32-bit integer."
+            \ integer, or quantity is below 1 or above the largest 32-bit integer."
         "404":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
           description: The cart or the record does not exist.
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Not enough copies in stock; the cart does not change. The detail
+            says how many there are.
       summary: Add a record to a cart
       tags:
       - Cart
@@ -153,7 +161,9 @@ paths:
       tags:
       - Cart
     put:
-      description: "Sets the quantity; to take the record out, delete the item."
+      description: "Sets the quantity; to take the record out, delete the item. The\
+        \ quantity cannot be raised above the record's stock. An item that already\
+        \ has more copies can be lowered."
       operationId: changeQuantity
       parameters:
       - description: Cart id.
@@ -190,24 +200,31 @@ paths:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
           description: "id is not a UUID, recordId is not a 64-bit integer, or quantity\
-            \ is missing, not an integer or below 1."
+            \ is missing, not an integer, below 1 or above the largest 32-bit integer."
         "404":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
           description: The cart does not exist or does not hold this record.
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Not enough copies in stock; the cart does not change. The detail
+            says how many there are.
       summary: Change the quantity of a record in a cart
       tags:
       - Cart
   /api/records:
     get:
-      description: "Records in catalogue order (by id: the order they were added).\
-        \ The search (q) and the filters are optional and combine with AND, and with\
-        \ pagination; the totals count the matching records only. A page past the\
-        \ last one, or a search or filters that nothing matches, is not an error:\
-        \ the page is empty and still carries the totals. Rules: docs/api-conventions.md,\
-        \ sections 5 and 6."
+      description: "Records in the order of sort or, without it, in the order they\
+        \ were added (by id). The search (q) and the filters are optional and combine\
+        \ with AND, and with pagination; the totals count the matching records only.\
+        \ A page past the last one, or a search or filters that nothing matches, is\
+        \ not an error: the page is empty and still carries the totals. Rules: docs/api-conventions.md,\
+        \ sections 5, 6 and 10."
       operationId: listRecords
       parameters:
       - description: Zero-based page number.
@@ -284,6 +301,22 @@ paths:
           - LP
           - EP
           - SINGLE
+      - description: "Order of the records: by price or release year, or the last\
+          \ one added first (NEWEST). Records with the same price or year go in the\
+          \ order they were added. It never changes which records match. Empty means\
+          \ the default order; any other value is a 400."
+        example: PRICE_ASC
+        in: query
+        name: sort
+        required: false
+        schema:
+          type: string
+          enum:
+          - PRICE_ASC
+          - PRICE_DESC
+          - YEAR_ASC
+          - YEAR_DESC
+          - NEWEST
       responses:
         "200":
           content:
@@ -297,9 +330,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
           description: "page, size, yearFrom or yearTo is not an integer, page is\
-            \ negative, size is below 1, format is not one of the formats, or yearFrom\
-            \ is greater than yearTo."
-      summary: "List the catalogue, searched and filtered, one page at a time"
+            \ negative, size is below 1, format is not one of the formats, sort is\
+            \ not one of the orders, or yearFrom is greater than yearTo."
+      summary: "List the catalogue, searched, filtered and sorted, one page at a time"
       tags:
       - Catalogue
   /api/records/facets:

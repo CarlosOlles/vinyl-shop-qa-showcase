@@ -8,10 +8,11 @@
  *   not explained; the search stops working, or drops the active filters, because its
  *   options did not load; a new filter keeps the page number of the old results, which
  *   the new ones may not have; the page and the API know different formats, so choosing
- *   one of them filters nothing or is refused.
+ *   one of them filters nothing or is refused; the same for the orders, or the control
+ *   shows another order than the one of the results.
  * - Why this layer: many of these cases depend on when the options arrive, or on their
- *   not arriving, which a test controls here. The two lists of formats are compared
- *   here because that only needs to read two files: a browser would add nothing, and
+ *   not arriving, which a test controls here. The formats and the orders are compared with
+ *   the contract here because that only needs to read files: a browser would add nothing, and
  *   could not show a format that only the page knows. The mapping between filters
  *   and address is tested without a DOM (query.test.ts); that the browser really opens
  *   the address, and what it puts back into the form on Back, in
@@ -24,12 +25,13 @@
  */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { FakeApi, held, offline, ok } from '../../test-support/fake-api';
-import { contractFormats, pageFormats } from '../../test-support/formats';
+import { contractFormats, contractSorts, pageFormats } from '../../test-support/formats';
 import {
   announced,
   click,
   closePage,
   control,
+  enter,
   field,
   mainText,
   openPage,
@@ -90,6 +92,11 @@ async function optionsArrive(): Promise<void> {
 
 function options(label: string): string[] {
   return [...field(label).querySelectorAll('option')].map((option) => option.textContent);
+}
+
+/** The text of the order the control shows. */
+function shownOrder(): string | undefined {
+  return field('Sort by').querySelector<HTMLOptionElement>('option:checked')?.textContent;
 }
 
 it('shows the filters that apply, before and after the options arrive', async () => {
@@ -241,6 +248,62 @@ it('keeps the active filters when the options cannot be loaded and another is ad
   expect(openedAddresses).toEqual(['/?q=miles&yearFrom=1959&label=Columbia&style=Jazz&format=LP']);
 });
 
+// The options are written out: a value under the wrong text would sort the other way round.
+it('offers the orders of the API and opens the address of the chosen one', async () => {
+  const addresses = {
+    'Default order': '/',
+    'Price: low to high': '/?sort=PRICE_ASC',
+    'Price: high to low': '/?sort=PRICE_DESC',
+    'Year: old to new': '/?sort=YEAR_ASC',
+    'Year: new to old': '/?sort=YEAR_DESC',
+    'Newly added': '/?sort=NEWEST',
+  };
+  await openForm({});
+  expect(shownOrder()).toBe('Default order');
+  expect(options('Sort by')).toEqual(Object.keys(addresses));
+
+  for (const option of field('Sort by').querySelectorAll('option')) {
+    field('Sort by').value = option.value;
+    click('Apply');
+  }
+
+  expect(openedAddresses).toEqual(Object.values(addresses));
+});
+
+// An order added only to the API would not be offered, and one renamed there would be
+// refused.
+it('offers exactly the orders of the API contract', async () => {
+  await openForm({});
+
+  const values = [...field('Sort by').querySelectorAll('option')].map((option) => option.value);
+  expect(values.toSorted()).toEqual(['', ...contractSorts()].toSorted());
+});
+
+// Edge case: WCAG 3.2.2, choosing an option must not change the page by surprise.
+it('changes the order only when it is applied, from the first page and with the filters', async () => {
+  await openForm(
+    { q: 'miles', style: 'Jazz', sort: 'PRICE_ASC' },
+    '/?q=miles&style=Jazz&sort=PRICE_ASC&page=2',
+  );
+  await optionsArrive();
+  expect(shownOrder()).toBe('Price: low to high');
+
+  enter('Sort by', 'YEAR_DESC');
+  expect(openedAddresses).toEqual([]);
+
+  click('Apply');
+  expect(openedAddresses).toEqual(['/?q=miles&style=Jazz&sort=YEAR_DESC']);
+});
+
+it('goes back to the default order with the search and the filters, or alone', async () => {
+  await openForm({ q: 'miles', style: 'Jazz', sort: 'PRICE_ASC' });
+  expect(control('Clear search and filters').getAttribute('href')).toBe('/');
+  closePage(api);
+
+  await openForm({ sort: 'PRICE_ASC' });
+  expect(control('Clear search and filters').getAttribute('href')).toBe('/');
+});
+
 it('offers to clear the filters only when there are any', async () => {
   await openForm({});
   await optionsArrive();
@@ -267,4 +330,16 @@ it('puts back the filters of the address when the page is restored from memory',
   expect(field('Year from').value).toBe('1959');
   expect(field('Style').value).toBe('Jazz');
   expect(announced('alert')).toEqual([]);
+});
+
+it.each([
+  { filters: { sort: 'PRICE_ASC' } as const, shown: 'Price: low to high' },
+  { filters: {}, shown: 'Default order' },
+])('puts back "$shown" when the page is restored from memory', async ({ filters, shown }) => {
+  await openForm(filters);
+  field('Sort by').value = 'YEAR_DESC';
+
+  showAgain(true);
+
+  expect(shownOrder()).toBe(shown);
 });

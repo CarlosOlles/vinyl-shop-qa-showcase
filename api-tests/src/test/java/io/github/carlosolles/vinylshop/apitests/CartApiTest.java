@@ -29,8 +29,9 @@ import org.junit.jupiter.params.provider.ValueSource;
  *
  * <p><b>Risk covered:</b> a cart that is right in one answer and wrong in the next
  * request: a change that is not saved, a total that does not follow the catalogue's
- * price, or one customer's change landing in another's cart. Also an answer that no
- * longer matches the published contract, checked on every request by
+ * price, one customer's change landing in another's cart, or more copies than the
+ * catalogue says there are (Task 83, issue #132). Also an answer that no longer
+ * matches the published contract, checked on every request by
  * {@link OpenApiValidation}.
  *
  * <p><b>Why this layer:</b> the cart's rules and rounding are unit tested in
@@ -62,21 +63,21 @@ class CartApiTest {
 
     @Test
     void searchAddAndChangeQuantityUpdatesTheTotal() {
-        Item camaron = search("camaron");
+        Item paco = search("paco de lucia");
         Item blue = search("kind of blue");
         String cart = createCart();
 
-        add(cart, camaron, 1);
-        add(cart, blue, 2).body("total", equalTo(sum(camaron.times(1), blue.times(2))));
+        add(cart, paco, 1);
+        add(cart, blue, 2).body("total", equalTo(sum(paco.times(1), blue.times(2))));
 
-        changeQuantity(cart, camaron, 3);
+        changeQuantity(cart, paco, 3);
 
         // Read back in a new request: the change was saved, not only echoed.
         getCart(cart)
-                .body("items.recordId", contains(camaron.id(), blue.id()))
+                .body("items.recordId", contains(paco.id(), blue.id()))
                 .body("items.quantity", contains(3, 2))
-                .body("items.lineTotal", contains(camaron.times(3), blue.times(2)))
-                .body("total", equalTo(sum(camaron.times(3), blue.times(2))));
+                .body("items.lineTotal", contains(paco.times(3), blue.times(2)))
+                .body("total", equalTo(sum(paco.times(3), blue.times(2))));
     }
 
     @Test
@@ -182,8 +183,28 @@ class CartApiTest {
                 .spec(ProblemDetails.notFound(CARTS + "/" + cart + "/items"));
     }
 
-    /** A record from the catalogue, with the price the API publishes for it. */
-    private record Item(int id, String price) {
+    @Test
+    void refusesMoreCopiesThanTheStockAndLeavesTheCartAsItWas() {
+        // Edge case: the quantity asked for is exactly the stock, so it is only too many
+        // together with the copy that is already in the cart.
+        Item item = search("kind of blue");
+        String cart = createCart();
+        add(cart, item, 1);
+
+        given()
+                .spec(OpenApiValidation.requestSpec())
+                .contentType(ContentType.JSON)
+                .body("{\"recordId\":%d,\"quantity\":%d}".formatted(item.id(), item.stock()))
+        .when()
+                .post(ITEMS, cart)
+        .then()
+                .spec(ProblemDetails.conflict(CARTS + "/" + cart + "/items"));
+
+        assertHolds(cart, item, 1);
+    }
+
+    /** A record from the catalogue, with the price and the stock the API publishes for it. */
+    private record Item(int id, String price, int stock) {
 
         String times(int quantity) {
             return new BigDecimal(price).multiply(BigDecimal.valueOf(quantity)).toPlainString();
@@ -202,7 +223,8 @@ class CartApiTest {
                 .extract().jsonPath();
         List<Map<String, Object>> found = page.getList("content");
         assertThat(found).as("records found for '%s'", term).isNotEmpty();
-        return new Item((int) found.getFirst().get("id"), (String) found.getFirst().get("price"));
+        Map<String, Object> first = found.getFirst();
+        return new Item((int) first.get("id"), (String) first.get("price"), (int) first.get("stock"));
     }
 
     private static String createCart() {

@@ -7,18 +7,21 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.test.util.ReflectionTestUtils;
 
 /**
  * Business rules of the anonymous cart (Task 21, issue #12): one line per record,
- * quantity of at least 1, and the total as {@code BigDecimal} rounded HALF_EVEN to
- * two decimals.
+ * quantity of at least 1, no more copies than the stock (Task 83, issue #132), and the
+ * total as {@code BigDecimal} rounded HALF_EVEN to two decimals.
  *
  * <p><b>Layer:</b> unit (plain JUnit, no Spring context, no database).
  *
  * <p><b>Risk covered:</b> a second line for a record already in the cart, a line
- * with quantity 0 or less (from adding, changing or overflowing the quantity), a
+ * with quantity 0 or less (from adding, changing or overflowing the quantity), more
+ * copies than the shop has, a cart that cannot be lowered because it already has too
+ * many (the stock can fall while a cart waits), a refusal that changes the cart, a
  * total computed in floating point or rounded with another rule (HALF_UP is the
  * usual slip), and changes that touch the wrong line.
  *
@@ -41,6 +44,29 @@ class CartTest {
         Record record = aRecord().withPrice(price).build();
         ReflectionTestUtils.setField(record, "id", id);
         return record;
+    }
+
+    /** A record with this title and stock. The title is part of the refusal's message. */
+    private static Record kindOfBlue(int stock) {
+        Record record = aRecord()
+                .withTitle("Kind of Blue")
+                .withPrice("19.99")
+                .withStock(stock)
+                .build();
+        ReflectionTestUtils.setField(record, "id", 1L);
+        return record;
+    }
+
+    /**
+     * A cart that got its copies while there were enough, and then the stock fell. The
+     * shop never changes a stock, so the test sets the field.
+     */
+    private static Cart cartAboveTheStock(int held, int stock) {
+        Record record = kindOfBlue(held);
+        Cart cart = new Cart();
+        cart.add(record, held);
+        ReflectionTestUtils.setField(record, "stock", stock);
+        return cart;
     }
 
     @Nested
@@ -107,11 +133,12 @@ class CartTest {
         @Test
         void incrementBeyondTheLargestQuantityFailsInsteadOfWrappingAround() {
             Cart cart = new Cart();
-            cart.add(persistedRecord(1, "1.00"), Integer.MAX_VALUE);
+            cart.add(kindOfBlue(Integer.MAX_VALUE), Integer.MAX_VALUE);
 
-            // Edge case: plain int addition would wrap to a negative quantity.
-            assertThatThrownBy(() -> cart.add(persistedRecord(1, "1.00"), 1))
-                    .isInstanceOf(ArithmeticException.class);
+            // Edge case: plain int addition would wrap to a negative quantity, which is
+            // below any stock.
+            assertThatThrownBy(() -> cart.add(kindOfBlue(Integer.MAX_VALUE), 1))
+                    .isInstanceOf(NotEnoughStockException.class);
             assertThat(cart.getLines()).singleElement().extracting(CartLine::getQuantity).isEqualTo(Integer.MAX_VALUE);
         }
 
@@ -206,6 +233,122 @@ class CartTest {
 
             // Otherwise a caller could add a line with no quantity check at all.
             assertThatThrownBy(() -> cart.getLines().clear()).isInstanceOf(UnsupportedOperationException.class);
+        }
+    }
+
+    /** Story #132 and docs/api-conventions.md, section 10. */
+    @Nested
+    class StockLimit {
+
+        @ParameterizedTest(name = "stock {0}, {1} in the cart, {2} more")
+        @CsvSource({"3, 0, 3", "3, 2, 1", "1, 0, 1"})
+        void addingUpToExactlyTheStockIsAccepted(int stock, int held, int added) {
+            Cart cart = cartHolding(stock, held);
+
+            cart.add(kindOfBlue(stock), added);
+
+            assertThat(cart.getLines()).singleElement().extracting(CartLine::getQuantity).isEqualTo(stock);
+        }
+
+        @ParameterizedTest(name = "stock {0}, {1} in the cart, {2} more")
+        // Each text of the message with its limit: 2 is the first plural. The last one
+        // does not fit an int together with the copy in the cart.
+        @CsvSource(delimiter = '|', value = {
+            "3 | 2 | 2          | Only 3 copies of \"Kind of Blue\" are in stock.",
+            "3 | 0 | 4          | Only 3 copies of \"Kind of Blue\" are in stock.",
+            "2 | 0 | 3          | Only 2 copies of \"Kind of Blue\" are in stock.",
+            "1 | 1 | 1          | Only 1 copy of \"Kind of Blue\" is in stock.",
+            "0 | 0 | 1          | \"Kind of Blue\" is sold out.",
+            "3 | 1 | 2147483647 | Only 3 copies of \"Kind of Blue\" are in stock."
+        })
+        void addingMoreThanTheStockIsRefusedAndLeavesTheCartUnchanged(
+                int stock, int held, int added, String message) {
+            Cart cart = cartHolding(stock, held);
+
+            assertThatThrownBy(() -> cart.add(kindOfBlue(stock), added))
+                    .isInstanceOf(NotEnoughStockException.class)
+                    .hasMessage(message);
+            assertHolds(cart, held);
+        }
+
+        @Test
+        void copiesOfOtherRecordsDoNotCount() {
+            // Edge case: 3 copies are in the cart, but none of them is of the record added.
+            Cart cart = cartHolding(3, 3);
+            Record lastCopy = aRecord().withStock(1).build();
+            ReflectionTestUtils.setField(lastCopy, "id", 2L);
+
+            cart.add(lastCopy, 1);
+
+            assertThat(cart.getLines()).extracting(CartLine::getQuantity).containsExactly(3, 1);
+        }
+
+        @Test
+        void changingToExactlyTheStockIsAccepted() {
+            Cart cart = cartHolding(3, 1);
+
+            cart.changeQuantity(1L, 3);
+
+            assertHolds(cart, 3);
+            assertThat(cart.getTotal()).hasToString("59.97");
+        }
+
+        @ParameterizedTest(name = "to {0}")
+        @ValueSource(ints = {4, Integer.MAX_VALUE})
+        void changingToMoreThanTheStockIsRefusedAndLeavesTheCartUnchanged(int quantity) {
+            Cart cart = cartHolding(3, 1);
+
+            assertThatThrownBy(() -> cart.changeQuantity(1L, quantity))
+                    .isInstanceOf(NotEnoughStockException.class)
+                    .hasMessage("Only 3 copies of \"Kind of Blue\" are in stock.");
+            assertHolds(cart, 1);
+        }
+
+        @ParameterizedTest(name = "stock {0}, from 5 to {1}")
+        // Still above the stock, exactly the stock, the same 5 copies (which changes
+        // nothing), and a record that has sold out in the meantime.
+        @CsvSource({"3, 4", "3, 3", "3, 5", "0, 1"})
+        void aCartAboveTheStockCanBeLoweredOrKept(int stock, int quantity) {
+            Cart cart = cartAboveTheStock(5, stock);
+
+            cart.changeQuantity(1L, quantity);
+
+            assertHolds(cart, quantity);
+        }
+
+        @Test
+        void aCartAboveTheStockCannotBeRaised() {
+            Cart cart = cartAboveTheStock(5, 3);
+
+            assertThatThrownBy(() -> cart.changeQuantity(1L, 6)).isInstanceOf(NotEnoughStockException.class);
+            assertThatThrownBy(() -> cart.add(kindOfBlue(3), 1)).isInstanceOf(NotEnoughStockException.class);
+            assertHolds(cart, 5);
+        }
+
+        @Test
+        void aCartAboveTheStockCanBeEmptied() {
+            Cart cart = cartAboveTheStock(5, 3);
+
+            cart.remove(1L);
+
+            assertHolds(cart, 0);
+        }
+
+        /** A cart with {@code held} copies of a record with this stock; no line for 0. */
+        private static Cart cartHolding(int stock, int held) {
+            Cart cart = new Cart();
+            if (held > 0) {
+                cart.add(kindOfBlue(stock), held);
+            }
+            return cart;
+        }
+
+        private static void assertHolds(Cart cart, int quantity) {
+            if (quantity == 0) {
+                assertThat(cart.getLines()).isEmpty();
+            } else {
+                assertThat(cart.getLines()).singleElement().extracting(CartLine::getQuantity).isEqualTo(quantity);
+            }
         }
     }
 

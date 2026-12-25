@@ -120,12 +120,12 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 ### Phase 4: v2 and the first simulated bugs
 *Agreed with the owner on 2026-12-25, with the answers to the [questions of Phase 4](#questions-of-phase-4).*
 
-- [ ] 78 User stories of v2 *(owner approves the issues)*
-- [ ] 79 API conventions for v2 *(owner approves the rules)*
-- [ ] 80 Release v1.0.0 *(owner confirms the release)*
-- [ ] 81 Sort the catalogue in the API
-- [ ] 82 Sort control on the catalogue page
-- [ ] 83 Refuse more copies than the stock
+- [x] 78 User stories of v2 *(owner approves the issues)*
+- [x] 79 API conventions for v2 *(owner approves the rules)*
+- [x] 80 Release v1.0.0 *(owner confirms the release)*
+- [x] 81 Sort the catalogue in the API
+- [x] 82 Sort control on the catalogue page
+- [x] 83 Refuse more copies than the stock
 - [ ] 84 Show the stock limit in the shop
 - [ ] C8 Checkpoint: sorting and stock *(owner sign-off)*
 - [ ] 85 Discount codes: schema and rules

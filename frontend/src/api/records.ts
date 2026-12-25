@@ -38,9 +38,15 @@ export interface Page<T> {
   totalPages: number;
 }
 
+/** The orders the API offers (docs/api-conventions.md, section 10). The default one has no value. */
+export const RECORD_SORTS = ['PRICE_ASC', 'PRICE_DESC', 'YEAR_ASC', 'YEAR_DESC', 'NEWEST'] as const;
+
+export type RecordSort = (typeof RECORD_SORTS)[number];
+
 /**
- * What narrows the catalogue (docs/api-conventions.md, section 6). Every member
- * that is present applies, combined with AND; a missing one means "not filtered".
+ * What the shopper asks of the catalogue: what narrows it (docs/api-conventions.md,
+ * section 6) and its order. Every filter that is present applies, combined with AND; a
+ * missing one means "not filtered".
  */
 export interface RecordFilters {
   /** Free text, found in the artist or the title ignoring case and accents. */
@@ -52,6 +58,11 @@ export interface RecordFilters {
   label?: string;
   style?: string;
   format?: Format;
+  /**
+   * Not a filter: it never changes which records match. It is here because it goes
+   * wherever they go: the form, the address, the links and the request.
+   */
+  sort?: RecordSort;
 }
 
 /** The filter values that exist in the whole catalogue (`FacetsDto` on the server). */
@@ -71,10 +82,10 @@ export interface ListRecordsParams extends RecordFilters {
   size?: number;
 }
 
-/** The filters that are set, as query parameters with the API's names. */
+/** The filters and the order that are set, as query parameters with the API's names. */
 export function filterParams(filters: RecordFilters): URLSearchParams {
   const query = new URLSearchParams();
-  for (const name of ['q', 'yearFrom', 'yearTo', 'label', 'style', 'format'] as const) {
+  for (const name of ['q', 'yearFrom', 'yearTo', 'label', 'style', 'format', 'sort'] as const) {
     const value = filters[name];
     if (value !== undefined) {
       query.set(name, String(value));
@@ -83,7 +94,7 @@ export function filterParams(filters: RecordFilters): URLSearchParams {
   return query;
 }
 
-/** `GET /api/records`: one page of the catalogue, searched and filtered, in catalogue order. */
+/** `GET /api/records`: one page of the catalogue, searched, filtered and in the order asked for. */
 export function listRecords(
   params: ListRecordsParams,
   fetchFn: typeof fetch = fetch,

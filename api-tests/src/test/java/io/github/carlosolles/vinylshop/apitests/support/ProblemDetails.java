@@ -29,6 +29,11 @@ public final class ProblemDetails {
         return problem(404, "Not Found", path);
     }
 
+    /** A 409 for a valid request to {@code path} that the state of the shop refuses. */
+    public static ResponseSpecification conflict(String path) {
+        return problem(409, "Conflict", path);
+    }
+
     private static ResponseSpecification problem(int status, String title, String path) {
         return new ResponseSpecBuilder()
                 .expectStatusCode(status)

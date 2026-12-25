@@ -10,6 +10,7 @@ import type { APIRequestContext, APIResponse } from '@playwright/test';
 export interface SeedItem {
   /** Exact title of a record of the catalogue seed (V3__seed_catalogue.sql). */
   title: string;
+  /** At most the stock in the seed: the shop refuses more (Task 83). */
   quantity: number;
 }
 

@@ -19,7 +19,8 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
  * {@code GET /api/records/{id}} with its 64-bit path id, the 200, 400 and 404
  * responses and the record detail schema; the catalogue filters with
  * their types and the allowed formats, and {@code GET /api/records/facets} with
- * its schema (Task 19); the search term {@code q} (Task 20); and the
+ * its schema (Task 19); the search term {@code q} (Task 20); the orders of
+ * {@code sort} (Task 81); and the
  * {@code instance} of the error schema every endpoint shares (Task 46).
  *
  * <p><b>Layer:</b> integration (full Spring context with springdoc, MockMvc).
@@ -30,7 +31,7 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
  * missing default, a price described as a number, members not marked required (a
  * response without them would then pass validation), a filter missing or typed
  * loosely (the search term {@code q} included), a format list that drifts from
- * the enum, a facets year that is not marked nullable, an error {@code instance}
+ * the enum, an order missing from the values of {@code sort}, a facets year that is not marked nullable, an error {@code instance}
  * whose format rejects the path the API answers.
  *
  * <p><b>Why this layer:</b> the spec is generated at runtime by springdoc from the
@@ -123,6 +124,26 @@ class RecordApiDocsTest {
                             .containsExactly("LP", "EP", "SINGLE");
                     json.assertThat().extractingPath(get + ".responses['400'].description").asString()
                             .contains("yearFrom is greater than yearTo");
+                });
+    }
+
+    @Test
+    void ordersAreDocumented() {
+        assertThat(mvc.get().uri("/v3/api-docs"))
+                .hasStatusOk()
+                .bodyJson()
+                .satisfies(json -> {
+                    String get = "$.paths['/api/records'].get";
+                    String sort = get + ".parameters[?(@.name == 'sort')]";
+                    json.assertThat().extractingPath(sort + ".in").asArray().containsExactly("query");
+                    json.assertThat().extractingPath(sort + ".required").asArray().containsExactly(false);
+                    // The names are the contract with the clients (ADR 0011).
+                    json.assertThat().extractingPath(sort + ".schema.enum").asArray()
+                            .singleElement()
+                            .asInstanceOf(InstanceOfAssertFactories.LIST)
+                            .containsExactly("PRICE_ASC", "PRICE_DESC", "YEAR_ASC", "YEAR_DESC", "NEWEST");
+                    json.assertThat().extractingPath(get + ".responses['400'].description").asString()
+                            .contains("sort is not one of the orders");
                 });
     }
 

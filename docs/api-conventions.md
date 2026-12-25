@@ -2,7 +2,7 @@
 
 The shared rules of the shop's REST API. Every endpoint follows them, the frontend's API client (`frontend/src/api/`) relies on them, and from Phase 1 the Pact contracts (`frontend/pacts/`, D11) and the OpenAPI baseline (`docs/openapi.yaml`, Task 23) freeze them. Once those exist, changing a rule here breaks a contract on purpose: it needs its own PR, a reason, and the owner's approval. The reasoning behind the main choices is in [ADR 0008](adr/0008-api-conventions.md).
 
-Status: agreed in Task 15 and reviewed and approved by the owner on 2026-12-16. Where an endpoint's task decides a detail later, this document says so.
+Status: agreed in Task 15 and reviewed and approved by the owner on 2026-12-16. Where an endpoint's task decides a detail later, this document says so. The rules of v2 are in [section 10](#10-rules-of-v2): agreed in Task 79 and approved by the owner on 2026-12-25.
 
 ## 1. Paths and versioning
 
@@ -70,14 +70,14 @@ The response is this envelope:
 
 - A page past the last one is not an error: `200` with `"content": []` and the totals of the whole result. That includes page numbers so large that `page × size` does not fit the database offset (`page=2147483647`): the catalogue answers them without querying the page. A `page` too large for a 32-bit integer is a conversion error, 400.
 - No match (for example filters that exclude everything) is not an error either: `200`, `"content": []`, `"totalElements": 0`, `"totalPages": 0`.
-- The order is deterministic and always ends with the record `id` as a tie-breaker, so walking every page returns every item exactly once. v1 has no `sort` parameter (sorting is v2); the catalogue's default order is ascending `id`, the order records were added (Task 17). It is documented on the endpoint and does not depend on the database collation, so the first page is the same on every environment.
+- The order is deterministic and always ends with the record `id` as a tie-breaker, so walking every page returns every item exactly once. The catalogue's default order is ascending `id`, the order records were added (Task 17), and the client can ask for another one with `sort` ([section 10](#sorting-the-catalogue)). The orders are documented on the endpoint and do not depend on the database collation, so the first page is the same on every environment.
 - The envelope is the API's own DTO, not Spring Data's `Page` serialised as is: its JSON is not a stable format (Spring Data warns against it and its `PagedModel` nests the numbers under a `page` object).
 - The frontend shows pages one-based (`/?page=2`); one unit-tested function maps between the two (Task 24).
 
 ## 6. Query parameters and filters
 
 - Parameter names are camelCase (`yearFrom`, `yearTo`, `label`, `style`, `format`, `q`).
-- Filters combine with AND, and with pagination.
+- Filters combine with AND, and with pagination. `sort` is not a filter: it changes the order, never which records match ([section 10](#sorting-the-catalogue)).
 - A range is inclusive on both bounds, and either bound may be given alone; equal bounds are a one-year range. `yearFrom` greater than `yearTo` → 400, with a `detail` naming both values (`yearFrom (1990) must not be greater than yearTo (1980).`).
 - An empty or blank search term `q` returns the whole catalogue, still filtered and paginated (D9).
 - `q` is free text, unlike the filters (Task 20): it matches the records whose artist or title contains it, ignoring case and accents on both sides (`camaron`, `CAMARÓN` and `Camarón` all find `Camarón de la Isla`; PostgreSQL `lower(unaccent(...))`). Surrounding whitespace is dropped and inner runs of whitespace count as one space. Every character matches itself: `%`, `_`, `'` and `/` are not wildcards or syntax (`q=%` finds only `100% Colombian`). A character that `unaccent` folds counts as its plain form, so the full-width `％` and `＿` find the same records as `%` and `_` (Task 67). It combines with the filters by AND.
@@ -134,9 +134,10 @@ No other members. There are no extension members in v1: no `errors` list, no `ti
 
 | Status | When |
 |---|---|
-| 400 Bad Request | A parameter or body that cannot be converted (`page=abc`, malformed record or cart id), a missing required parameter, an unreadable JSON body, a value outside its allowed range or set (`size=0`, `quantity < 1`, unknown format), or a rule between values (`yearFrom > yearTo`). |
+| 400 Bad Request | A parameter or body that cannot be converted (`page=abc`, malformed record or cart id), a missing required parameter, an unreadable JSON body, a value outside its allowed range or set (`size=0`, `quantity < 1`, unknown format or order), or a rule between values (`yearFrom > yearTo`). |
 | 404 Not Found | The record or cart in the path does not exist, the record to add to a cart does not exist, the cart does not hold the item in the path, or the path itself does not exist. |
 | 405 Method Not Allowed | The path exists but not with this method; the `Allow` header lists the methods it has. |
+| 409 Conflict | The request is valid, but the state of the shop refuses it: not enough copies in stock ([section 10](#not-enough-stock)). From Task 86, also a discount code that has expired. |
 | 415 Unsupported Media Type | A request body that is not `application/json`. |
 | 500 Internal Server Error | Anything unexpected. The `detail` is fixed and says nothing about the cause; the full exception is logged on the server. The same applies to every 5xx. |
 | 401, 403 | Not used in v1; reserved for login and roles (v3). |
@@ -144,10 +145,10 @@ No other members. There are no extension members in v1: no `errors` list, no `ti
 ### In the code
 
 - `GlobalExceptionHandler` (`app/src/main/java/.../api/error/`) is the only place that builds error responses. It extends Spring MVC's `ResponseEntityExceptionHandler`, which already turns Spring's own exceptions (conversion, missing parameter, unreadable body, unknown path, wrong method...) into Problem Details with the right 4xx; the handler adds the application's exceptions, a catch-all 500, the `instance` path and the 5xx rule.
-- Code signals an error by throwing `ResourceNotFoundException("Record", id)` (404) or `InvalidRequestException("yearFrom (1990) must not be greater than yearTo (1980).")` (400). They carry no HTTP types, so a service can throw them without depending on Spring MVC. Controllers never build error bodies or `ResponseEntity`s for errors themselves.
+- Code signals an error by throwing `ResourceNotFoundException("Record", id)` (404) or `InvalidRequestException("yearFrom (1990) must not be greater than yearTo (1980).")` (400). A cart that would get more copies than the stock throws `NotEnoughStockException` (409, Task 83), which is in the domain because the rule is. They carry no HTTP types, so a service can throw them without depending on Spring MVC. Controllers never build error bodies or `ResponseEntity`s for errors themselves.
 - Bean Validation constraints on controller parameters and bodies (for example `@Min(0)` on `page`, `@Min(1)` on `quantity`) end in Spring MVC's validation exceptions, which the handler answers with 400 Problem Details. Spring 7.1's default details for them are generic (`Validation failure` for `HandlerMethodValidationException`, `Invalid request content.` for `MethodArgumentNotValidException`), so `GlobalExceptionHandler` overrides `handleHandlerMethodValidationException` and `handleMethodArgumentNotValid` to build the `detail` from the first violation: the name the client used (the `@RequestParam` name, or the body field) followed by the constraint's message, ending with a full stop (`size must be greater than or equal to 1.`, `quantity must be greater than or equal to 1.`). Task 17 added this and `spring-boot-starter-validation`; `GlobalExceptionHandlerTest` covers both exceptions.
 - Constraint messages are literal English sentences (`@Min(value = 1, message = "must be greater than or equal to 1")`), never the default message keys: Hibernate Validator translates those into the request's `Accept-Language`, which would make `detail` Spanish for a Spanish browser. Do not put `@Validated` on a controller: it switches to AOP method validation, whose `ConstraintViolationException` would end as a 500. Spring MVC validates constrained parameters without it.
-- Do not annotate exceptions with `@ResponseStatus`: the catch-all `@ExceptionHandler(Exception.class)` runs before Spring's `ResponseStatusExceptionResolver` and would turn them into a 500. Throw one of the two exceptions above instead.
+- Do not annotate exceptions with `@ResponseStatus`: the catch-all `@ExceptionHandler(Exception.class)` runs before Spring's `ResponseStatusExceptionResolver` and would turn them into a 500. Throw one of the exceptions above instead.
 - Tests: `GlobalExceptionHandlerTest` (`@WebMvcTest`) pins the shape for 400, 404, 405 and 500. Each endpoint's own `@WebMvcTest` checks its status codes and that the body is Problem Details.
 
 ### Limit
@@ -181,7 +182,8 @@ Cart operations return the whole cart so the frontend never has to compute a tot
 - `POST /api/carts` takes no body. `POST /api/carts/{id}/items` takes `{"recordId": 42, "quantity": 1}` and `PUT /api/carts/{id}/items/{recordId}` takes `{"quantity": 4}`; every member is required.
 - `PUT` and `DELETE` on a record that is not in the cart are a 404, whether or not the record exists in the catalogue. So a repeated `DELETE` answers 404: it is still idempotent, because that describes the state of the cart, not the status code ([RFC 9110, section 9.2.2](https://www.rfc-editor.org/rfc/rfc9110#section-9.2.2)).
 - `POST` is not idempotent: a client that repeats it after a timeout may add twice, and sees the real quantity in the next answer.
-- Simultaneous changes to one cart are applied one after the other, so none is lost.
+- The stock limits `POST` and `PUT`: see [section 10](#not-enough-stock).
+- Simultaneous changes to one cart are applied one after the other, so none is lost and together they cannot pass the stock.
 - `Location` holds the path only (`/api/carts/{id}`), without scheme and host.
 
 ## 9. Caching
@@ -195,3 +197,125 @@ Cart operations return the whole cart so the frontend never has to compute a tot
 - It is `no-store` and not `no-cache`, because `no-cache` lets the browser reuse a stored answer on Back without asking the server ([MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control#no-cache)).
 - `CartNoStoreFilter` sets it for the path, so a new cart endpoint gets it without doing anything, and so do the errors Spring MVC answers before reaching a controller (unknown path, 405, 415).
 - It is not in `docs/openapi.yaml`: no client reads it, and it would have to be repeated on every documented response while the undocumented ones (405, 415, 500) would still be missing. `CartControllerTest` guards it instead.
+
+## 10. Rules of v2
+
+The API does not follow the rules marked "not built yet". Sections 1 to 9 describe what it does today. Each task below builds its part, corrects the sentences above that stop being true, and removes its "not built yet". The reasons are in [ADR 0011](adr/0011-sort-stock-and-discounts-in-the-api.md).
+
+### Sorting the catalogue
+
+*Built in Task 81. Story [#131](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/131).*
+
+`GET /api/records` takes one more optional parameter, `sort`:
+
+| `sort` | Order | Records with the same value |
+|---|---|---|
+| absent or empty (`sort=`) | the default one: as they were added (`id`, ascending) | none: the `id` is unique |
+| `PRICE_ASC` | price, from low to high | `id`, ascending |
+| `PRICE_DESC` | price, from high to low | `id`, ascending |
+| `YEAR_ASC` | release year, from old to new | `id`, ascending |
+| `YEAR_DESC` | release year, from new to old | `id`, ascending |
+| `NEWEST` | the last one added first (`id`, descending). It is not the release year | none: the `id` is unique |
+
+- Every order ends with the `id`, so walking every page returns every record exactly once.
+- Any other value is a 400, also a known one in lower case (`price_asc`). The `detail` is the one of an unknown `format`: `Failed to convert 'sort' with value: 'price_asc'`.
+- It combines with `q`, the filters and the pages. It never changes which records match, so `totalElements` and `totalPages` are the same as without it.
+
+### Not enough stock
+
+*Built in Task 83. Story [#132](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/132).*
+
+A cart cannot get more copies of a record than its stock. The rule looks at the copies that the cart would hold after the request, for `POST /api/carts/{id}/items` and `PUT /api/carts/{id}/items/{recordId}`. When they are too many, the answer is a **409** and the cart does not change:
+
+```json
+{
+  "title": "Conflict",
+  "status": 409,
+  "detail": "Only 3 copies of \"Kind of Blue\" are in stock.",
+  "instance": "/api/carts/3f0b6c1e-8a4d-4f7e-9d2a-5b1c7e9a0d44/items"
+}
+```
+
+| Stock | `detail` |
+|---|---|
+| 2 or more | `Only 3 copies of "Kind of Blue" are in stock.` |
+| 1 | `Only 1 copy of "Kind of Blue" is in stock.` |
+| 0 | `"Kind of Blue" is sold out.` |
+
+- The text has the title and not the `id`, because the page shows it to the shopper. The number is only in the text: there is no extra member.
+- A cart that already holds more than the stock can be read, lowered and emptied, but not raised. With 5 copies in the cart and 3 in stock, a `PUT` of 4 or 3 is accepted, and so is a `PUT` of 5, which changes nothing. A `PUT` of 6 and a `POST` of 1 are a 409.
+- Large quantities get the same 409, also when the copies in the cart plus the new ones pass the largest 32-bit integer (2147483647). A single `quantity` above that number is still a 400, because the body cannot be read.
+- A 400 or a 404 goes first: the stock is only checked when the request is valid and the cart and the record exist.
+- A cart does not reserve its copies: two carts can hold the last one.
+
+### Discount codes
+
+*Not built yet: Tasks 85 and 86. Story [#133](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/133).*
+
+| Operation | Request | Success |
+|---|---|---|
+| Apply a code, or replace the one of the cart | `POST /api/carts/{id}/discount-code` with `{"code": "VINYL10"}` | `200` with the whole cart |
+| Remove it | `DELETE /api/carts/{id}/discount-code`, without a body | `200` with the whole cart |
+
+- The path is singular, unlike the plural names of section 1, because a cart has one code at most.
+- Capital letters and surrounding spaces do not matter: `"  vinyl10 "` is `VINYL10`. Answers always have the code in capital letters and without those spaces.
+- Applying the same code twice gives the same cart, so repeating this `POST` is safe, unlike the one on `/items`.
+- An empty cart can have a code, and a cart keeps its code when its last record is removed.
+- These requests change the cart, so they wait for each other like the rest of its changes (section 8).
+
+A refused request leaves the cart as it was, with the code that it had:
+
+| Case | Status | `detail` |
+|---|---|---|
+| The code is missing, `null`, empty or only spaces | 400 | `code must not be empty.` |
+| The cart does not exist | 404 | `Cart 3f0b6c1e-8a4d-4f7e-9d2a-5b1c7e9a0d44 was not found.` |
+| The code does not exist | 404 | `Discount code NOPE was not found.` |
+| The code has expired | 409 | `Discount code SUMMER10 has expired.` |
+| `DELETE` on a cart without a code, also when it is repeated | 404 | `The cart has no discount code.` |
+
+- A code with a null character does not exist, so it is a 404 and not a 500: PostgreSQL cannot store it (as in section 6).
+- A client that gets a 404 after applying a code does not know whether the cart or the code is missing. It reads the cart to find out, as it already does when it adds a record.
+
+**The cart.** Every cart endpoint answers with four more members: `subtotal`, `discount`, `discountCode` and `discountCodeExpired`. This cart has a code of 10%:
+
+```json
+{
+  "id": "3f0b6c1e-8a4d-4f7e-9d2a-5b1c7e9a0d44",
+  "items": [
+    { "recordId": 42, "artist": "Miles Davis", "title": "Kind of Blue", "price": "19.99", "quantity": 3, "lineTotal": "59.97" }
+  ],
+  "subtotal": "59.97",
+  "discountCode": "VINYL10",
+  "discountCodeExpired": false,
+  "discount": "6.00",
+  "total": "53.97"
+}
+```
+
+| Member | Meaning | Without a code | With an expired code |
+|---|---|---|---|
+| `subtotal` | the sum of the line totals; it is the `total` of v1 | the same | the same |
+| `discountCode` | the code of the cart, a string | `null` | the code |
+| `discountCodeExpired` | whether that code has expired, a boolean | `false` | `true` |
+| `discount` | what the code takes off, never negative; the page adds the minus sign | `"0.00"` | `"0.00"` |
+| `total` | what the shopper pays: `subtotal` − `discount` | equal to `subtotal` | equal to `subtotal` |
+
+- In an empty cart the three amounts are `"0.00"`, with or without a code.
+- A client that only knows the cart of v1 keeps working: no member is removed or renamed, and `total` is still the amount to pay.
+
+**The amounts.** A code is a whole percentage from 1 to 100, or a fixed amount above `0.00`. The discount is calculated from the subtotal each time the cart is read, and it is never stored.
+
+- **Percentage:** `subtotal` × percentage ÷ 100, rounded once, `HALF_EVEN`, to two decimals. Only the discount is rounded, not each line.
+- **Fixed amount:** the amount of the code, or the `subtotal` when that is lower. So the total is never below `0.00`.
+
+| Subtotal | Code | Before rounding | Discount | Total |
+|---|---|---|---|---|
+| 59.97 | 10% | 5.997 | 6.00 | 53.97 |
+| 24.90 | 15% | 3.735 | 3.74 | 21.16 |
+| 22.50 | 15% | 3.375 | 3.38 | 19.12 |
+| 21.50 | 15% | 3.225 | 3.22 | 18.28 |
+| 50.00 | 5.00 | 5.00 | 5.00 | 45.00 |
+| 5.00 | 5.00 | 5.00 | 5.00 | 0.00 |
+| 3.00 | 5.00 | 5.00 | 3.00 | 0.00 |
+
+**The last day.** A code has a last valid day, which is included, in the time zone `Europe/Madrid`. A code whose last day is 31 January is accepted on that day at 23:59 and refused on 1 February at 00:00. A code that expires inside a cart stays there: `discountCodeExpired` is `true` and it takes nothing off, until the shopper removes or replaces it.

@@ -151,6 +151,26 @@ describe('listRecords', () => {
       });
   });
 
+  // One order is enough here: the API answers an unknown one with 400, and the names of all
+  // of them are compared with the OpenAPI contract in components/filters.dom.test.ts.
+  it('gets the catalogue in the order asked for', async () => {
+    const { example, like } = pageOfRecords(0, 21, 2);
+
+    await pact
+      .addInteraction()
+      .given('the catalogue has records')
+      .uponReceiving('a request for the catalogue from the lowest price to the highest')
+      .withRequest('GET', '/api/records', (request) => {
+        request.query({ page: '0', sort: 'PRICE_ASC' }).headers(acceptJson);
+      })
+      .willRespondWith(200, (response) => {
+        response.jsonBody(like);
+      })
+      .executeTest(async ({ url }) => {
+        expect(await listRecords({ page: 0, sort: 'PRICE_ASC' }, fetchFrom(url))).toEqual(example);
+      });
+  });
+
   // No provider state: the filters are wrong whatever the catalogue holds.
   it('gets an explanation when the filters are invalid', async () => {
     const detail = 'yearFrom (1990) must not be greater than yearTo (1980).';

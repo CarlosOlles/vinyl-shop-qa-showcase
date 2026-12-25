@@ -79,12 +79,12 @@ class CatalogueServiceIntegrationTest {
         // Issue #8, "Pages cover the whole catalogue without overlap", with size 5.
         int size = 5;
         List<Long> seen = new ArrayList<>();
-        Page<Record> page = catalogue.listRecords(RecordFilter.NONE, 0, size);
+        Page<Record> page = catalogue.listRecords(RecordFilter.NONE, null, 0, size);
         int expectedPages = (int) ((total + size - 1) / size);
         assertThat(page.getTotalPages()).isEqualTo(expectedPages);
 
         for (int number = 0; number < expectedPages; number++) {
-            page = catalogue.listRecords(RecordFilter.NONE, number, size);
+            page = catalogue.listRecords(RecordFilter.NONE, null, number, size);
             assertThat(page.getNumber()).isEqualTo(number);
             assertThat(page.getTotalElements()).isEqualTo(total);
             // Every page is full except possibly the last.
@@ -105,7 +105,7 @@ class CatalogueServiceIntegrationTest {
 
     @Test
     void firstPageUsesTheDefaultSize() {
-        Page<Record> page = catalogue.listRecords(RecordFilter.NONE, 0, null);
+        Page<Record> page = catalogue.listRecords(RecordFilter.NONE, null, 0, null);
 
         assertThat(page.getSize()).isEqualTo(20);
         assertThat(page.getContent()).hasSize(20);
@@ -115,7 +115,7 @@ class CatalogueServiceIntegrationTest {
 
     @Test
     void sizeAboveTheMaximumIsCappedTo100() {
-        Page<Record> page = catalogue.listRecords(RecordFilter.NONE, 0, 1000);
+        Page<Record> page = catalogue.listRecords(RecordFilter.NONE, null, 0, 1000);
 
         assertThat(page.getSize()).isEqualTo(100);
         assertThat(page.getContent()).hasSize((int) Math.min(total, 100));
@@ -128,7 +128,7 @@ class CatalogueServiceIntegrationTest {
         // from a real count, not from the (empty) content.
         int pastTheEnd = (int) ((total + 19) / 20);
 
-        Page<Record> page = catalogue.listRecords(RecordFilter.NONE, pastTheEnd, 20);
+        Page<Record> page = catalogue.listRecords(RecordFilter.NONE, null, pastTheEnd, 20);
 
         assertThat(page.getContent()).isEmpty();
         assertThat(page.getNumber()).isEqualTo(pastTheEnd);
@@ -140,8 +140,8 @@ class CatalogueServiceIntegrationTest {
     void hugePageNumbersAreEmptyPagesNotErrors() {
         // Edge cases on both sides of the int offset JPA accepts: offset 2^31-1
         // runs the query, a larger offset is answered without one.
-        Page<Record> largestQueried = catalogue.listRecords(RecordFilter.NONE, Integer.MAX_VALUE, 1);
-        Page<Record> beyondInt = catalogue.listRecords(RecordFilter.NONE, Integer.MAX_VALUE, 100);
+        Page<Record> largestQueried = catalogue.listRecords(RecordFilter.NONE, null, Integer.MAX_VALUE, 1);
+        Page<Record> beyondInt = catalogue.listRecords(RecordFilter.NONE, null, Integer.MAX_VALUE, 100);
 
         assertThat(largestQueried.getContent()).isEmpty();
         assertThat(largestQueried.getTotalElements()).isEqualTo(total);
