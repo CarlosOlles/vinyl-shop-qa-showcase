@@ -40,7 +40,7 @@
 
 ## Handoff (2026-12-25, round 1)
 
-**PR:** PR_URL
+**PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/140
 
 **Done**
 - **Sold out:** a catalogue card and the record page of a record with stock 0 have no "Add to cart" button. Both already said "Sold out".
