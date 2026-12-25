@@ -60,3 +60,5 @@
 **Documentation:** the table of refused codes and a note in `docs/api-conventions.md`; the regenerated `docs/openapi.yaml`.
 
 **Remaining:** the description of the 400 in `CartController.java` still says "code is missing or empty". The file was outside this task.
+
+**PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/145
