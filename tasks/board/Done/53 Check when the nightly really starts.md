@@ -13,7 +13,7 @@
 
 **Verification:**
 - [x] `gh run list --workflow nightly.yml --event schedule` shows the runs in the card.
-- [ ] The owner confirms that the Slack message of a scheduled run arrived.
+- [x] The owner confirms that the Slack message of a scheduled run arrived.
 
 **Dependencies:** 35, 36, 37
 
@@ -37,7 +37,7 @@
 | [51748726482](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51748726482) | 2026-12-25 07:37 UTC | published | posted |
 
 - **Result:** every run started six to six and a half hours late. The documents and the comment in `nightly.yml` say so. The schedule does not change, because GitHub guarantees no time.
-- **Waiting for the owner:** confirm that the Slack message of the run of 2026-12-24 or 2026-12-25 arrived. A green job only shows that Slack accepted it.
+- **Owner:** confirmed on 2026-12-25 that the Slack message arrived.
 - **Pull request:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/127
 
 
