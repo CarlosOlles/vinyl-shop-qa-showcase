@@ -83,3 +83,5 @@
 - `source-driven-development`: `@TestBean` (Spring) and `@NotEmpty` (Bean Validation 3.1) checked in their official pages. The Hibernate Validator guide could not be opened (HTTP 526), so `@NotBlank` was checked in its class file.
 - `debugging-and-error-recovery`: the failure of `OpenApiValidationTest`.
 - Not used: `security-and-hardening`. The new input is one text, used in a query with parameters.
+
+- **Pull request:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/143
