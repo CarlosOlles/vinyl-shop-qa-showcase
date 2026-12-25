@@ -159,3 +159,4 @@ Only texts change. Both required points and the nit of the review are done.
 - **This card:** "The bug" of round 1 has the amounts of the shop and of the unit test, and the time of the push is the one of GitHub.
 - **Tests:** none changed. The Java suite was not repeated, because no code changed since its last run (519 of 519). `traceability-check.mjs` passes. The result of `pr-gate` for this round is in the pull request.
 - **Skills used:** `test-driven-development` (the bug was reproduced before its amounts were written), `documentation-and-adrs` (each number checked against that run), `git-workflow-and-versioning` (one new commit, no force-push).
+- **Merge of `main`:** 89 was merged first (#148). Its row and tick stay, and the ones of 90 are added.

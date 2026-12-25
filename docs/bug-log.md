@@ -6,6 +6,7 @@ Which test caught each bug, at which layer, and how long it took. The log shows 
 
 | Bug | PR that introduced it | Test and layer that caught it | Where (PR / nightly) | Time to detection |
 |---|---|---|---|---|
+| Searching with an accent finds nothing: "Camarón" does not find Camarón de la Isla. The search removed the accents of the catalogue but not those of the search term. **Simulated** | [#148](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/148), corrected in the same pull request | `RecordSearchTest`, `artistSearchIgnoresCaseAndAccents` ("CAMARÓN"), integration slice with PostgreSQL. 7 tests of that class failed, and no other | PR ([red run](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51803405357)) | 2 min 29 s until `build-and-smoke` failed; `pr-gate` 26 s later |
 | Simulated: after any change of the records in a cart with a discount code, the cart showed the discount twice. Two copies of 20.00 with 10% off cost 32.00 instead of 36.00, until the page was loaded again | [#147](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/147), fixed in the same pull request | [`CartTest`](../app/src/test/java/io/github/carlosolles/vinylshop/domain/CartTest.java) `changingAQuantityDoesNotApplyTheDiscountTwice`, unit. `CartServiceIntegrationTest` failed too | PR | 3 minutes |
 
 ## How to fill in a row
