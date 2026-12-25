@@ -15,7 +15,7 @@
 **Verification:**
 - [x] `npm --prefix frontend test`, `run lint` and `run typecheck` pass.
 - [x] Every Playwright test passes against the stack, and the new one passes with `--repeat-each=20`.
-- [ ] `pr-gate` is green.
+- [x] `pr-gate` is green.
 
 **Dependencies:** C7
 
@@ -49,3 +49,7 @@
 - **Not checked:** Firefox and Safari are not installed here. The new E2E test is `@regression`, so the pull request does not run it: the first run on Linux is the nightly.
 - **Documentation:** none needed. No v1 scenario describes the position, so `docs/traceability.md` stays the same, and there is no new command or setting.
 - **Skills used:** `test-driven-development` (tests seen failing before the fix), `incremental-implementation` (failing tests, module, checks in the browser), `source-driven-development` (MDN and the HTML standard, linked in the code), `frontend-ui-engineering` and `fixing-accessibility` (the rules about focus), `playwright-best-practices` (assertions that wait, page object).
+
+## Review (2026-12-25): APPROVED
+
+No blocking findings. Checked again by the reviewer: 228 of 228 frontend tests, and against a stack of this branch (project `r99`, removed) 21 of 21 Playwright tests and `navigation.spec.ts` 25 of 25 repeated. Three conditions of the new module were removed one at a time (the guard for a page without records, the shopper who already scrolled, and the identifier of the visit), and each time a unit test failed.
