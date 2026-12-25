@@ -39,6 +39,9 @@
       "response": {
         "body": {
           "content": {
+            "discount": "0.00",
+            "discountCode": null,
+            "discountCodeExpired": false,
             "id": "3f0b6c1e-8a4d-4f7e-9d2a-5b1c7e9a0d44",
             "items": [
               {
@@ -50,6 +53,7 @@
                 "title": "Kind of Blue"
               }
             ],
+            "subtotal": "39.80",
             "total": "39.80"
           },
           "contentType": "application/json",
@@ -62,6 +66,23 @@
         },
         "matchingRules": {
           "body": {
+            "$.discount": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d+\\.\\d{2}$"
+                }
+              ]
+            },
+            "$.discountCodeExpired": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
             "$.id": {
               "combine": "AND",
               "matchers": [
@@ -127,6 +148,15 @@
               "matchers": [
                 {
                   "match": "type"
+                }
+              ]
+            },
+            "$.subtotal": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d+\\.\\d{2}$"
                 }
               ]
             },
@@ -1435,6 +1465,9 @@
       "response": {
         "body": {
           "content": {
+            "discount": "0.00",
+            "discountCode": null,
+            "discountCodeExpired": false,
             "id": "3f0b6c1e-8a4d-4f7e-9d2a-5b1c7e9a0d44",
             "items": [
               {
@@ -1446,6 +1479,7 @@
                 "title": "Kind of Blue"
               }
             ],
+            "subtotal": "39.80",
             "total": "39.80"
           },
           "contentType": "application/json",
@@ -1458,6 +1492,23 @@
         },
         "matchingRules": {
           "body": {
+            "$.discount": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d+\\.\\d{2}$"
+                }
+              ]
+            },
+            "$.discountCodeExpired": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
             "$.id": {
               "combine": "AND",
               "matchers": [
@@ -1523,6 +1574,15 @@
               "matchers": [
                 {
                   "match": "type"
+                }
+              ]
+            },
+            "$.subtotal": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d+\\.\\d{2}$"
                 }
               ]
             },
@@ -1656,24 +1716,27 @@
       "type": "Synchronous/HTTP"
     },
     {
-      "description": "a request to change the quantity of a record in a cart",
+      "description": "a request to apply a discount code that does not exist",
       "pending": false,
       "providerStates": [
         {
-          "name": "a cart with one record in it exists"
+          "name": "an empty cart exists"
+        },
+        {
+          "name": "no discount code is called PACTNONE"
         }
       ],
       "request": {
         "body": {
           "content": {
-            "quantity": 2
+            "code": "PACTNONE"
           },
           "contentType": "application/json",
           "encoded": false
         },
         "generators": {
           "path": {
-            "expression": "/api/carts/${cartId}/items/${recordId}",
+            "expression": "/api/carts/${cartId}/discount-code",
             "type": "ProviderState"
           }
         },
@@ -1695,12 +1758,209 @@
             ]
           }
         },
-        "method": "PUT",
-        "path": "/api/carts/3f0b6c1e-8a4d-4f7e-9d2a-5b1c7e9a0d44/items/42"
+        "method": "POST",
+        "path": "/api/carts/3f0b6c1e-8a4d-4f7e-9d2a-5b1c7e9a0d44/discount-code"
       },
       "response": {
         "body": {
           "content": {
+            "detail": "Discount code PACTNONE was not found.",
+            "title": "Not Found"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/problem+json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.detail": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^.*\\S.*$"
+                }
+              ]
+            },
+            "$.title": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^.*\\S.*$"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^application/problem\\+json(;.*)?$"
+                }
+              ]
+            }
+          }
+        },
+        "status": 404
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "a request to apply a discount code that has expired",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an empty cart exists"
+        },
+        {
+          "name": "the discount code PACTOLD has expired"
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "code": "PACTOLD"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "path": {
+            "expression": "/api/carts/${cartId}/discount-code",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Accept": [
+            "application/json"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "equality"
+              }
+            ]
+          }
+        },
+        "method": "POST",
+        "path": "/api/carts/3f0b6c1e-8a4d-4f7e-9d2a-5b1c7e9a0d44/discount-code"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "detail": "Discount code PACTOLD has expired.",
+            "title": "Conflict"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/problem+json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.detail": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^.*\\S.*$"
+                }
+              ]
+            },
+            "$.title": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^.*\\S.*$"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^application/problem\\+json(;.*)?$"
+                }
+              ]
+            }
+          }
+        },
+        "status": 409
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "a request to apply a discount code to a cart",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a cart with one record in it exists"
+        },
+        {
+          "name": "the discount code PACT10 exists"
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "code": "PACT10"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "path": {
+            "expression": "/api/carts/${cartId}/discount-code",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Accept": [
+            "application/json"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "equality"
+              }
+            ]
+          }
+        },
+        "method": "POST",
+        "path": "/api/carts/3f0b6c1e-8a4d-4f7e-9d2a-5b1c7e9a0d44/discount-code"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "discount": "3.98",
+            "discountCode": "PACT10",
+            "discountCodeExpired": false,
             "id": "3f0b6c1e-8a4d-4f7e-9d2a-5b1c7e9a0d44",
             "items": [
               {
@@ -1712,7 +1972,8 @@
                 "title": "Kind of Blue"
               }
             ],
-            "total": "39.80"
+            "subtotal": "39.80",
+            "total": "35.82"
           },
           "contentType": "application/json",
           "encoded": false
@@ -1724,6 +1985,23 @@
         },
         "matchingRules": {
           "body": {
+            "$.discount": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d+\\.\\d{2}$"
+                }
+              ]
+            },
+            "$.discountCodeExpired": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
             "$.id": {
               "combine": "AND",
               "matchers": [
@@ -1792,6 +2070,197 @@
                 }
               ]
             },
+            "$.subtotal": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d+\\.\\d{2}$"
+                }
+              ]
+            },
+            "$.total": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d+\\.\\d{2}$"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "a request to change the quantity of a record in a cart",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a cart with one record in it exists"
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "quantity": 2
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "path": {
+            "expression": "/api/carts/${cartId}/items/${recordId}",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Accept": [
+            "application/json"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "equality"
+              }
+            ]
+          }
+        },
+        "method": "PUT",
+        "path": "/api/carts/3f0b6c1e-8a4d-4f7e-9d2a-5b1c7e9a0d44/items/42"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "discount": "0.00",
+            "discountCode": null,
+            "discountCodeExpired": false,
+            "id": "3f0b6c1e-8a4d-4f7e-9d2a-5b1c7e9a0d44",
+            "items": [
+              {
+                "artist": "Miles Davis",
+                "lineTotal": "39.80",
+                "price": "19.90",
+                "quantity": 2,
+                "recordId": 42,
+                "title": "Kind of Blue"
+              }
+            ],
+            "subtotal": "39.80",
+            "total": "39.80"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.discount": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d+\\.\\d{2}$"
+                }
+              ]
+            },
+            "$.discountCodeExpired": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                }
+              ]
+            },
+            "$.items": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.items[*].artist": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.items[*].lineTotal": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d+\\.\\d{2}$"
+                }
+              ]
+            },
+            "$.items[*].price": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d+\\.\\d{2}$"
+                }
+              ]
+            },
+            "$.items[*].quantity": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.items[*].recordId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.items[*].title": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.subtotal": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d+\\.\\d{2}$"
+                }
+              ]
+            },
             "$.total": {
               "combine": "AND",
               "matchers": [
@@ -1822,8 +2291,12 @@
       "response": {
         "body": {
           "content": {
+            "discount": "0.00",
+            "discountCode": null,
+            "discountCodeExpired": false,
             "id": "3f0b6c1e-8a4d-4f7e-9d2a-5b1c7e9a0d44",
             "items": [],
+            "subtotal": "0.00",
             "total": "0.00"
           },
           "contentType": "application/json",
@@ -1836,12 +2309,38 @@
         },
         "matchingRules": {
           "body": {
+            "$.discount": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d+\\.\\d{2}$"
+                }
+              ]
+            },
+            "$.discountCodeExpired": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
             "$.id": {
               "combine": "AND",
               "matchers": [
                 {
                   "match": "regex",
                   "regex": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                }
+              ]
+            },
+            "$.subtotal": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d+\\.\\d{2}$"
                 }
               ]
             },
@@ -1896,8 +2395,12 @@
       "response": {
         "body": {
           "content": {
+            "discount": "0.00",
+            "discountCode": null,
+            "discountCodeExpired": false,
             "id": "3f0b6c1e-8a4d-4f7e-9d2a-5b1c7e9a0d44",
             "items": [],
+            "subtotal": "0.00",
             "total": "0.00"
           },
           "contentType": "application/json",
@@ -1910,12 +2413,210 @@
         },
         "matchingRules": {
           "body": {
+            "$.discount": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d+\\.\\d{2}$"
+                }
+              ]
+            },
+            "$.discountCodeExpired": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
             "$.id": {
               "combine": "AND",
               "matchers": [
                 {
                   "match": "regex",
                   "regex": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                }
+              ]
+            },
+            "$.subtotal": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d+\\.\\d{2}$"
+                }
+              ]
+            },
+            "$.total": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d+\\.\\d{2}$"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "a request to remove the discount code from a cart",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a cart with one record and a discount code exists"
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "expression": "/api/carts/${cartId}/discount-code",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Accept": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "equality"
+              }
+            ]
+          }
+        },
+        "method": "DELETE",
+        "path": "/api/carts/3f0b6c1e-8a4d-4f7e-9d2a-5b1c7e9a0d44/discount-code"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "discount": "0.00",
+            "discountCode": null,
+            "discountCodeExpired": false,
+            "id": "3f0b6c1e-8a4d-4f7e-9d2a-5b1c7e9a0d44",
+            "items": [
+              {
+                "artist": "Miles Davis",
+                "lineTotal": "39.80",
+                "price": "19.90",
+                "quantity": 2,
+                "recordId": 42,
+                "title": "Kind of Blue"
+              }
+            ],
+            "subtotal": "39.80",
+            "total": "39.80"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.discount": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d+\\.\\d{2}$"
+                }
+              ]
+            },
+            "$.discountCodeExpired": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                }
+              ]
+            },
+            "$.items": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.items[*].artist": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.items[*].lineTotal": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d+\\.\\d{2}$"
+                }
+              ]
+            },
+            "$.items[*].price": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d+\\.\\d{2}$"
+                }
+              ]
+            },
+            "$.items[*].quantity": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.items[*].recordId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.items[*].title": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.subtotal": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d+\\.\\d{2}$"
                 }
               ]
             },

@@ -1,7 +1,7 @@
 /**
  * Cart endpoints (`/api/carts`). Types mirror the API's JSON exactly
  * (docs/api-conventions.md, section 8). Every function resolves to the whole
- * cart, total included, so no amount is ever computed here (section 4).
+ * cart, amounts included, so no amount is ever computed here (section 4).
  *
  * Which cart the browser owns is not decided here but in `state/cart-store.ts`.
  */
@@ -24,7 +24,15 @@ export interface Cart {
   id: string;
   /** One item per record, in the order the records were first added. */
   items: CartItem[];
-  /** Decimal string with exactly two decimals; `"0.00"` for an empty cart. */
+  /** Sum of the line totals. Like the two other amounts, a decimal string with two decimals. */
+  subtotal: string;
+  /** The code of the cart, in capital letters, also when it has expired; `null` without one. */
+  discountCode: string | null;
+  /** Whether that code has expired, so it takes nothing off. */
+  discountCodeExpired: boolean;
+  /** What the code takes off; never negative. */
+  discount: string;
+  /** What the shopper pays: the subtotal minus the discount. */
   total: string;
 }
 
@@ -81,10 +89,35 @@ export function removeCartItem(
   return sendJson<Cart>('DELETE', itemPath(cartId, recordId), undefined, fetchFn);
 }
 
+/**
+ * `POST /api/carts/{id}/discount-code`: puts a code in the cart, in place of the one it
+ * has. The API ignores capital letters and surrounding spaces. A 404 means the cart or the
+ * code does not exist, a 409 that the code has expired, and a 400 that it is empty.
+ */
+export function applyDiscountCode(
+  cartId: string,
+  code: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<Cart> {
+  return sendJson<Cart>('POST', discountCodePath(cartId), { code }, fetchFn);
+}
+
+/**
+ * `DELETE /api/carts/{id}/discount-code`. A 404 means the cart does not exist or no longer
+ * has a code.
+ */
+export function removeDiscountCode(cartId: string, fetchFn: typeof fetch = fetch): Promise<Cart> {
+  return sendJson<Cart>('DELETE', discountCodePath(cartId), undefined, fetchFn);
+}
+
 function cartPath(cartId: string): string {
   return `/carts/${encodeURIComponent(cartId)}`;
 }
 
 function itemPath(cartId: string, recordId: number): string {
   return `${cartPath(cartId)}/items/${String(recordId)}`;
+}
+
+function discountCodePath(cartId: string): string {
+  return `${cartPath(cartId)}/discount-code`;
 }

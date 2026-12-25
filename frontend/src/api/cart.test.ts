@@ -14,16 +14,26 @@
 import { describe, expect, it } from 'vitest';
 import {
   addCartItem,
+  applyDiscountCode,
   changeCartItemQuantity,
   createCart,
   getCart,
   removeCartItem,
+  removeDiscountCode,
   type Cart,
 } from './cart';
 import { ApiError } from './client';
 
 const cartId = '3f0b6c1e-8a4d-4f7e-9d2a-5b1c7e9a0d44';
-const cart: Cart = { id: cartId, items: [], total: '0.00' };
+const cart: Cart = {
+  id: cartId,
+  items: [],
+  subtotal: '0.00',
+  discountCode: null,
+  discountCodeExpired: false,
+  discount: '0.00',
+  total: '0.00',
+};
 
 interface SentRequest {
   method: string;
@@ -103,6 +113,36 @@ describe('cart API functions', () => {
     ]);
   });
 
+  it('applies a discount code as it was typed', async () => {
+    const seen: SentRequest[] = [];
+
+    await applyDiscountCode(cartId, ' vinyl10 ', recordingFetch(seen));
+
+    expect(seen).toEqual([
+      {
+        method: 'POST',
+        url: `/api/carts/${cartId}/discount-code`,
+        contentType: 'application/json',
+        body: '{"code":" vinyl10 "}',
+      },
+    ]);
+  });
+
+  it('removes the discount code with a DELETE without a body', async () => {
+    const seen: SentRequest[] = [];
+
+    await removeDiscountCode(cartId, recordingFetch(seen));
+
+    expect(seen).toEqual([
+      {
+        method: 'DELETE',
+        url: `/api/carts/${cartId}/discount-code`,
+        contentType: null,
+        body: null,
+      },
+    ]);
+  });
+
   // Whether the browser then delivers it is the browser's own behaviour; asking for it is
   // ours. Reading the cart is of no use to a page that is gone.
   it('asks the browser to finish a change, but not a read, when the page closes', async () => {
@@ -115,9 +155,11 @@ describe('cart API functions', () => {
     await addCartItem(cartId, { recordId: 42, quantity: 1 }, fetchFn);
     await changeCartItemQuantity(cartId, 42, 4, fetchFn);
     await removeCartItem(cartId, 42, fetchFn);
+    await applyDiscountCode(cartId, 'VINYL10', fetchFn);
+    await removeDiscountCode(cartId, fetchFn);
     await getCart(cartId, fetchFn);
 
-    expect(keepalive).toEqual([true, true, true, undefined]);
+    expect(keepalive).toEqual([true, true, true, true, true, undefined]);
   });
 
   it('turns an error answer to a change into an ApiError', async () => {

@@ -7,7 +7,9 @@
  *   quantity back on screen, or overwrites one being typed; a failed change looks
  *   like it worked, or a lost answer looks like nothing changed; after a quantity refused
  *   for lack of stock, the page shows an old cart or not the reason; the shopper leaves with
- *   a change that was never sent; the keyboard focus is lost when a line disappears.
+ *   a change that was never sent; the keyboard focus is lost when a line disappears; a
+ *   refused discount code is not explained, or is lost and has to be typed again; sending
+ *   the form twice shows an error for a code that was applied.
  * - Why this layer: these rules depend on events and on the order of the answers,
  *   which a test controls here and could only provoke in a browser. What the page
  *   says for a cart is tested without a DOM (cart.test.ts); the cart across real page
@@ -28,6 +30,8 @@ import {
   offline,
   ok,
   problem,
+  withCode,
+  withExpiredCode,
 } from '../../test-support/fake-api';
 import {
   announced,
@@ -49,6 +53,8 @@ const PUT_BLUE = `PUT /api/carts/${CART_ID}/items/42`;
 const PUT_LEYENDA = `PUT /api/carts/${CART_ID}/items/7`;
 const DELETE_BLUE = `DELETE /api/carts/${CART_ID}/items/42`;
 const DELETE_LEYENDA = `DELETE /api/carts/${CART_ID}/items/7`;
+const POST_CODE = `POST /api/carts/${CART_ID}/discount-code`;
+const DELETE_CODE = `DELETE /api/carts/${CART_ID}/discount-code`;
 const BLUE_QUANTITY = 'Quantity of Kind of Blue';
 const LEYENDA_QUANTITY = 'Quantity of La leyenda del tiempo';
 
@@ -517,6 +523,324 @@ describe('removing a record', () => {
       expect(mainText()).toContain('Your cart is empty.');
     });
     expect(api.changes()).toEqual([DELETE_BLUE, DELETE_LEYENDA]);
+  });
+});
+
+describe('the discount code', () => {
+  const CODE = 'Discount code';
+  const withVinyl10 = withCode(bothRecords, 'VINYL10', '4.45', '40.04');
+
+  const APPLIED = 'Discount code VINYL10 is applied. Discount: €4.45. Cart total: €40.04.';
+  const EMPTY = 'code must not be empty.';
+
+  /** Changes the text of the field, as each key does. */
+  function type(text: string): void {
+    field(CODE).value = text;
+    field(CODE).dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  /** Types a code and sends the form. That Enter sends it too is up to the browser. */
+  function applyCode(code: string): void {
+    type(code);
+    click('Apply code');
+  }
+
+  /** Subtotal, discount and total. */
+  function amounts(): string[] {
+    return ['cart-subtotal', 'cart-discount', 'cart-total'].flatMap(amount);
+  }
+
+  async function openCartWith(shown: typeof bothRecords): Promise<void> {
+    rememberCart();
+    api.on(GET_CART, ok(shown));
+    await openCart();
+  }
+
+  it('is applied, announced and shown with the amounts of the answer', async () => {
+    await openCartWithBothRecords();
+    expect(amounts()).toEqual(['€44.49', '€0.00', '€44.49']);
+    api.on(POST_CODE, ok(withVinyl10));
+    const code = field(CODE);
+    code.focus();
+
+    applyCode(' vinyl10 ');
+
+    await vi.waitFor(() => {
+      expect(announced('status')).toEqual([
+        'Discount code VINYL10 is applied. Discount: €4.45. Cart total: €40.04.',
+      ]);
+    });
+    expect(api.changes()).toEqual([`${POST_CODE} {"code":" vinyl10 "}`]);
+    expect(amounts()).toEqual(['€44.49', '−€4.45', '€40.04']);
+    expect(mainText()).toContain('Discount code VINYL10 is applied.');
+    // Ready for another code, with the shopper still in the same field.
+    expect(field(CODE)).toBe(code);
+    expect(code.value).toBe('');
+    expect(document.activeElement).toBe(code);
+  });
+
+  it('is still there when the page is opened again', async () => {
+    await openCartWith(withVinyl10);
+
+    expect(mainText()).toContain('Discount code VINYL10 is applied.');
+    expect(amounts()).toEqual(['€44.49', '−€4.45', '€40.04']);
+  });
+
+  it('is shown with a message when it has expired in the cart', async () => {
+    await openCartWith(withExpiredCode(bothRecords, 'SUMMER10'));
+
+    const message =
+      'Discount code SUMMER10 has expired and takes nothing off. Remove it or apply another one.';
+    expect(shownAsErrors()).toEqual([message]);
+    expect(amounts()).toEqual(['€44.49', '€0.00', '€44.49']);
+    expect(control('Remove discount code SUMMER10')).toBeDefined();
+  });
+
+  // Edge cases: the cart keeps the code it had. The API quotes what was typed: as markup,
+  // the image would run its `onerror`.
+  it.each([
+    { name: 'unknown', status: 404, reason: 'Discount code <img src="x"> was not found.' },
+    { name: 'expired', status: 409, reason: 'Discount code SUMMER10 has expired.' },
+    { name: 'empty', status: 400, reason: 'code must not be empty.' },
+  ])('stays in the field with the reason when it is $name', async ({ status, reason }) => {
+    await openCartWith(withVinyl10);
+    api.on(
+      POST_CODE,
+      problem(status, reason),
+      ok(withCode(bothRecords, 'VINYL15', '6.67', '37.82')),
+    );
+    const code = field(CODE);
+    code.focus();
+
+    applyCode('typed');
+
+    await vi.waitFor(() => {
+      expect(announced('alert')).toEqual([reason]);
+    });
+    expect(shownAsErrors()).toEqual([reason]);
+    expect(document.querySelector('main img')).toBeNull();
+    expect(code.value).toBe('typed');
+    expect(code.getAttribute('aria-invalid')).toBe('true');
+    expect(document.getElementById(code.getAttribute('aria-describedby') ?? '')?.textContent).toBe(
+      reason,
+    );
+    expect(document.activeElement).toBe(code);
+    expect(mainText()).toContain('Discount code VINYL10 is applied.');
+    expect(amounts()).toEqual(['€44.49', '−€4.45', '€40.04']);
+
+    applyCode('VINYL15');
+
+    await vi.waitFor(() => {
+      expect(mainText()).toContain('Discount code VINYL15 is applied.');
+    });
+    expect(shownAsErrors()).toEqual([]);
+    expect(code.hasAttribute('aria-invalid')).toBe(false);
+    expect(code.hasAttribute('aria-describedby')).toBe(false);
+  });
+
+  // Edge case: another tab has emptied the cart, so the form and its message are gone.
+  it('is still explained when it is refused and the cart is now empty', async () => {
+    await openCartWithBothRecords();
+    const reason = 'Discount code NOPE was not found.';
+    api.on(POST_CODE, problem(404, reason)).on(GET_CART, ok(cart('0.00')));
+
+    applyCode('NOPE');
+
+    await vi.waitFor(() => {
+      expect(announced('status')).toEqual([reason]);
+    });
+    expect(mainText()).toContain('Your cart is empty.');
+  });
+
+  // Not a refusal: the code may be good, so the field is not marked as wrong.
+  it('stays in the field, not marked as wrong, when the shop fails', async () => {
+    await openCartWithBothRecords();
+    api.on(POST_CODE, problem(500, 'The shop is being repaired.'));
+
+    applyCode('VINYL10');
+
+    await vi.waitFor(() => {
+      expect(announced('status')).toEqual(['The shop is being repaired.']);
+    });
+    expect(field(CODE).value).toBe('VINYL10');
+    expect(field(CODE).hasAttribute('aria-invalid')).toBe(false);
+  });
+
+  // Edge case: the shopper types another code before the answer to the first arrives.
+  it('leaves alone another code that is being typed', async () => {
+    await openCartWithBothRecords();
+    const answer = held(ok(withVinyl10));
+    api.on(POST_CODE, answer.answer);
+
+    applyCode('VINYL10');
+    field(CODE).value = 'VINYL1';
+    answer.release();
+
+    await vi.waitFor(() => {
+      expect(mainText()).toContain('Discount code VINYL10 is applied.');
+    });
+    expect(field(CODE).value).toBe('VINYL1');
+  });
+
+  // Edge case: the page empties the field when the code is applied, so sending the form again
+  // would send an empty code and replace the message with an error. In a browser, Enter in the
+  // field is a click on the button with detail 0.
+  it.each([
+    { name: 'Enter again', detail: 0 },
+    { name: 'another click', detail: 1 },
+    { name: 'the second click of a double click', detail: 2 },
+  ])('keeps its message when the emptied field is sent by $name', async ({ detail }) => {
+    await openCartWithBothRecords();
+    api.on(POST_CODE, ok(withVinyl10), problem(400, EMPTY));
+    applyCode('VINYL10');
+    await vi.waitFor(() => {
+      expect(announced('status')).toEqual([APPLIED]);
+    });
+
+    click('Apply code', detail);
+
+    // The page clears its messages as soon as it sends a code, so there is no need to wait.
+    expect(announced('status')).toEqual([APPLIED]);
+    expect(shownAsErrors()).toEqual([]);
+    expect(field(CODE).hasAttribute('aria-invalid')).toBe(false);
+    expect(api.changes()).toEqual([`${POST_CODE} {"code":"VINYL10"}`]);
+  });
+
+  it('is refused by the shop when it is empty on a page just opened', async () => {
+    await openCartWithBothRecords();
+    api.on(POST_CODE, problem(400, EMPTY));
+
+    click('Apply code');
+
+    await vi.waitFor(() => {
+      expect(announced('alert')).toEqual([EMPTY]);
+    });
+    expect(api.changes()).toEqual([`${POST_CODE} {"code":""}`]);
+  });
+
+  // Edge case: after a code was applied, only an edit tells a field that the shopper left
+  // empty from the one that the page emptied.
+  it('is refused by the shop when the shopper types another one and deletes it', async () => {
+    await openCartWithBothRecords();
+    api.on(POST_CODE, ok(withVinyl10), problem(400, EMPTY));
+    applyCode('VINYL10');
+    await vi.waitFor(() => {
+      expect(announced('status')).toEqual([APPLIED]);
+    });
+
+    type('V');
+    type('');
+    click('Apply code', 0);
+
+    await vi.waitFor(() => {
+      expect(announced('alert')).toEqual([EMPTY]);
+    });
+    expect(field(CODE).getAttribute('aria-invalid')).toBe('true');
+    expect(api.changes()).toEqual([`${POST_CODE} {"code":"VINYL10"}`, `${POST_CODE} {"code":""}`]);
+  });
+
+  // Edge case: removing the code does not touch the field, so it is still the one that the
+  // page emptied, and the message of the removal must stay too.
+  it('can be applied again after it was removed, and an untouched field is not sent', async () => {
+    await openCartWithBothRecords();
+    api.on(POST_CODE, ok(withVinyl10)).on(DELETE_CODE, ok(bothRecords));
+    const removed = 'Discount code removed. Cart total: €44.49.';
+    applyCode('VINYL10');
+    await vi.waitFor(() => {
+      expect(announced('status')).toEqual([APPLIED]);
+    });
+    click('Remove discount code VINYL10');
+    await vi.waitFor(() => {
+      expect(announced('status')).toEqual([removed]);
+    });
+
+    click('Apply code', 0);
+
+    expect(announced('status')).toEqual([removed]);
+    expect(shownAsErrors()).toEqual([]);
+
+    type('VINYL10');
+    click('Apply code', 0);
+
+    await vi.waitFor(() => {
+      expect(announced('status')).toEqual([APPLIED]);
+    });
+    const applyVinyl10 = `${POST_CODE} {"code":"VINYL10"}`;
+    expect(api.changes()).toEqual([applyVinyl10, DELETE_CODE, applyVinyl10]);
+  });
+
+  // Edge case: the second click comes before the answer, with the code still in the field.
+  it('is sent once by a double click while the shop has not answered', async () => {
+    await openCartWithBothRecords();
+    const answer = held(ok(withVinyl10));
+    api.on(POST_CODE, answer.answer);
+    type('VINYL10');
+
+    click('Apply code', 1);
+    click('Apply code', 2);
+    answer.release();
+
+    await vi.waitFor(() => {
+      expect(announced('status')).toEqual([APPLIED]);
+    });
+    expect(api.changes()).toEqual([`${POST_CODE} {"code":"VINYL10"}`]);
+  });
+
+  // Edge case: the browser repeats a key that is held, and each Enter would send the form
+  // again. jsdom does not send a form with Enter, so this checks that the page cancels it.
+  it.each([
+    { name: 'field', find: () => field(CODE) },
+    { name: 'button', find: () => control('Apply code') },
+  ])('is not sent again while Enter is held in the $name', async ({ find }) => {
+    await openCartWithBothRecords();
+    const press = (key: string, repeat: boolean): boolean =>
+      find().dispatchEvent(
+        new KeyboardEvent('keydown', { key, repeat, bubbles: true, cancelable: true }),
+      );
+
+    expect(press('Enter', false)).toBe(true);
+    expect(press('Enter', true)).toBe(false);
+    // Holding any other key still types it.
+    expect(press('A', true)).toBe(true);
+  });
+
+  // Edge case: the shopper corrects the code before the first answer arrives, so its
+  // refusal is shown after the newer code was sent.
+  it('takes away the error of an older code when a newer one is applied', async () => {
+    await openCartWithBothRecords();
+    const reason = 'Discount code NOPE was not found.';
+    const newer = held(ok(withVinyl10));
+    api.on(POST_CODE, problem(404, reason), newer.answer);
+
+    applyCode('NOPE');
+    applyCode('VINYL10');
+    await vi.waitFor(() => {
+      expect(announced('alert')).toEqual([reason]);
+    });
+    newer.release();
+
+    await vi.waitFor(() => {
+      expect(mainText()).toContain('Discount code VINYL10 is applied.');
+    });
+    expect(shownAsErrors()).toEqual([]);
+    expect(field(CODE).hasAttribute('aria-invalid')).toBe(false);
+    expect(field(CODE).hasAttribute('aria-describedby')).toBe(false);
+  });
+
+  it('is removed, and the focus goes to the heading', async () => {
+    await openCartWith(withVinyl10);
+    api.on(DELETE_CODE, ok(bothRecords));
+    control('Remove discount code VINYL10').focus();
+
+    click('Remove discount code VINYL10');
+
+    await vi.waitFor(() => {
+      expect(announced('status')).toEqual(['Discount code removed. Cart total: €44.49.']);
+    });
+    expect(amounts()).toEqual(['€44.49', '€0.00', '€44.49']);
+    expect(mainText()).not.toContain('VINYL10');
+    // The button is gone; without this the focus would start again from the top.
+    expect(document.activeElement?.textContent).toBe('Cart');
   });
 });
 

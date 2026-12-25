@@ -6,7 +6,7 @@
  * - Risk covered: an amount that differs from the API's (docs/api-conventions.md,
  *   section 4: the frontend never recomputes a total); a quantity the API would
  *   refuse being sent, or a valid one refused; a message that claims a change
- *   that did not happen.
+ *   that did not happen; a discount code that has expired and looks as if it worked.
  * - Why this layer: all of it is logic over the API's answer and the typed text.
  *   The DOM wiring (`cart.ts`) is tested in cart.dom.test.ts and by Playwright.
  * - Real / mocked: everything is real, over hand-written carts; nothing is mocked.
@@ -14,7 +14,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Cart } from '../api/cart';
 import { addedMessage } from '../components/add-to-cart';
-import { cartView, parseQuantity, quantityMessage } from './cart-view';
+import { cartView, discountCodeMessage, parseQuantity, quantityMessage } from './cart-view';
 
 const cart: Cart = {
   id: '3f0b6c1e-8a4d-4f7e-9d2a-5b1c7e9a0d44',
@@ -36,11 +36,26 @@ const cart: Cart = {
       lineTotal: '24.50',
     },
   ],
+  subtotal: '84.47',
+  discountCode: null,
+  discountCodeExpired: false,
+  discount: '0.00',
   total: '84.47',
 };
 
+// The total is not the subtotal minus the discount, so a page that calculates one of the
+// three amounts shows another number.
+const cartWithCode: Cart = {
+  ...cart,
+  discountCode: 'VINYL10',
+  discount: '8.45',
+  total: '70.00',
+};
+
+const cartWithExpiredCode: Cart = { ...cart, discountCode: 'SUMMER10', discountCodeExpired: true };
+
 describe('cartView', () => {
-  it('shows every line and the total the API sent', () => {
+  it('shows every line and the amounts the API sent', () => {
     expect(cartView(cart)).toEqual({
       kind: 'list',
       lines: [
@@ -63,7 +78,32 @@ describe('cartView', () => {
           lineTotal: '€24.50',
         },
       ],
+      subtotal: '€84.47',
+      discount: '€0.00',
       total: '€84.47',
+      discountCode: null,
+    });
+  });
+
+  // The API never sends a negative amount; the sign is the page's.
+  it('shows the discount code with the three amounts the API sent', () => {
+    expect(cartView(cartWithCode)).toMatchObject({
+      subtotal: '€84.47',
+      discount: '−€8.45',
+      total: '€70.00',
+      discountCode: { code: 'VINYL10', message: 'Discount code VINYL10 is applied.' },
+    });
+  });
+
+  it('still shows a code that has expired, and says so', () => {
+    expect(cartView(cartWithExpiredCode)).toMatchObject({
+      discount: '€0.00',
+      total: '€84.47',
+      discountCode: {
+        code: 'SUMMER10',
+        message:
+          'Discount code SUMMER10 has expired and takes nothing off. Remove it or apply another one.',
+      },
     });
   });
 
@@ -103,6 +143,30 @@ describe('quantityMessage', () => {
 
     expect(quantityMessage(cart, 99, 'Blue Train')).toBe(message);
     expect(quantityMessage(null, 99, 'Blue Train')).toBe(message);
+  });
+});
+
+describe('discountCodeMessage', () => {
+  it('states the discount and the total after a code was applied', () => {
+    expect(discountCodeMessage(cartWithCode)).toBe(
+      'Discount code VINYL10 is applied. Discount: €8.45. Cart total: €70.00.',
+    );
+  });
+
+  it('states the total after the code was removed', () => {
+    expect(discountCodeMessage(cart)).toBe('Discount code removed. Cart total: €84.47.');
+  });
+
+  // Edge case: the answer was lost, and the cart already had this code, which has expired.
+  it('does not claim that an expired code works', () => {
+    expect(discountCodeMessage(cartWithExpiredCode)).toBe(
+      'Discount code SUMMER10 has expired and takes nothing off. Remove it or apply another one.',
+    );
+  });
+
+  // Edge case: the cart is gone, so there was nothing to put the code in.
+  it('says that the cart is empty when there is none', () => {
+    expect(discountCodeMessage(null)).toBe('Your cart is empty.');
   });
 });
 
