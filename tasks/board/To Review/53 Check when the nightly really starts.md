@@ -38,3 +38,4 @@
 
 - **Result:** every run started six to six and a half hours late. The documents and the comment in `nightly.yml` say so. The schedule does not change, because GitHub guarantees no time.
 - **Waiting for the owner:** confirm that the Slack message of the run of 2026-12-24 or 2026-12-25 arrived. A green job only shows that Slack accepted it.
+- **Pull request:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/127
