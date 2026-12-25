@@ -38,26 +38,29 @@ class OpenApiValidationTest {
     private static final String JSON = "application/json";
     private static final String PROBLEM_JSON = "application/problem+json";
     private static final String CART_PATH = "/api/carts/3f0b6c1e-8a4d-4f7e-9d2a-5b1c7e9a0d44";
-    private static final String EMPTY_CART =
-            "{\"id\":\"3f0b6c1e-8a4d-4f7e-9d2a-5b1c7e9a0d44\",\"items\":[],\"total\":\"0.00\"}";
+    private static final String EMPTY_CART = """
+            {"id":"3f0b6c1e-8a4d-4f7e-9d2a-5b1c7e9a0d44","items":[],"subtotal":"0.00","discountCode":null,\
+            "discountCodeExpired":false,"discount":"0.00","total":"0.00"}""";
 
     @Test
     void acceptsAResponseThatFollowsTheSpec() {
         assertThatCode(() -> get(CART_PATH, 200, JSON, EMPTY_CART)).doesNotThrowAnyException();
     }
 
-    // The message key says which rule caught it, so a case cannot pass because of
-    // some other, accidental difference.
+    // Each case changes one thing in a valid cart. The message key says which rule caught
+    // it, so a case cannot pass because of some other, accidental difference.
     @ParameterizedTest(name = "{0}")
     @CsvSource(delimiter = '|', quoteCharacter = '`', textBlock = """
-            missing member           | {"id":"3f0b6c1e-8a4d-4f7e-9d2a-5b1c7e9a0d44","items":[]}                          | schema.required
-            member not in the spec   | {"id":"3f0b6c1e-8a4d-4f7e-9d2a-5b1c7e9a0d44","items":[],"total":"0.00","tax":"1"} | schema.additionalProperties
-            money with one decimal   | {"id":"3f0b6c1e-8a4d-4f7e-9d2a-5b1c7e9a0d44","items":[],"total":"0.0"}            | schema.pattern
-            money as a number        | {"id":"3f0b6c1e-8a4d-4f7e-9d2a-5b1c7e9a0d44","items":[],"total":0.00}             | schema.type
-            list as null             | {"id":"3f0b6c1e-8a4d-4f7e-9d2a-5b1c7e9a0d44","items":null,"total":"0.00"}         | schema.type
+            missing member           | ,"total":"0.00" | ``                         | schema.required
+            member not in the spec   | "total":"0.00"  | "total":"0.00","tax":"1" | schema.additionalProperties
+            money with one decimal   | "total":"0.00"  | "total":"0.0"            | schema.pattern
+            money as a number        | "total":"0.00"  | "total":0.00             | schema.type
+            list as null             | "items":[]      | "items":null             | schema.type
             """)
-    void rejectsABodyThatBreaksTheSchema(String difference, String body, String rule) {
-        assertRejected(() -> get(CART_PATH, 200, JSON, body), rule);
+    void rejectsABodyThatBreaksTheSchema(String difference, String valid, String broken, String rule) {
+        assertThat(EMPTY_CART).contains(valid);
+
+        assertRejected(() -> get(CART_PATH, 200, JSON, EMPTY_CART.replace(valid, broken)), rule);
     }
 
     @Test

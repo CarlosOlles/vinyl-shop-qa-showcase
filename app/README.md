@@ -104,8 +104,9 @@ Flyway owns the schema: on startup it applies the scripts in [`src/main/resource
 | Version | Content | Task |
 | --- | --- | --- |
 | V1 | `unaccent` extension (accent-insensitive search) | 04 |
-| V2–V3 | reserved: catalogue schema and seed data | 16 |
-| V4 | reserved: cart | 21 |
+| V2–V3 | catalogue schema and seed data | 16 |
+| V4 | cart | 21 |
+| V5 | discount codes, their seed data and the code of a cart | 85 |
 
 ## JVM memory
 

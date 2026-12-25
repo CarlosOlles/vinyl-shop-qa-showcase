@@ -15,6 +15,7 @@ The table shows how many scenarios of each story have a test at each layer.
 | [#12 Cart](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/12) | 10 | 10 | 8 | 6 | 6 | 8 | 5 |
 | [#131 Sort the catalogue](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/131) | 10 | 9 | 6 | 0 | 1 | 1 | 1 |
 | [#132 Stock control in the cart](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/132) | 9 | 7 | 1 | 4 | 2 | 1 | 1 |
+| [#133 Discount codes](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/133) | 9 | 9 | 5 | 5 | 0 | 6 | 0 |
 
 ## How to read the tables
 
@@ -132,6 +133,22 @@ The table shows how many scenarios of each story have a test at each layer.
 | The page after a refused add | **Unit:** [`add-to-cart.dom.test.ts`][add-to-cart.dom.test.ts] `says why the shop refused an add and counts the copies the cart really has`; [`cart-store.test.ts`][cart-store.test.ts] `still reports why when the cart cannot be read`<br>**Contract:** [`cart.pact.test.ts`][cart.pact.test.ts] `gets a 409 with an explanation when the record to add is sold out` |
 | The page after a refused change | **Unit:** [`cart.dom.test.ts`][cart.dom.test.ts] `says why the shop refused a quantity and shows the cart as it really is`, `still says why a quantity was refused when its line is no longer in the cart`; [`cart-store.test.ts`][cart-store.test.ts] `does not wait for a change refused for lack of stock, even while that page reads the cart`<br>**Contract:** [`cart.pact.test.ts`][cart.pact.test.ts] `gets a 409 with an explanation when the quantity is above the stock`<br>**UI:** [`cart.spec.ts`][cart.spec.ts] `a quantity above the stock is refused with the reason, and the cart stays as it was` |
 
+## Discount codes ([#133](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/133))
+
+The page is built in Task 87, which adds its tests and the scenario "The cart page".
+
+| Scenario | Tests |
+|---|---|
+| Apply a code | **Unit:** [`DiscountCodeTest`][DiscountCodeTest] `aPercentageIsRoundedHalfEvenToTwoDecimals`, `aFixedAmountIsNeverMoreThanTheSubtotal`; [`CartTest`][CartTest] `theDiscountIsTakenOffTheSubtotal`, `theTotalIsNeverBelowZero`; [`CartServiceTest`][CartServiceTest] `applyDiscountCodeGivesTheCartTheCodeAndReturnsTheCart`<br>**Slice:** [`CartControllerTest`][CartControllerTest] `applyDiscountCodeReturnsTheWholeCartWithItsAmounts`<br>**API:** [`CartApiTest`][CartApiTest] `aDiscountCodeFollowsTheCartUntilItIsRemoved` |
+| The discount follows the cart | **Unit:** [`CartTest`][CartTest] `changingAQuantityDoesNotApplyTheDiscountTwice`<br>**Service:** [`CartServiceIntegrationTest`][CartServiceIntegrationTest] `theDiscountCodeStaysInTheCartAndFollowsItsSubtotal`<br>**API:** [`CartApiTest`][CartApiTest] `aDiscountCodeFollowsTheCartUntilItIsRemoved` |
+| Codes are easy to type | **Unit:** [`DiscountCodeTest`][DiscountCodeTest] `capitalLettersAndSurroundingSpacesDoNotMatter`, `capitalLettersDoNotDependOnTheLanguageOfTheServer`<br>**Slice:** [`CartControllerTest`][CartControllerTest] `applyDiscountCodeReturnsTheWholeCartWithItsAmounts`<br>**API:** [`CartApiTest`][CartApiTest] `aDiscountCodeFollowsTheCartUntilItIsRemoved` |
+| One code for each cart | **Unit:** [`CartTest`][CartTest] `anotherCodeReplacesTheFirstOne`; [`CartServiceTest`][CartServiceTest] `applyAnotherDiscountCodeReplacesTheFirstOne`<br>**Service:** [`CartServiceIntegrationTest`][CartServiceIntegrationTest] `theDiscountCodeStaysInTheCartAndFollowsItsSubtotal`<br>**API:** [`CartApiTest`][CartApiTest] `aDiscountCodeFollowsTheCartUntilItIsRemoved` |
+| A code that cannot be used | **Unit:** [`CartServiceTest`][CartServiceTest] `applyAnUnknownDiscountCodeIsNotFoundAndTheCartKeepsItsCode`, `applyAnExpiredDiscountCodeIsRefusedAndTheCartKeepsItsCode`<br>**Slice:** [`CartControllerTest`][CartControllerTest] `anUnknownDiscountCodeIsA404`, `anExpiredDiscountCodeIsA409`, `anEmptyDiscountCodeIsA400NamingIt`<br>**Service:** [`CartServiceIntegrationTest`][CartServiceIntegrationTest] `anUnknownDiscountCodeLeavesTheCommittedCartAsItWas`, `anExpiredDiscountCodeLeavesTheCommittedCartAsItWas`<br>**API:** [`CartApiTest`][CartApiTest] `refusesAnExpiredDiscountCodeAndKeepsTheOneOfTheCart` |
+| The last day is included | **Unit:** [`DiscountCodeTest`][DiscountCodeTest] `theLastDayIsIncludedInMadridTime`; [`CartServiceTest`][CartServiceTest] `applyDiscountCodeGivesTheCartTheCodeAndReturnsTheCart`, `applyAnExpiredDiscountCodeIsRefusedAndTheCartKeepsItsCode` |
+| A code that expires inside the cart | **Unit:** [`CartTest`][CartTest] `aCodeThatExpiresInTheCartStaysThereAndTakesNothingOff`<br>**Slice:** [`CartControllerTest`][CartControllerTest] `aCodeThatExpiredInTheCartIsShownAndTakesNothingOff` |
+| Remove the code | **Unit:** [`CartTest`][CartTest] `removingTheCodeGivesTheSubtotalBack`; [`CartServiceTest`][CartServiceTest] `removeTheDiscountCodeOfACartWithoutOneIsNotFound`<br>**Slice:** [`CartControllerTest`][CartControllerTest] `removeDiscountCodeReturnsTheWholeCart`, `removingADiscountCodeThatIsNotThereIsA404`<br>**Service:** [`CartServiceIntegrationTest`][CartServiceIntegrationTest] `theDiscountCodeStaysInTheCartAndFollowsItsSubtotal`<br>**API:** [`CartApiTest`][CartApiTest] `aDiscountCodeFollowsTheCartUntilItIsRemoved` |
+| An empty cart | **Unit:** [`CartTest`][CartTest] `removingTheLastRecordKeepsTheCode`<br>**Service:** [`CartServiceIntegrationTest`][CartServiceIntegrationTest] `theDiscountCodeStaysInTheCartAndFollowsItsSubtotal` |
+
 ## Known gap
 
 **Size above the maximum is capped (#8):** no test gets a page cut off at 100 records, because the seed catalogue has only 66. The limit itself is tested: the query asks for 100 records at most, and the answer states size 100. More seed records would change the expected results of many tests and add little proof, so this gap stays.
@@ -158,6 +175,7 @@ It cannot tell whether a test proves its scenario, or whether a scenario or a te
 [CatalogueApiTest]: ../api-tests/src/test/java/io/github/carlosolles/vinylshop/apitests/CatalogueApiTest.java
 [CatalogueServiceIntegrationTest]: ../app/src/test/java/io/github/carlosolles/vinylshop/service/CatalogueServiceIntegrationTest.java
 [CatalogueServiceTest]: ../app/src/test/java/io/github/carlosolles/vinylshop/service/CatalogueServiceTest.java
+[DiscountCodeTest]: ../app/src/test/java/io/github/carlosolles/vinylshop/domain/DiscountCodeTest.java
 [RecordControllerTest]: ../app/src/test/java/io/github/carlosolles/vinylshop/controller/RecordControllerTest.java
 [RecordFilterRulesTest]: ../app/src/test/java/io/github/carlosolles/vinylshop/domain/RecordFilterRulesTest.java
 [RecordFilterTest]: ../app/src/test/java/io/github/carlosolles/vinylshop/repository/RecordFilterTest.java

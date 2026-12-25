@@ -13,6 +13,7 @@ import io.restassured.http.ContentType;
 import io.restassured.path.json.JsonPath;
 import io.restassured.response.ValidatableResponse;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -23,14 +24,15 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * The life of a cart as a client drives it: find a record, add it, change the
- * quantity, remove it, and read the cart back after each step.
+ * quantity, use a discount code, remove the record, and read the cart back after each step.
  *
  * <p><b>Layer:</b> API end-to-end (REST Assured over real HTTP against a running app).
  *
  * <p><b>Risk covered:</b> a cart that is right in one answer and wrong in the next
  * request: a change that is not saved, a total that does not follow the catalogue's
- * price, one customer's change landing in another's cart, or more copies than the
- * catalogue says there are (Task 83, issue #132). Also an answer that no longer
+ * price, one customer's change landing in another's cart, more copies than the
+ * catalogue says there are (Task 83, issue #132), or a discount that does not follow the
+ * cart (Task 86, issue #133). Also an answer that no longer
  * matches the published contract, checked on every request by
  * {@link OpenApiValidation}.
  *
@@ -40,7 +42,8 @@ import org.junit.jupiter.params.provider.ValueSource;
  * packaged app.
  *
  * <p><b>Real vs mocked:</b> nothing is mocked. Every test creates its own carts, so
- * the tests share no state; v1 has no endpoint to delete a cart, so they stay behind
+ * the tests share no state. The discount codes are those of the seed, which the API cannot
+ * change. The API has no endpoint to delete a cart, so they stay behind
  * and nothing can reach them without their random id.
  */
 @Tag("regression")
@@ -49,6 +52,7 @@ class CartApiTest {
     private static final String CARTS = "/api/carts";
     private static final String ITEMS = CARTS + "/{cart}/items";
     private static final String ITEM = ITEMS + "/{record}";
+    private static final String DISCOUNT_CODE = CARTS + "/{cart}/discount-code";
 
     @Test
     @Tag("smoke")
@@ -203,6 +207,41 @@ class CartApiTest {
         assertHolds(cart, item, 1);
     }
 
+    @Test
+    void aDiscountCodeFollowsTheCartUntilItIsRemoved() {
+        Item item = search("kind of blue");
+        String cart = createCart();
+        add(cart, item, 1);
+
+        // Typed as a shopper may type it.
+        applyCode(cart, "  vinyl10 ").statusCode(200);
+        assertAmounts(cart, "VINYL10", item.times(1), tenPercentOf(item.times(1)));
+
+        // Edge case: a discount that was stored, or taken off twice, is wrong from here on.
+        changeQuantity(cart, item, 3);
+        assertAmounts(cart, "VINYL10", item.times(3), tenPercentOf(item.times(3)));
+
+        applyCode(cart, "WELCOME5").statusCode(200);
+        assertAmounts(cart, "WELCOME5", item.times(3), "5.00");
+
+        removeCode(cart).statusCode(200);
+        assertAmounts(cart, null, item.times(3), "0.00");
+        // As with an item: there is nothing left to remove.
+        removeCode(cart).spec(ProblemDetails.notFound(CARTS + "/" + cart + "/discount-code"));
+    }
+
+    @Test
+    void refusesAnExpiredDiscountCodeAndKeepsTheOneOfTheCart() {
+        Item item = search("kind of blue");
+        String cart = createCart();
+        add(cart, item, 1);
+        applyCode(cart, "WELCOME5").statusCode(200);
+
+        applyCode(cart, "SUMMER10").spec(ProblemDetails.conflict(CARTS + "/" + cart + "/discount-code"));
+
+        assertAmounts(cart, "WELCOME5", item.times(1), "5.00");
+    }
+
     /** A record from the catalogue, with the price and the stock the API publishes for it. */
     private record Item(int id, String price, int stock) {
 
@@ -268,6 +307,38 @@ class CartApiTest {
         .when()
                 .delete(ITEM, cart, item.id())
         .then();
+    }
+
+    private static ValidatableResponse applyCode(String cart, String code) {
+        return given()
+                .spec(OpenApiValidation.requestSpec())
+                .contentType(ContentType.JSON)
+                .body("{\"code\":\"%s\"}".formatted(code))
+        .when()
+                .post(DISCOUNT_CODE, cart)
+        .then();
+    }
+
+    private static ValidatableResponse removeCode(String cart) {
+        return given()
+                .spec(OpenApiValidation.requestSpec())
+        .when()
+                .delete(DISCOUNT_CODE, cart)
+        .then();
+    }
+
+    /** Reads the cart in a new request; {@code code} is {@code null} for a cart without one. */
+    private static void assertAmounts(String cart, String code, String subtotal, String discount) {
+        getCart(cart)
+                .body("discountCode", equalTo(code))
+                .body("discountCodeExpired", equalTo(false))
+                .body("subtotal", equalTo(subtotal))
+                .body("discount", equalTo(discount))
+                .body("total", equalTo(new BigDecimal(subtotal).subtract(new BigDecimal(discount)).toPlainString()));
+    }
+
+    private static String tenPercentOf(String subtotal) {
+        return new BigDecimal(subtotal).movePointLeft(1).setScale(2, RoundingMode.HALF_EVEN).toPlainString();
     }
 
     private static ValidatableResponse getCart(String cart) {

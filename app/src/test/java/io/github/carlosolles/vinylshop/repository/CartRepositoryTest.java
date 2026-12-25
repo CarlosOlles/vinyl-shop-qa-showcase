@@ -11,6 +11,7 @@ import io.github.carlosolles.vinylshop.domain.DiscountCode;
 import io.github.carlosolles.vinylshop.domain.Record;
 import io.github.carlosolles.vinylshop.support.PostgresTestcontainer;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 import org.hibernate.Hibernate;
@@ -57,6 +58,9 @@ import org.springframework.test.context.ActiveProfiles;
 @ActiveProfiles("test")
 @Import(PostgresTestcontainer.class)
 class CartRepositoryTest {
+
+    /** Before the last day of {@link #savedCode}. */
+    private static final Instant NOW = Instant.parse("2027-01-15T12:00:00Z");
 
     @Autowired
     private CartRepository repository;
@@ -122,7 +126,7 @@ class CartRepositoryTest {
                 .containsExactly(
                         tuple("Added First", 3),
                         tuple("Added Second", 2));
-        assertThat(found.getTotal().toString()).isEqualTo("69.80");
+        assertThat(found.getTotal(NOW).toString()).isEqualTo("69.80");
     }
 
     @Test
@@ -147,7 +151,7 @@ class CartRepositoryTest {
         assertThat(found.getLines())
                 .extracting(line -> line.getRecord().getTitle())
                 .containsExactly("Higher Id", "Lower Id");
-        assertThat(found.getTotal()).hasToString("39.90");
+        assertThat(found.getTotal(NOW)).hasToString("34.90");
         assertThat(found.getDiscountCode()).map(DiscountCode::getCode).contains("TESTONEQUERY");
         // One, not one per line: reading the lines, the total and the code loads nothing more.
         assertThat(statistics.getPrepareStatementCount()).isEqualTo(1);

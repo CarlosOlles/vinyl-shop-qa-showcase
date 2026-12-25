@@ -17,4 +17,13 @@ public class ResourceNotFoundException extends RuntimeException {
     public ResourceNotFoundException(String resource, Object id) {
         super(resource + " " + id + " was not found.");
     }
+
+    /**
+     * For something that has no identifier of its own, such as the discount code of a cart.
+     *
+     * @param detail the whole sentence for the client
+     */
+    public ResourceNotFoundException(String detail) {
+        super(detail);
+    }
 }

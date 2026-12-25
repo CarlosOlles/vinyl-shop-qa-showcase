@@ -16,7 +16,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
 /**
- * The cart endpoints (Task 22) are documented in the generated OpenAPI spec: each
+ * The cart endpoints (Tasks 22 and 86) are documented in the generated OpenAPI spec: each
  * operation with its success and error responses, and the cart and request schemas.
  *
  * <p><b>Layer:</b> integration (full Spring context with springdoc, MockMvc).
@@ -48,7 +48,9 @@ class CartApiDocsTest {
         "get,    /api/carts/{id},                  200, 400 404",
         "post,   /api/carts/{id}/items,            200, 400 404 409",
         "put,    /api/carts/{id}/items/{recordId}, 200, 400 404 409",
-        "delete, /api/carts/{id}/items/{recordId}, 200, 400 404"
+        "delete, /api/carts/{id}/items/{recordId}, 200, 400 404",
+        "post,   /api/carts/{id}/discount-code,    200, 400 404 409",
+        "delete, /api/carts/{id}/discount-code,    200, 400 404"
     })
     void operationIsDocumentedWithItsResponses(String method, String path, String success, String failures) {
         List<String> errors = failures.isEmpty() ? List.of() : List.of(failures.split(" "));
@@ -90,13 +92,19 @@ class CartApiDocsTest {
                 .satisfies(json -> {
                     String schemas = "$.components.schemas.";
                     json.assertThat().extractingPath(schemas + "Cart.required").asArray()
-                            .containsExactlyInAnyOrder("id", "items", "total");
+                            .containsExactlyInAnyOrder(
+                                    "id", "items", "subtotal", "discountCode", "discountCodeExpired", "discount",
+                                    "total");
+                    // A cart without a code would break its own spec otherwise (ADR 0011).
+                    json.assertThat().extractingPath(schemas + "Cart.properties.discountCode.nullable")
+                            .isEqualTo(true);
                     json.assertThat().extractingPath(schemas + "Cart.properties.id.format").isEqualTo("uuid");
                     json.assertThat().extractingPath(schemas + "CartItem.required").asArray()
                             .containsExactlyInAnyOrder(
                                     "recordId", "artist", "title", "price", "quantity", "lineTotal");
                     for (String amount : new String[] {
-                        "Cart.properties.total", "CartItem.properties.price", "CartItem.properties.lineTotal"
+                        "Cart.properties.subtotal", "Cart.properties.discount", "Cart.properties.total",
+                        "CartItem.properties.price", "CartItem.properties.lineTotal"
                     }) {
                         json.assertThat().extractingPath(schemas + amount + ".type").isEqualTo("string");
                         json.assertThat().extractingPath(schemas + amount + ".pattern").isEqualTo("^\\d+\\.\\d{2}$");
@@ -107,6 +115,8 @@ class CartApiDocsTest {
                             .isEqualTo("int64");
                     json.assertThat().extractingPath(schemas + "ChangeCartItemQuantity.required").asArray()
                             .containsExactly("quantity");
+                    json.assertThat().extractingPath(schemas + "ApplyDiscountCode.required").asArray()
+                            .containsExactly("code");
                     for (String request : new String[] {"AddCartItem", "ChangeCartItemQuantity"}) {
                         json.assertThat().extractingPath(schemas + request + ".properties.quantity.minimum")
                                 .isEqualTo(1);

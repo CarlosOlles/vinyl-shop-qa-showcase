@@ -43,6 +43,9 @@ import org.springframework.test.util.ReflectionTestUtils;
  */
 class CartTest {
 
+    /** Any moment: only a discount code makes the total depend on it. */
+    private static final Instant NOW = Instant.parse("2027-01-15T12:00:00Z");
+
     /**
      * A record as the cart sees it once it is in the catalogue: the cart matches
      * lines by record id, which only the database assigns, so the test sets it.
@@ -85,7 +88,7 @@ class CartTest {
 
             assertThat(cart.getLines()).isEmpty();
             // toString: an empty cart still shows money with two decimals, "0.00".
-            assertThat(cart.getTotal().toString()).isEqualTo("0.00");
+            assertThat(cart.getTotal(NOW).toString()).isEqualTo("0.00");
         }
 
         @Test
@@ -297,7 +300,7 @@ class CartTest {
             cart.changeQuantity(1L, 3);
 
             assertHolds(cart, 3);
-            assertThat(cart.getTotal()).hasToString("59.97");
+            assertThat(cart.getTotal(NOW)).hasToString("59.97");
         }
 
         @ParameterizedTest(name = "to {0}")
@@ -369,7 +372,7 @@ class CartTest {
             cart.add(persistedRecord(2, "5.05"), 2);
 
             // 59.70 + 10.10; a double would give 69.80000000000001.
-            assertThat(cart.getTotal().toString()).isEqualTo("69.80");
+            assertThat(cart.getTotal(NOW).toString()).isEqualTo("69.80");
         }
 
         @Test
@@ -381,7 +384,7 @@ class CartTest {
             cart.changeQuantity(1L, 3);
             cart.remove(2L);
 
-            assertThat(cart.getTotal().toString()).isEqualTo("30.00");
+            assertThat(cart.getTotal(NOW).toString()).isEqualTo("30.00");
         }
 
         @Test
@@ -392,7 +395,7 @@ class CartTest {
             // 0.125 -> 0.12 with HALF_EVEN; HALF_UP would give 0.13.
             cart.add(persistedRecord(1, "0.125"), 1);
 
-            assertThat(cart.getTotal().toString()).isEqualTo("0.12");
+            assertThat(cart.getTotal(NOW).toString()).isEqualTo("0.12");
         }
 
         @Test
@@ -401,7 +404,7 @@ class CartTest {
             // 0.135 -> 0.14: HALF_EVEN, not plain truncation (DOWN would give 0.13).
             cart.add(persistedRecord(1, "0.135"), 1);
 
-            assertThat(cart.getTotal().toString()).isEqualTo("0.14");
+            assertThat(cart.getTotal(NOW).toString()).isEqualTo("0.14");
         }
 
         @Test
@@ -412,7 +415,7 @@ class CartTest {
             cart.add(persistedRecord(1, "0.005"), 1);
             cart.add(persistedRecord(2, "0.005"), 1);
 
-            assertThat(cart.getTotal().toString()).isEqualTo("0.01");
+            assertThat(cart.getTotal(NOW).toString()).isEqualTo("0.01");
         }
 
         @Test
@@ -420,7 +423,7 @@ class CartTest {
             Cart cart = new Cart();
             cart.add(persistedRecord(1, "20"), 2);
 
-            assertThat(cart.getTotal().toString()).isEqualTo("40.00");
+            assertThat(cart.getTotal(NOW).toString()).isEqualTo("40.00");
         }
     }
 
@@ -517,8 +520,36 @@ class CartTest {
             cart.applyDiscountCode(tenPercent());
 
             assertAmounts(cart, noon(LAST_DAY), "20.00", "2.00", "18.00");
+            assertThat(cart.isDiscountCodeExpired(noon(LAST_DAY))).isFalse();
             assertAmounts(cart, noon(LAST_DAY.plusDays(1)), "20.00", "0.00", "20.00");
+            assertThat(cart.isDiscountCodeExpired(noon(LAST_DAY.plusDays(1)))).isTrue();
             assertThat(cart.getDiscountCode()).isPresent();
+        }
+
+        @Test
+        void aCartWithoutACodeNeverHasAnExpiredOne() {
+            // The API could say "no code, and it has expired" (ADR 0011). Also after an
+            // expired code is removed.
+            Cart cart = cartWorth("20.00");
+            assertThat(cart.isDiscountCodeExpired(noon(LAST_DAY.plusDays(1)))).isFalse();
+
+            cart.applyDiscountCode(tenPercent());
+            cart.removeDiscountCode();
+
+            assertThat(cart.isDiscountCodeExpired(noon(LAST_DAY.plusDays(1)))).isFalse();
+        }
+
+        @Test
+        void removingTheCodeGivesTheSubtotalBack() {
+            Cart cart = cartWorth("20.00");
+            cart.applyDiscountCode(tenPercent());
+
+            assertThat(cart.removeDiscountCode()).isTrue();
+
+            assertThat(cart.getDiscountCode()).isEmpty();
+            assertAmounts(cart, BEFORE_THE_LAST_DAY, "20.00", "0.00", "20.00");
+            // There is nothing left to remove.
+            assertThat(cart.removeDiscountCode()).isFalse();
         }
 
         @Test
