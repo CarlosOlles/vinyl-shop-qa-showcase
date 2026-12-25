@@ -19,9 +19,11 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -55,7 +57,8 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
  * silently become 1) or is not a 400 Problem Details; an unknown cart, record or
  * item that is not a 404 Problem Details; too few copies in stock that is not a 409
  * with its explanation; a total without its discount, or an expired code that still
- * lowers it or is not reported; an answer the browser may store, so that
+ * lowers it or is not reported; a code longer than the column that reaches the service, or
+ * one of exactly that length that is refused (Task 102); an answer the browser may store, so that
  * Back shows an old cart (Task 45).
  *
  * <p><b>Why this layer:</b> binding, validation and JSON happen inside Spring MVC; a
@@ -222,6 +225,41 @@ class CartControllerTest {
     void anEmptyDiscountCodeIsA400NamingIt(String body) {
         assertProblem(send(HttpMethod.POST, DISCOUNT_CODE, body), HttpStatus.BAD_REQUEST, "code must not be empty.");
         verifyNoInteractions(carts);
+    }
+
+    @ParameterizedTest(name = "[{index}] {0}")
+    // Edge cases: the first length that does not fit in the column, plain and between
+    // spaces, and 26 letters that become 52 in capitals ("\u00DF" is "SS").
+    @MethodSource
+    void aDiscountCodeOfMoreThan50CharactersIsA400(String typed) {
+        assertProblem(
+                send(HttpMethod.POST, DISCOUNT_CODE, "{\"code\": \"%s\"}".formatted(typed)),
+                HttpStatus.BAD_REQUEST,
+                "code must have at most 50 characters.");
+        // The cart stays as it was: nothing reaches the service.
+        verifyNoInteractions(carts);
+    }
+
+    static Stream<String> aDiscountCodeOfMoreThan50CharactersIsA400() {
+        return Stream.of("A".repeat(51), "  " + "A".repeat(51) + "  ", "\u00DF".repeat(26));
+    }
+
+    @ParameterizedTest(name = "[{index}] {0}")
+    // Edge cases: the longest code that fits, also when the spaces around it make the text
+    // longer, and with characters that Java counts as two but PostgreSQL as one.
+    @MethodSource
+    void aDiscountCodeOf50CharactersThatDoesNotExistIsA404(String typed) {
+        String code = typed.strip();
+        when(carts.applyDiscountCode(CART_ID, code)).thenThrow(new ResourceNotFoundException("Discount code", code));
+
+        assertProblem(
+                send(HttpMethod.POST, DISCOUNT_CODE, "{\"code\": \"%s\"}".formatted(typed)),
+                HttpStatus.NOT_FOUND,
+                "Discount code " + code + " was not found.");
+    }
+
+    static Stream<String> aDiscountCodeOf50CharactersThatDoesNotExistIsA404() {
+        return Stream.of("A".repeat(50), "  " + "A".repeat(50) + "  ", "\uD83C\uDFB5".repeat(50));
     }
 
     @Test

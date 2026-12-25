@@ -195,7 +195,7 @@ public class CartController {
     @ApiResponse(responseCode = "200", description = "The cart after the change.")
     @ApiResponse(
             responseCode = "400",
-            description = "id is not a UUID, or code is missing or empty.",
+            description = "id is not a UUID, or code is missing, empty or longer than 50 characters.",
             content = @Content(
                     mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
                     schema = @Schema(implementation = ProblemDetail.class)))
