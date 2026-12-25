@@ -16,6 +16,7 @@ import { renderHeader } from '../layout/header';
 import { element, focusHeading, link } from '../shared/dom';
 import { appRoot } from '../shared/page';
 import { filtersFromSearch, yearRangeError } from '../state/query';
+import { cataloguePosition, type CataloguePosition } from './catalogue-position';
 import {
   catalogueView,
   errorView,
@@ -62,7 +63,7 @@ function paginationNav(pagination: Pagination): HTMLElement {
   return nav;
 }
 
-function viewContent(view: CatalogueView): HTMLElement[] {
+function viewContent(view: CatalogueView, tryAgain: () => void): HTMLElement[] {
   switch (view.kind) {
     case 'list': {
       const list = element('ul', undefined, 'record-list');
@@ -83,7 +84,7 @@ function viewContent(view: CatalogueView): HTMLElement[] {
       retry.type = 'button';
       retry.addEventListener('click', () => {
         focusHeading(heading);
-        void load();
+        tryAgain();
       });
       return [message, retry];
     }
@@ -96,12 +97,13 @@ const region = element('section');
 region.setAttribute('aria-labelledby', heading.id);
 const filters = filtersFromSearch(location.search);
 
-async function load(): Promise<void> {
+async function load(position: CataloguePosition): Promise<void> {
   const displayPage = pageFromSearch(location.search);
   const loading = element('p', 'Loading records…');
   loading.setAttribute('role', 'status');
   region.setAttribute('aria-busy', 'true');
   region.replaceChildren(loading);
+  position.waiting();
   let view: CatalogueView;
   try {
     view = catalogueView(
@@ -112,14 +114,15 @@ async function load(): Promise<void> {
   } catch (error: unknown) {
     view = errorView(error);
   }
-  region.replaceChildren(...viewContent(view));
+  region.replaceChildren(...viewContent(view, () => void load(position)));
   region.removeAttribute('aria-busy');
+  if (view.kind !== 'error') position.arrived();
 }
 
 renderHeader();
 appRoot().replaceChildren(heading, filterForm(filters), region);
 if (yearRangeError(String(filters.yearFrom ?? ''), String(filters.yearTo ?? '')) === null) {
-  void load();
+  void load(cataloguePosition());
 } else {
   // A hand-edited address: the form says what is wrong, and the API would only
   // answer 400.

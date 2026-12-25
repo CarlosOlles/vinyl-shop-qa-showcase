@@ -76,6 +76,8 @@ main {
   max-width: 64rem;
   margin: 0 auto;
   padding: var(--space-4);
+  /* With large text on a narrow screen, one word can be wider than its line. */
+  overflow-wrap: break-word;
 }
 
 .filters {
@@ -126,7 +128,8 @@ main {
 
 .record-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  /* 100%: 14rem grows with the text size and can be wider than the screen. */
+  grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
   gap: var(--space-4);
   margin: var(--space-4) 0;
   padding: 0;
@@ -165,6 +168,7 @@ main {
 
 .pagination {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: var(--space-4);

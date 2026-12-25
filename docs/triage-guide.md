@@ -82,7 +82,7 @@ On a pull request, the cause is normally in that pull request. A nightly failure
 
 3. Fix it in a pull request that closes the issue. For a product bug, the test that failed must pass again **without changes**. If a lower layer could have caught the bug, add that test too.
 
-**In both cases,** if the bug was injected on purpose, add a row to the [bug log](bug-log.md).
+**In both cases,** if the bug was injected on purpose, add a row to the [bug log](bug-log.md) and follow the [rules for the simulated bugs](simulated-bugs.md).
 
 **Only `mutation` or a coverage gate is red in the nightly.** Every test passed, so there is no failure to classify: new code came in without enough tests, or a test was removed or weakened. Find it in the report (`reports-mutation`, `reports-backend` or `reports-frontend`) and add the missing tests ([how to read the mutation report](test-strategy.md#mutation-testing)). Never lower the threshold.
 

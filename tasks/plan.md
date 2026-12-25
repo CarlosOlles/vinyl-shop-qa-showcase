@@ -132,7 +132,7 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - [ ] 86 Apply a discount code through the API
 - [ ] 87 Discount code on the cart page
 - [ ] C9 Checkpoint: v2 feature complete *(owner sign-off)*
-- [ ] 88 Rules for the simulated bugs
+- [x] 88 Rules for the simulated bugs
 - [ ] 89 Simulated bug: accents in the search *(caught on the pull request)*
 - [ ] 90 Simulated bug: discount applied twice *(caught on the pull request)*
 - [ ] 91 Simulated bug: renamed order value *(caught on the pull request)*
@@ -143,10 +143,10 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - [ ] 96 Show v2 and the bug log in the README
 - [ ] C10 Checkpoint: Phase 4 complete *(owner sign-off)*
 - [ ] 97 Release v2.0.0 *(owner confirms the release)*
-- [ ] 98 Catalogue fits a narrow screen with large text *(LOW; found by C7, not a C8 prerequisite)*
-- [ ] 99 Back returns to the same place in the catalogue *(LOW; found by C7, not a C8 prerequisite)*
-- [ ] 100 Missing search tests found at C7 *(LOW; found by C7, not a C8 prerequisite)*
-- [ ] 101 Missing page tests found at C7 *(LOW; found by C7, not a C8 prerequisite)*
+- [x] 98 Catalogue fits a narrow screen with large text *(LOW; found by C7, not a C8 prerequisite)*
+- [x] 99 Back returns to the same place in the catalogue *(LOW; found by C7, not a C8 prerequisite)*
+- [x] 100 Missing search tests found at C7 *(LOW; found by C7, not a C8 prerequisite)*
+- [x] 101 Missing page tests found at C7 *(LOW; found by C7, not a C8 prerequisite)*
 
 ### Gates
 | Checkpoint | Waits for | Blocks |
