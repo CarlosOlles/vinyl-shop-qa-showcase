@@ -8,12 +8,12 @@
 
 **Acceptance criteria:**
 - [x] `CHANGELOG.md` exists and describes v1 for a reader who does not know the project.
-- [ ] After the owner's yes, the tag `v1.0.0` and its GitHub release point to a commit of `main` with a green `pr.yml`, from before the first change of behaviour of v2.
+- [x] After the owner's yes, the tag `v1.0.0` and its GitHub release point to a commit of `main` with a green `pr.yml`, from before the first change of behaviour of v2.
 - [x] The README links to the release.
 
 **Verification:**
-- [ ] From a clean clone at the tag, `docker compose up --build -d --wait` starts the shop, with its own project name and ports.
-- [ ] `pr-gate` is green.
+- [x] From a clean clone at the tag, `docker compose up --build -d --wait` starts the shop, with its own project name and ports.
+- [x] `pr-gate` is green.
 
 **Dependencies:** C7
 
@@ -103,3 +103,10 @@ To undo it: `gh release delete v1.0.0 --cleanup-tag` removes the release and the
 ## Review (2026-12-25): the documents are approved
 
 No blocking findings in `CHANGELOG.md` and `README.md`. The pull request merges now, because the tag needs them in `main`. The card stays in `In Progress` until the owner answers and the release exists.
+
+## Released (2026-12-25)
+
+- **Owner's answer:** yes ("hazlo todo"), after 98 and 99 were merged (option A).
+- **Release:** [v1.0.0](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/releases/tag/v1.0.0), an annotated tag on `a4f4ff1`. The run of `pr.yml` on that commit passed.
+- **Start from a clean clone of the tag:** `docker compose up --build -d --wait` left both services healthy. The three pages, the health check, the catalogue (66 records) and the search for `camaron` answered 200. Project `rel100`, removed.
+- **Links of the notes:** the five to the repository and the one to the test report answered 200.
