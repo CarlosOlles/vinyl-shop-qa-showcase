@@ -86,7 +86,7 @@ In both, the bug is corrected in the same pull request and never reaches `main`.
 
 **Decisions:**
 - The value is `PRICE_ASC` because it is the only one in the pact. **Finding, from reading the pact and the tests, not from a run:** if one of the other four is renamed and the baseline is forgotten, no Pact interaction fails. `openApiCheck` still does, because the baseline differs, and once the baseline is updated, `filters.dom.test.ts` fails. So there is no hole, but it would not be the pact that catches it.
-- The sentence "There are no entries yet" leaves the bug log, as the orchestrator allowed. 89 and 90 add their rows at the same place, so whoever merges second and third has a conflict to resolve by keeping every row.
+- After #148 was merged, `main` was merged into this branch. Both rows of the bug log and every tick of the plan are kept. #147 adds its row at the same place, so it has a conflict to resolve.
 
 **Documentation:** the row of the bug log. Nothing else, because the shop does not change.
 

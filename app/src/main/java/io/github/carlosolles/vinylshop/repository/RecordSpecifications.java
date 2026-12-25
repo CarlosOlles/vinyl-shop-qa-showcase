@@ -5,6 +5,7 @@ import io.github.carlosolles.vinylshop.domain.Record;
 import io.github.carlosolles.vinylshop.domain.RecordFilter;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.Predicate;
 import org.hibernate.query.criteria.HibernateCriteriaBuilder;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.jpa.domain.Specification;
@@ -70,12 +71,15 @@ public final class RecordSpecifications {
             if (hasNullCharacter(term)) {
                 return cb.disjunction();
             }
-            Expression<String> foldedTerm = folded(cb, ((HibernateCriteriaBuilder) cb).value(term));
-            // locate is 1-based; 0 means "not found".
-            return cb.or(
-                    cb.greaterThan(cb.locate(folded(cb, root.get("artist")), foldedTerm), 0),
-                    cb.greaterThan(cb.locate(folded(cb, root.get("title")), foldedTerm), 0));
+            Expression<String> value = ((HibernateCriteriaBuilder) cb).value(term);
+            return cb.or(contains(cb, root.get("artist"), value), contains(cb, root.get("title"), value));
         };
+    }
+
+    /** Whether {@code column} contains {@code term}, both {@link #folded}. */
+    private static Predicate contains(CriteriaBuilder cb, Expression<String> column, Expression<String> term) {
+        // locate is 1-based; 0 means "not found".
+        return cb.greaterThan(cb.locate(folded(cb, column), folded(cb, term)), 0);
     }
 
     /** {@code lower(unaccent(value))}: the case- and accent-insensitive form compared by the search. */
