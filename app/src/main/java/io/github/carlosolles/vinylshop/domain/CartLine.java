@@ -13,12 +13,11 @@ import java.math.BigDecimal;
 
 /**
  * One record in a {@link Cart} and how many copies of it (table {@code cart_line},
- * Task 21). Created and changed only through its cart, which keeps the rules: one
- * line per record and a quantity of at least 1.
+ * Task 21). Created and changed only through its cart, which keeps the rules on
+ * lines, quantities and stock.
  *
  * <p>The line refers to the catalogue record rather than copying its price, so the
- * cart always shows the current price; stock is not checked in v1 (stock control
- * is v2).
+ * cart always shows the current price and checks the current stock.
  */
 @Entity
 @Table(name = "cart_line")

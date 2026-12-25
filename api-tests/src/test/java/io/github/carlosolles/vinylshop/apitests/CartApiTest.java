@@ -62,21 +62,21 @@ class CartApiTest {
 
     @Test
     void searchAddAndChangeQuantityUpdatesTheTotal() {
-        Item camaron = search("camaron");
+        Item paco = search("paco de lucia");
         Item blue = search("kind of blue");
         String cart = createCart();
 
-        add(cart, camaron, 1);
-        add(cart, blue, 2).body("total", equalTo(sum(camaron.times(1), blue.times(2))));
+        add(cart, paco, 1);
+        add(cart, blue, 2).body("total", equalTo(sum(paco.times(1), blue.times(2))));
 
-        changeQuantity(cart, camaron, 3);
+        changeQuantity(cart, paco, 3);
 
         // Read back in a new request: the change was saved, not only echoed.
         getCart(cart)
-                .body("items.recordId", contains(camaron.id(), blue.id()))
+                .body("items.recordId", contains(paco.id(), blue.id()))
                 .body("items.quantity", contains(3, 2))
-                .body("items.lineTotal", contains(camaron.times(3), blue.times(2)))
-                .body("total", equalTo(sum(camaron.times(3), blue.times(2))));
+                .body("items.lineTotal", contains(paco.times(3), blue.times(2)))
+                .body("total", equalTo(sum(paco.times(3), blue.times(2))));
     }
 
     @Test

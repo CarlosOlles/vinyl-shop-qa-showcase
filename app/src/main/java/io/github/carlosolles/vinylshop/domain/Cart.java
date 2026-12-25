@@ -20,8 +20,8 @@ import org.hibernate.annotations.UuidGenerator;
  * An anonymous shopping cart (table {@code cart}, Task 21, issue #12). The
  * frontend keeps its id in localStorage; there is no customer behind it in v1.
  *
- * <p>Rules, all enforced here and backed by constraints in
- * {@code V4__create_cart.sql}:
+ * <p>Rules, all enforced here. Constraints in {@code V4__create_cart.sql} back the first
+ * two:
  * <ul>
  *   <li>One line per record: adding a record that is already in the cart adds to
  *       that line's quantity.</li>
@@ -29,8 +29,12 @@ import org.hibernate.annotations.UuidGenerator;
  *       never quantity 0.</li>
  *   <li>The {@linkplain #getTotal() total} is the sum of price times quantity,
  *       rounded once, HALF_EVEN, to two decimals.</li>
- *   <li>Stock is not checked (stock control is v2).</li>
+ *   <li>No change can leave a line with more copies than the record's stock, unless it
+ *       already had as many (Task 83, issue #132). The stock may have fallen since the
+ *       copies were added: such a cart can be read, lowered and emptied, but not raised.
+ *       A cart does not reserve its copies, so two carts can hold the last one.</li>
  * </ul>
+ * The database does not check the stock: a line above it is valid when the stock falls.
  *
  * <p>Records are matched by id, so the same record loaded twice (two Java objects)
  * still lands on one line; a record must therefore be persisted before it is added.
@@ -78,8 +82,8 @@ public class Cart {
      *
      * @throws IllegalArgumentException if {@code quantity} is less than 1 or the
      *     record has no id yet
-     * @throws ArithmeticException if the line's quantity would exceed
-     *     {@link Integer#MAX_VALUE}
+     * @throws NotEnoughStockException if the cart would hold more copies than the stock;
+     *     the cart does not change
      */
     public void add(Record record, int quantity) {
         requireAtLeastOne(quantity);
@@ -87,9 +91,14 @@ public class Cart {
             throw new IllegalArgumentException("Only a persisted record can be added to a cart");
         }
         Optional<CartLine> existing = findLine(record.getId());
+        int held = existing.map(CartLine::getQuantity).orElse(0);
+        // long: two int quantities can add up to more than an int holds, and the wrapped
+        // sum would be negative, below any stock.
+        if ((long) held + quantity > record.getStock()) {
+            throw new NotEnoughStockException(record);
+        }
         if (existing.isPresent()) {
-            CartLine line = existing.get();
-            line.setQuantity(Math.addExact(line.getQuantity(), quantity));
+            existing.get().setQuantity(held + quantity);
         } else {
             lines.add(new CartLine(this, record, quantity));
         }
@@ -100,12 +109,22 @@ public class Cart {
      *
      * @return {@code false}, changing nothing, if the record is not in the cart
      * @throws IllegalArgumentException if {@code quantity} is less than 1
+     * @throws NotEnoughStockException if it raises the quantity above the stock; the cart
+     *     does not change
      */
     public boolean changeQuantity(long recordId, int quantity) {
         requireAtLeastOne(quantity);
-        Optional<CartLine> line = findLine(recordId);
-        line.ifPresent(l -> l.setQuantity(quantity));
-        return line.isPresent();
+        Optional<CartLine> existing = findLine(recordId);
+        if (existing.isEmpty()) {
+            return false;
+        }
+        CartLine line = existing.get();
+        // Lowering is always allowed, also to a quantity that is still above the stock.
+        if (quantity > line.getQuantity() && quantity > line.getRecord().getStock()) {
+            throw new NotEnoughStockException(line.getRecord());
+        }
+        line.setQuantity(quantity);
+        return true;
     }
 
     /**

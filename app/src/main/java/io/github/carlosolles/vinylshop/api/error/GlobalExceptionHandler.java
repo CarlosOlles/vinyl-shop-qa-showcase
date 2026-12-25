@@ -1,5 +1,6 @@
 package io.github.carlosolles.vinylshop.api.error;
 
+import io.github.carlosolles.vinylshop.domain.NotEnoughStockException;
 import java.net.URI;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -63,6 +64,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(InvalidRequestException.class)
     ResponseEntity<Object> handleInvalidRequest(InvalidRequestException ex, WebRequest request) {
         return problem(ex, HttpStatus.BAD_REQUEST, ex.getMessage(), request);
+    }
+
+    /** A valid request that the state of the shop refuses (ADR 0011). */
+    @ExceptionHandler(NotEnoughStockException.class)
+    ResponseEntity<Object> handleNotEnoughStock(NotEnoughStockException ex, WebRequest request) {
+        return problem(ex, HttpStatus.CONFLICT, ex.getMessage(), request);
     }
 
     /**
