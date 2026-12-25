@@ -1,3 +1,41 @@
+## Review (round 1, 2026-12-25): CHANGES_REQUESTED
+
+Reviewed at `902c70a`. The exercise itself is right. The bug log describes the wrong damage for the shopper, and that row is the result of this task.
+
+### Required
+
+1. **`docs/bug-log.md`, column "Bug": the shop never showed 34.00.** The column asks what went wrong for the user. 34.00 (discount 6.00) only appears in the unit test, which reads the discount before it changes the quantity, on the same object. In the shop every request loads the cart again, so the field starts empty: the update calculates the discount of the new subtotal and then adds it once more. Tried on `fe51553` in a temporary worktree, with a temporary test through `CartService` and PostgreSQL (one copy of 20.00 with VINYL10, changed to two):
+
+   | Read | Discount | Total |
+   |---|---|---|
+   | Answer to the change of quantity | 8.00 | **32.00** |
+   | Next read of the cart | 4.00 | 36.00 |
+
+   The red run agrees: `CartServiceIntegrationTest` got 4.00 instead of 2.00 for the **first** record added, which is twice the discount and not an accumulation.
+   - Correct the row: the cart showed 32.00 instead of 36.00 after the change, and the right amount after a reload. It also happened when a record was added, so "each time a quantity changed" is too narrow.
+   - Correct the same sentence in the description of the pull request ("cost 34.00 and not 36.00").
+   - In this card, "The bug" gives 6.00 without saying that it is the amount of the unit test. Say it, and add the amount in the shop.
+2. **`docs/bug-log.md`: remove "There are no entries yet: v1 has no injected bugs."** It contradicts the row below it. If 89 or 91 is merged first and already removed it, there is nothing to do.
+
+### Nit
+
+- The push reached GitHub at 14:57:26 UTC; 14:57:23 is the time of the commit. The result, 3 minutes, does not change.
+
+### Checked, no findings
+
+- **Rules of `docs/simulated-bugs.md`:** one believable mistake, a trial with its results, the red run finished before the next push, the fix in a new commit and no force-push. The first description of the pull request left the bug out and did not lie.
+- **Red run 51803282713:** on `fe51553`. `CartTest` `changingAQuantityDoesNotApplyTheDiscountTwice` failed first (14:59:39, "4.00" expected, "6.00" found), then the service test; 519 tests, 2 failed. `build-and-smoke` was red at 15:00:01 and `pr-gate` at 15:00:21, as the card says.
+- **Tests:** no commit of the branch touches a test. `Cart.java` is identical to `main`, and only the owned paths change.
+- **Observation about the API regression:** correct, and the second row of the table above is the reason.
+- **Security and performance:** nothing to review, because no code changes. No secrets in the diff.
+- **Skill record:** present, with evidence, and it covers the change.
+
+### Validation
+
+- `./gradlew :app:test --tests '*CartTest' --tests '*CartServiceIntegrationTest'` on `902c70a`: 68 of 68, 0 skipped. The full suite was not repeated locally.
+- `pr-gate` is green on `902c70a`, and the branch is up to date with `main`.
+- Skills invoked: `test-driven-development`, `documentation-and-adrs`, `git-workflow-and-versioning`; `code-review-and-quality` preloaded.
+
 # Task 90: Simulated bug: discount applied twice
 
 **Priority:** MEDIUM
