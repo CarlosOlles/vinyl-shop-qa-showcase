@@ -7,7 +7,7 @@ A small online record shop (Spring Boot, PostgreSQL, REST API, vanilla TypeScrip
 
 **[Open the live test report](https://carlosolles.github.io/vinyl-shop-qa-showcase/)**, published by the nightly pipeline.
 
-> **Status:** the first version of the shop (catalogue, search, filters, cart) and everything on this page work today. The shop is not hosted anywhere: it [runs locally](#running-it-locally) with Docker. Later features are in the [project plan](vinyl-shop-qa-showcase-plan.md).
+> **Status:** the first version of the shop (catalogue, search, filters, cart) and everything on this page work today. The shop is not hosted anywhere: it [runs locally](#running-it-locally) with Docker. Later features are in the [project plan](vinyl-shop-qa-showcase-plan.md). X, and the [changelog](CHANGELOG.md) says what is in it.
 
 The screenshots below are from 23 December 2026. The live report and the pipelines have the current numbers.
 
