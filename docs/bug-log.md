@@ -2,7 +2,7 @@
 
 Which test caught each bug, at which layer, and how long it took. The log shows what each layer of the [test pyramid](test-strategy.md#pyramid) is worth in practice.
 
-From v2 on, some pull requests introduce a bug on purpose, to put the test suites to work ([plan, section 6](../vinyl-shop-qa-showcase-plan.md#6-simulating-developer-bugs)). Each of those bugs gets a row here once it is caught, so it is always clear which changes were sabotage and which were normal work.
+**The bugs in this log are on purpose.** From v2 on, some pull requests put a bug into the shop to test the test suites ([the bugs](../vinyl-shop-qa-showcase-plan.md#6-simulating-developer-bugs), [the rules](simulated-bugs.md)). Those pull requests look like normal work, and this log says which ones they were. Each bug gets its row in the pull request that fixes it, so a bug that is still in `main` is not here yet: its card on the [board](../tasks/board/) says it.
 
 **There are no entries yet:** v1 has no injected bugs.
 

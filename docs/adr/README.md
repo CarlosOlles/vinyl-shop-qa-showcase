@@ -13,3 +13,4 @@ Each file records one decision: its context, the decision itself, the alternativ
 | [0007](0007-database-settings-from-db-env-vars.md) | Database settings come only from `DB_*` environment variables | Accepted |
 | [0008](0008-api-conventions.md) | Problem Details errors, an own page envelope and decimal-string money | Accepted |
 | [0009](0009-qa-skills-propose-and-a-person-decides.md) | QA skills link to the project's rules, and a person decides | Accepted |
+| [0010](0010-known-bugs-in-main-one-at-a-time.md) | Known bugs may be in `main`, one at a time and with the owner's yes | Accepted |
