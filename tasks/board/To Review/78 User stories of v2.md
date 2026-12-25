@@ -87,6 +87,18 @@ With your yes, this is created: the label `v2`, three public issues with the lab
 - **Closed:** #8 and #12.
 - **Cards 81 to 87** have their `**Issue:**` line. Comparing them with the scenarios showed five gaps, now in their criteria: an empty order (81), "Apply" and "Clear" (82), no button on a sold out record (84), and the statuses, the spelling of a code and the code of an empty cart (86).
 
+### Layers that the stories do not name
+
+| Scenario | Lowest layer |
+|---|---|
+| Carts do not reserve copies | Service integration test with two carts (83) |
+| Codes are easy to type | Unit test of the rule in `domain` (85) |
+| A code in an empty cart | Unit test of the amounts (85), and one of the service for applying it (86) |
+| Clear the form | Vitest with the emulated DOM (82) |
+| An empty order | `@WebMvcTest`, like the empty filters (81) |
+
+**Skills used:** `story-to-test-cases`, once on each draft (what it found is below). No other skill was invoked for this card.
+
 ### What `story-to-test-cases` found
 
 It ran once on each first draft and proposed 23 cases for sorting, 27 for stock and 43 for discounts.
@@ -427,3 +439,7 @@ Feature: Discount codes
 - Tasks: 85, 86, 87.
 
 </details>
+
+## Correction (round 1, 2026-12-25)
+
+The three required points and the two optional ones of the review are done: new criteria in 83 (the same 409 for any quantity, no reserved copies) and 87 (the message of an expired code), "Madrid time" in 85, and the layers and the skills in this card. The public issues did not change.

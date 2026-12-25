@@ -12,7 +12,7 @@
 - [ ] A migration creates the codes with named constraints and adds the code to the cart. The seed has one code for each case that the tests need, also an expired one.
 - [ ] The discount is calculated from the subtotal on every read and is never stored, so changing a quantity cannot apply it twice.
 - [ ] The total never goes below 0.00, and percentages are rounded as `docs/api-conventions.md` says.
-- [ ] The last valid day, the day after it, and a fixed amount equal to and above the subtotal each have a unit test. The date comes from a clock that the tests control.
+- [ ] The last valid day in Madrid time, the day after it, and a fixed amount equal to and above the subtotal each have a unit test. The date comes from a clock that the tests control.
 
 **Verification:**
 - [ ] `./gradlew build` passes.

@@ -12,6 +12,8 @@
 - [ ] Adding or changing to more copies than the stock is refused, says how many there are, and leaves the cart as it was. Exactly the stock is accepted, and stock 0 accepts none.
 - [ ] Adding counts the copies that are already in the cart.
 - [ ] A cart that already holds more than the stock can still be read, lowered and emptied, but not raised.
+- [ ] Every quantity above the stock gets the same 409, however large. Today, copies that do not fit an `int` together with the ones in the cart get a 400.
+- [ ] Carts do not reserve copies: two carts can hold the last one.
 - [ ] Simultaneous adds to one cart cannot pass the limit.
 - [ ] Tests that hold more copies than the stock change because the requirement changed. The card lists each one with its reason, and none is deleted or weakened.
 
