@@ -14,6 +14,7 @@ Reviewed at `3ecd08d`. Round 1 accepted the rest, so this round checks the corre
 - `./gradlew :app:test --tests '*CartTest' --tests '*CartServiceIntegrationTest' --rerun`: 68 of 68, 0 skipped. The full suite was not repeated locally.
 - `node .github/scripts/traceability-check.mjs` passes.
 - `pr-gate` is green on `3ecd08d`, and the branch is up to date with `main`.
+- After the approval, 91 (#149, `16edb03`) was merged into the branch: the rows and ticks of 89, 90 and 91 are all kept.
 - Skills invoked: `documentation-and-adrs`, `git-workflow-and-versioning`, `test-driven-development`; `code-review-and-quality` preloaded.
 
 ## Review (round 1, 2026-12-25): CHANGES_REQUESTED
