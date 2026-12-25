@@ -7,48 +7,79 @@ A small online record shop (Spring Boot, PostgreSQL, REST API, vanilla TypeScrip
 
 **[Open the live test report](https://carlosolles.github.io/vinyl-shop-qa-showcase/)**, published by the nightly pipeline.
 
-> **Status:** the first version of the shop (catalogue, search, filters, cart) and everything on this page work today. The shop is not hosted anywhere: it [runs locally](#running-it-locally) with Docker. Later features are in the [project plan](vinyl-shop-qa-showcase-plan.md). Finished versions are published as [releases](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/releases), and the [changelog](CHANGELOG.md) says what is in each one.
+> **Status:** the second version of the shop (sorting, stock control and discount codes) is finished in `main`, but not released yet. The latest [release](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/releases) is v1.0.0, with the catalogue, search, filters and cart; the [changelog](CHANGELOG.md) says what is in it. The shop is not hosted anywhere: it [runs locally](#running-it-locally) with Docker. Later features are in the [project plan](vinyl-shop-qa-showcase-plan.md).
 
-The screenshots below are from 23 December 2026. The live report and the pipelines have the current numbers.
+The screenshots and the numbers below are from 25 December 2026, except the two Slack messages. The live report and the pipelines have the current numbers.
 
 ## The shop
 
-A visitor can browse the catalogue page by page, search and filter it, open a record and fill a cart. This is the shop running locally in Docker, with the same records the end-to-end tests use:
+A visitor can:
 
-<img src="docs/images/shop-catalogue.png" alt="Catalogue of the Vinyl Shop: a search box, filters by year, label, style and format, and the first of 66 records with their price, stock and an Add to cart button.">
+- browse the catalogue page by page, search and filter it, and open a record;
+- **sort** it by price or year, in both directions, or by the newest in the shop;
+- fill a cart, but never with more copies than there are **in stock**: the shop refuses them and says how many there are;
+- apply one **discount code** to the cart, a percentage or a fixed amount. The discount follows every change in the cart, and an expired code takes nothing off.
 
-| Search ignores accents: `camaron` finds Camarón | The cart adds up the total |
+This is the shop running locally in Docker, with the same records the end-to-end tests use:
+
+<img src="docs/images/shop-catalogue.png" alt="Catalogue of the Vinyl Shop: a search box, filters by year, label, style and format, a Sort by list, and the first of 66 records with their price, stock and an Add to cart button.">
+
+| Search ignores accents: `camaron` finds Camarón | Sorted by price, cheapest first |
 |---|---|
-| <img src="docs/images/shop-search.png" alt="Search for camaron, without the accent: two records by Camarón de la Isla, one in stock and one sold out."> | <img src="docs/images/shop-cart.png" alt="Cart with three records, one copy of each, at 24.90, 32.00 and 29.00 euros. Each has a quantity box and a Remove button. Total: 85.90 euros."> |
+| <img src="docs/images/shop-search.png" alt="Search for camaron, without the accent: two records by Camarón de la Isla. One is in stock, and the other is sold out and has no Add to cart button."> | <img src="docs/images/shop-sort.png" alt="Catalogue with Sort by set to Price: low to high. The first three records cost 9.90, 11.50 and 12.90 euros; the second one is sold out."> |
+
+| 13 copies refused: only 12 are in stock | A discount code takes 10% off |
+|---|---|
+| <img src="docs/images/shop-stock.png" alt="Cart with two records. Under Kind of Blue, a message in red: Only 12 copies of Kind of Blue are in stock. Its quantity is still 1 and the total is 56.90 euros."> | <img src="docs/images/shop-cart.png" alt="The same cart with the discount code VINYL10 applied, and a button to remove it. Subtotal 56.90 euros, discount 5.69, total 51.21."> |
 
 ## The test pyramid
 
 Each case is tested at the lowest layer that can catch it. Business rules are covered by unit tests, queries run against a real PostgreSQL, and only what needs a browser is tested in one.
 
-[<img src="docs/images/test-pyramid.png" width="720" alt="Test pyramid page. UI E2E 15 tests, API E2E 27, contract 16, service integration 36, integration slices 115, unit 224. All 626 cases passed, none flaky or skipped.">](https://carlosolles.github.io/vinyl-shop-qa-showcase/pyramid/)
+[<img src="docs/images/test-pyramid.png" width="720" alt="Test pyramid page of commit cfa59fa, 25 December 2026. UI E2E 24 tests, API E2E 32, contract 23, service integration 46, integration slices 153, unit 360. All 936 cases passed, none flaky or skipped.">](https://carlosolles.github.io/vinyl-shop-qa-showcase/pyramid/)
 
-| Layer | Tools |
-|---|---|
-| UI E2E | Playwright, TypeScript, page objects and fixtures |
-| API E2E | REST Assured, with every answer checked against the OpenAPI specification |
-| Contract | Pact between frontend and API, plus a check for breaking changes in the OpenAPI specification |
-| Integration | Spring Boot tests: services and queries with real PostgreSQL in Testcontainers, controllers with MockMvc |
-| Unit | JUnit, Mockito and AssertJ; Vitest on the frontend |
-| Quality of the tests | Mutation testing (PIT) and coverage (JaCoCo, Vitest) |
+That is 638 tests. A test with several sets of data runs one case for each, so they make 936 cases.
 
-The [test strategy](docs/test-strategy.md) explains what belongs in each layer and why. The [traceability matrix](docs/traceability.md) links each of the 45 acceptance scenarios to the tests that prove it.
+| Layer | What it tests | Tools |
+|---|---|---|
+| UI E2E | The main paths of a shopper, and what only a browser can show: reload, Back, narrow screens | Playwright, TypeScript, page objects and fixtures |
+| API E2E | Whole flows through the running API, and its errors | REST Assured, with every answer checked against the OpenAPI specification |
+| Contract | The API answers what the frontend uses, and does not change without notice | Pact between frontend and API, plus a check for breaking changes in the OpenAPI specification |
+| Service integration | Services and database together: what is saved, and two requests at the same time | Spring Boot tests with real PostgreSQL in Testcontainers |
+| Integration slices | One side at a time: status codes, validation and error format in the controllers; search, filters and order in the queries | MockMvc with the services mocked; real PostgreSQL in Testcontainers |
+| Unit | Business rules, such as totals, stock limit, discounts and rounding, and how the pages react to the shopper and to the API | JUnit, Mockito and AssertJ; Vitest on the frontend |
+
+### Are the tests good enough?
+
+Coverage finds the code that no test runs. Mutation testing goes further: it changes the business rules on purpose and checks that a unit test fails. A result below its minimum fails the pipeline.
+
+| Measure | Result | Minimum |
+|---|---|---|
+| Backend, line coverage (JaCoCo) | 98.4% (364 of 370) | 80% |
+| Backend, branch coverage (JaCoCo) | 91.2% (104 of 114) | 70% |
+| Frontend, line coverage of the unit tests (Vitest) | 97.9% (755 of 771) | 80% |
+| Frontend, branch coverage of the unit tests (Vitest) | 96.8% (367 of 379) | none |
+| Mutation score of the business rules (PIT) | 94.8% (109 of 115 mutants killed) | 80% |
+
+The numbers are from the [nightly run of 25 December 2026](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51801381014), commit `cfa59fa`. No unit test runs the code of the other 6 mutants; every mutant that a unit test reached was killed.
+
+The [test strategy](docs/test-strategy.md) explains what belongs in each layer and why. The [traceability matrix](docs/traceability.md) links each of the 74 acceptance scenarios to the tests that prove it.
 
 ## CI/CD: fast on pull requests, complete every night
 
 **On every pull request**, cheap checks run first and the end-to-end smoke tests last. `pr-gate` is a required check: nothing reaches `main` unless every job is green.
 
-[<img src="docs/images/pr-pipeline.png" alt="Pull request pipeline in GitHub Actions, 3 min 43 s: frontend and e2e-lint, then contract and build-and-smoke, then test-summary. pipeline-checks and dependency-scan run next to them, and everything ends in pr-gate.">](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/workflows/pr.yml)
+[<img src="docs/images/pr-pipeline.png" alt="Graph of pr.yml in GitHub Actions, all green: frontend and e2e-lint, then contract and build-and-smoke, then test-summary. pipeline-checks and dependency-scan run next to them, and everything ends in pr-gate.">](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51798712334)
+
+The same pipeline runs again on `main` after each merge. This is [one of those runs](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51798712334), which took 3 min 19 s.
 
 **Every night**, the full regression runs all layers side by side, so one failure does not hide the others. It also runs mutation testing, publishes the report and posts the result to Slack, whether it passed or failed.
 
-[<img src="docs/images/nightly-pipeline.png" alt="Nightly pipeline in GitHub Actions, 3 min 18 s: frontend, backend, contract, e2e and mutation in parallel, then test-report and test-summary, publish-report and notify-slack.">](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/workflows/nightly.yml)
+[<img src="docs/images/nightly-pipeline.png" alt="Graph of nightly.yml in GitHub Actions, all green: frontend, backend, contract, e2e and mutation in parallel, then test-report and test-summary, publish-report and notify-slack.">](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51801381014)
 
-The Slack message has the result of each layer and links to the report and to the run. These are from two runs on the same morning:
+[This run](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51801381014) took 3 min 53 s. It was started by hand; the scheduled ones do the same.
+
+The Slack message has the result of each layer and links to the report and to the run. These are from two runs of v1, on the morning of 23 December 2026:
 
 | Commit `b07c0e3` | Commit `3d8d0fc` |
 |---|---|
@@ -57,8 +88,7 @@ The Slack message has the result of each layer and links to the report and to th
 The pipelines enforce the [quality bar](CONSTRAINTS.md). Among other rules:
 
 - no skipped or disabled tests;
-- at least 80% line coverage in backend and frontend, and 70% branch coverage in the backend;
-- at least 80% of the mutants killed in the business rules;
+- coverage and mutation score never below [their minimums](#are-the-tests-good-enough);
 - no undeclared change to the API contract;
 - no dependency with a known high or critical vulnerability.
 
@@ -68,7 +98,7 @@ One Allure report has every test of every layer, with its duration and its histo
 
 | All the layers in one report | One test, step by step |
 |---|---|
-| [<img src="docs/images/allure-report.png" alt="Allure report: 626 tests, 100% passed, grouped by layer, with the UI E2E specs unfolded.">](https://carlosolles.github.io/vinyl-shop-qa-showcase/allure/) | [<img src="docs/images/allure-test-steps.png" alt="The golden path test in Allure: a shopper searches, filters, adds two records and gets the right total. It shows the steps, their durations and the history of three runs.">](https://carlosolles.github.io/vinyl-shop-qa-showcase/allure/) |
+| [<img src="docs/images/allure-report.png" alt="Allure report of commit cfa59fa, 25 December 2026: 936 tests, 100% passed, grouped by layer, with the UI E2E specs unfolded.">](https://carlosolles.github.io/vinyl-shop-qa-showcase/allure/) | [<img src="docs/images/allure-test-steps.png" alt="The golden path test in Allure: a shopper searches, filters, adds two records and gets the right total. It passed, and the page shows its steps, their durations and a history of green runs.">](https://carlosolles.github.io/vinyl-shop-qa-showcase/allure/) |
 
 ## AI in QA
 
