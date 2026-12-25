@@ -39,3 +39,32 @@
 - **Result:** every run started six to six and a half hours late. The documents and the comment in `nightly.yml` say so. The schedule does not change, because GitHub guarantees no time.
 - **Waiting for the owner:** confirm that the Slack message of the run of 2026-12-24 or 2026-12-25 arrived. A green job only shows that Slack accepted it.
 - **Pull request:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/127
+
+
+## Review (round 1, 2026-12-25): APPROVED, waiting for the owner
+
+Reviewed commit `c5aa991`. No blocking finding. The card stays in `In Review` and the pull request is not merged until the owner confirms the Slack message.
+
+**Checked independently (read-only `gh`)**
+
+| Scheduled run | Created (UTC) | Delay from 01:07 | `publish-report` | What the Slack step logged |
+|---|---|---|---|---|
+| 51273134268 | 2026-12-23 07:10:18 | 6 h 3 min | skipped | the secret is not set, nothing was posted |
+| 51535057514 | 2026-12-24 07:21:29 | 6 h 14 min | deployed | "Posted to Slack." |
+| 51748726482 | 2026-12-25 07:37:30 | 6 h 30 min | deployed | "Posted to Slack." |
+
+- **Runs:** all three have the event `schedule`, attempt 1 and the conclusion `success`. The list has no other scheduled run. "Six to six and a half hours" and "between 07:10 and 07:38" are right.
+- **Criterion 3:** met by the second and third runs. GitHub also lists a Pages deployment for each.
+- **GitHub documentation:** the link and its `schedule` section exist. It says that runs can be delayed or dropped under load, and promises no start time.
+- **Other documents:** none still gives the old time as a fact. The project plan has "e.g. 02:00 Madrid" as the original intention, and closed cards are history.
+- **Scope:** only owned paths changed, and only comment lines in `nightly.yml`. No secrets in the diff.
+- **Tests:** `node --test .github/scripts/*.test.mjs` 108 of 108; `traceability-check.mjs` passes. The Gradle, frontend and browser suites were not run, because no code changed.
+
+**Findings, none blocking**
+
+1. **Optional, handoff:** the first run has "passed" under "Slack job", and the text says that a green job shows that Slack accepted the message. That is not true for this run: without the secret the job passes and posts nothing. The log line "Posted to Slack." is the evidence, and only the second and third runs have it.
+2. **Optional, handoff:** the "Skills used" record is missing. The gap does not show in the result: the GitHub documentation is linked and says what the text claims.
+
+**Before merging:** the owner confirms the message of 2026-12-24 (about 08:25 in Madrid) or 2026-12-25 (about 08:41), `pr-gate` is green on the last commit, and the line of 53 in `tasks/plan.md` is ticked when the card moves to `Done`.
+
+**Skills invoked:** `documentation-and-adrs`, `ci-cd-and-automation`; `code-review-and-quality` was preloaded.
