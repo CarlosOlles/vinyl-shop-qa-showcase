@@ -120,7 +120,7 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 ### Phase 4: v2 and the first simulated bugs
 *Agreed with the owner on 2026-12-25, with the answers to the [questions of Phase 4](#questions-of-phase-4).*
 
-- [ ] 78 User stories of v2 *(owner approves the issues)*
+- [x] 78 User stories of v2 *(owner approves the issues)*
 - [ ] 79 API conventions for v2 *(owner approves the rules)*
 - [x] 80 Release v1.0.0 *(owner confirms the release)*
 - [ ] 81 Sort the catalogue in the API

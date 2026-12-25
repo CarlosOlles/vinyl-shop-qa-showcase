@@ -4,10 +4,12 @@
 
 [tag:phase-4] [tag:frontend] [tag:contract] [tag:M]
 
+**Issue:** #131
+
 **Description:** The shopper chooses the order on the catalogue page. The order lives in the address, like the filters and the page.
 
 **Acceptance criteria:**
-- [ ] A labelled control offers the orders of the API. Choosing one shows the first page in that order and keeps the search and the filters.
+- [ ] A labelled control offers the orders of the API. It is part of the filter form: "Apply" shows the first page in that order and keeps the search and the filters, and "Clear" goes back to the default order.
 - [ ] Changing page, reloading, sharing the address and going back keep the order, and the control always shows the order of the results.
 - [ ] An unknown order in the address is ignored, as the filters do.
 - [ ] The pact has a request with an order, and `frontend/pacts/` is regenerated.
