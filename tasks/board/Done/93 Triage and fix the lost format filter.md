@@ -45,7 +45,7 @@ Reviewed commit `63782cb`, pull request [#153](https://github.com/CarlosOlles/vi
 - [x] `docs/bug-log.md` has its row, with the time from the merge to the failed run.
 
 **Verification:**
-- [ ] A nightly on `main` after the fix is green, and the card has its link.
+- [x] A nightly on `main` after the fix is green, and the card has its link. ([Run 51952608227](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51952608227) on `1c4c60a`, started by hand with the owner's yes: 941 cases, none failed, flaky or skipped. Added by Task 104.)
 - [x] `node .github/scripts/traceability-check.mjs` passes and `pr-gate` is green.
 
 **Dependencies:** 92

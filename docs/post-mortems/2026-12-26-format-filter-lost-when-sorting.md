@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | **Date** | 26 December 2026 |
-| **State** | Fixed in the pull request that adds this page, [#153](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/153). The merge and a green nightly are pending |
+| **State** | Closed. Fixed in [#153](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/153), merged on 26 December at 13:11 UTC. The [nightly after it](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51952608227) is green |
 | **Issue** | [#152](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/152) |
 | **Brought by** | [#151](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/151) |
 | **Found by** | The full regression of the [scheduled nightly](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51913884537) |
@@ -79,7 +79,7 @@ Two tests failed, at two layers and for the same reason:
 
 | Action | State |
 |---|---|
-| Use one list of conditions for every page | In the pull request of the fix |
-| Test every filter with every order in a fast test | In the pull request of the fix |
-| Merge the fix | Pending |
-| See a green nightly on `main` with the fix | Pending |
+| Use one list of conditions for every page | Done in [#153](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/153) |
+| Test every filter with every order in a fast test | Done in [#153](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/153) |
+| Merge the fix | Done: [#153](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/153), commit `1c4c60a` |
+| See a green nightly on `main` with the fix | Done: [run of 26 December](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51952608227), started by hand, 941 cases passed |

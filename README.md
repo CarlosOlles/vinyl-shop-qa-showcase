@@ -9,7 +9,7 @@ A small online record shop (Spring Boot, PostgreSQL, REST API, vanilla TypeScrip
 
 > **Status:** the second version of the shop (sorting, stock control and discount codes) is finished in `main`, but not released yet. The latest [release](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/releases) is v1.0.0, with the catalogue, search, filters and cart; the [changelog](CHANGELOG.md) says what is in it. The shop is not hosted anywhere: it [runs locally](#running-it-locally) with Docker. Later features are in the [project plan](vinyl-shop-qa-showcase-plan.md).
 
-The screenshots and the numbers below are from 25 December 2026, except the two Slack messages. The live report and the pipelines have the current numbers.
+The screenshots and the numbers below are from 25 December 2026, except the two Slack messages and [the story of a bug](#a-bug-from-the-merge-to-the-fix). The live report and the pipelines have the current numbers.
 
 ## The shop
 
@@ -99,6 +99,39 @@ One Allure report has every test of every layer, with its duration and its histo
 | All the layers in one report | One test, step by step |
 |---|---|
 | [<img src="docs/images/allure-report.png" alt="Allure report of commit cfa59fa, 25 December 2026: 936 tests, 100% passed, grouped by layer, with the UI E2E specs unfolded.">](https://carlosolles.github.io/vinyl-shop-qa-showcase/allure/) | [<img src="docs/images/allure-test-steps.png" alt="The golden path test in Allure: a shopper searches, filters, adds two records and gets the right total. It passed, and the page shows its steps, their durations and a history of green runs.">](https://carlosolles.github.io/vinyl-shop-qa-showcase/allure/) |
+
+## A bug, from the merge to the fix
+
+This bug was put into the shop on purpose, to see whether the tests find it and how the failure is investigated. The [rules](docs/simulated-bugs.md) allow one such bug in `main` at a time, and only with the owner's yes.
+
+**The bug.** [Pull request #151](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/151) gave the sorted pages their own list of conditions, and the format was missing in it. A shopper who chose the format "EP" and "Price: low to high" got all 66 records instead of the 2 EPs. Sorting alone and filtering alone still worked.
+
+| With the bug: 66 records, and the first ones are singles | After the fix: the 2 EPs |
+|---|---|
+| <img src="docs/images/shop-bug-before.png" alt="Catalogue with Format set to EP and Sort by set to Price: low to high. It says 66 records, and the first three, Take Five, Love Will Tear Us Apart and Bohemian Rhapsody, are singles."> | <img src="docs/images/shop-bug-after.png" alt="The same catalogue with the same format and order. It says 2 records and shows two EPs: Twist and Shout for 15.90 euros, and An Ideal for Living for 18.00 euros, sold out."> |
+
+**Why the pull request was green.** Every check passed ([run](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51812322663)). The fast tests that run the real queries tried the format filter without a chosen order, and the orders with a style and a search, but never an order with the format. The full regression, which does, runs only at night.
+
+**How the nightly found it.** The next scheduled [nightly](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51913884537) failed 14 h 51 min after the merge. Most of that time was the wait for the schedule: the job with the end-to-end tests took 2 minutes.
+
+[<img src="docs/images/nightly-red-pipeline.png" alt="Graph of the scheduled nightly.yml run in GitHub Actions. e2e and test-summary failed. frontend, backend, contract, mutation, test-report, publish-report and notify-slack are green.">](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51913884537)
+
+Of 936 cases, 934 passed and 2 failed, one in each end-to-end layer:
+
+| Layer | Test | What it said |
+|---|---|---|
+| API E2E | `CatalogueApiTest`, `walkingThePagesOfASortedFilterFindsEveryMatchOnceInOrder` | 20 records instead of 16: the rock LPs, sorted by price, came with the other rock records |
+| UI E2E | `filters.spec.ts`, "going back keeps the order in the records and in the control" | "Take Five", a single, was among the LPs. It failed again on its retry, so it was not flaky |
+
+| The two failed tests in the report | The message of the API test |
+|---|---|
+| [<img src="docs/images/nightly-red-tests.png" alt="Allure report of commit 344dbee, 26 December 2026, showing only the failed tests: one of filters.spec.ts in UI E2E and one of CatalogueApiTest in API E2E. 936 tests in total, 934 passed.">](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51913884537) | [<img src="docs/images/nightly-red-message.png" alt="The failed API test in Allure. Error: JSON path totalElements doesn't match. Expected 16, actual 20. Its two earlier runs in the history are green.">](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51913884537) |
+
+**How the cause was found.** An AI session with the [`triage-failure`](#ai-in-qa) skill got the evidence of the red run and a copy of the repository that did not say that the bug was on purpose. It answered that there was one bug in the shop behind the two red tests, brought by #151, and named the missing line. That was right, and it became [issue #152](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/152) after the owner's yes. It was not a hard case: only three commits in that copy were between the last green nightly and the red one, and the session could only read, so it did not repeat the failure. [AI in QA](docs/ai-in-qa.md#a-bug-that-the-nightly-caught) has the details.
+
+**The fix.** [Pull request #153](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/153) went back to one list of conditions for every page. The two tests that had failed passed again without changes. A new test at a lower layer, `everyFilterStillAppliesInEveryOrder` in `RecordSortTest`, checks the format, label, style and years in each of the five orders against a real PostgreSQL. It failed before the fix, and it runs on every pull request, so the same mistake would not wait for the night. The [nightly after the fix](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51952608227), started by hand on 26 December 2026, is green: 941 cases, five more than before because of the new test.
+
+The [post-mortem](docs/post-mortems/2026-12-26-format-filter-lost-when-sorting.md) has the timeline and what did not go well. The [bug log](docs/bug-log.md) has each simulated bug that is already fixed, with the test and the layer that caught it.
 
 ## AI in QA
 

@@ -149,6 +149,7 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - [x] 101 Missing page tests found at C7 *(LOW; found by C7, not a C8 prerequisite)*
 - [x] 102 Discount code: length limit and API example *(MEDIUM; found by 86, before C9)*
 - [x] 103 README with the features and numbers of v2 *(HIGH; asked by the owner, before 92)*
+- [x] 104 README story of a bug that the nightly found *(HIGH; asked by the owner, after 93 and before 94)*
 
 ### Gates
 | Checkpoint | Waits for | Blocks |
@@ -162,7 +163,7 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 | C7 | 59–66 | 78, 80, 88 (and all of Phase 4) |
 | C8 | 80–84 | 85 |
 | C9 | C8, 85–87 | 89, 90, 91 |
-| C10 | C9, 78, 79, 88–96 | 97 |
+| C10 | C9, 78, 79, 88–96, 104 | 97 |
 
 ### Parallelization
 - After 01 and 14a: tracks **02→05** (backend), **06** (frontend), **11→39**, **12**, **13** can run in parallel.
