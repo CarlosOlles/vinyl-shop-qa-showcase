@@ -194,7 +194,7 @@ The rule that makes this believable: every rule is tested at the lowest layer th
 | v2 | While adding sorting, the search query is refactored and `unaccent` is only applied to the column, not to the search term (`Camarón` no longer finds "Camarón") | Integration (`RecordSearchTest`, `@DataJpaTest` + Testcontainers) | **PR** | Accent handling lives in PostgreSQL; the search tests from v1 cover it on every PR. Tried on the code of v1 |
 | v2 | Discount applied again each time a quantity changes | Unit (tests of the cart) | **PR** | A single business rule, tested in isolation. Not tried yet: the discount does not exist |
 | v2 | One value of `sort` is renamed in the API. The backend tests and `docs/openapi.yaml` are updated, the frontend is not and still sends the old value | Contract (provider verification), or a frontend unit test before it | **PR** | The developer updated the backend and its baseline, so only the frontend's side can notice. Not tried yet: `sort` does not exist. The same change to a record format fails in both layers, and the frontend job runs first |
-| v2 | The pages of a result that is sorted **and** filtered overlap: one record appears on two pages and another one is missing | API E2E (full regression) | **Nightly** | Only possible if no faster test checks the two together. Not tried yet: `sort` does not exist. With filters alone, an order without the unique id is caught by a unit test |
+| v2 | The query of a sorted page gets its own list of conditions, and the format is missing in it: a result that is sorted **and** filtered by format shows records of other formats, with the wrong totals | API E2E (full regression) | **Nightly** | No faster test combined an order with the format. Sorting alone and the filter alone still worked. The fix added that test to `RecordSortTest` |
 | v2 | A tidy-up of the filter form drops what keeps the sort control right after the Back button: it shows one order and the results have another | UI E2E (regression) | **Nightly** | Only a real browser puts back the old value of a control. Not tried yet: the control does not exist. The same mistake in the filters of today passes the frontend and smoke tests and fails the regression, five times out of five |
 | v3 | Rounding of the total with VAT/shipping (float instead of BigDecimal) | Unit | **PR** | A single business rule, tested in isolation |
 | v3 | The validation error changes format (the Problem Details `detail` is replaced by a custom `errors: [...]` list) and the frontend stops showing the message | Contract + `openapi-diff` | **PR** | The error shape is part of the contract and of the OpenAPI baseline |
@@ -204,12 +204,13 @@ The rule that makes this believable: every rule is tested at the lowest layer th
 | v4 | A `data-testid`/text change that breaks the test, with no real bug | UI E2E → **classified as a test failure, not a product bug** | **Nightly** | Shows that triage separates product bugs from test bugs |
 | — | Deliberately flaky test caused by an order or timing dependency | Flaky detection + fix | **Nightly** | Retries in CI flag it as flaky instead of hiding it |
 
-**The bugs of v2 were chosen again on 2026-12-25** (Task 88), because the tests have grown since this section was written. Three were left out:
+**The bugs of v2 were chosen again on 2026-12-25** (Task 88), because the tests have grown since this section was written. Three were left out then, and one more in Task 92:
 
 | Bug left out | Why | In its place |
 |---|---|---|
 | Prices without two decimals | The plan expected the contract to catch it. `RecordControllerTest` checks the decimals in a lower layer | The renamed value of `sort` |
 | The filter form stops sending `yearTo` when `yearFrom` is empty | The plan expected only the nightly to catch it. `filters.dom.test.ts` checks it on every PR since Task 47 | The wrong order after Back |
+| A record on two pages of a sorted and filtered result, and another one missing | Tried in Task 92: `CatalogueServiceTest` and `RecordSortTest` catch it on every PR | The lost format filter |
 | `>=` changed to `>` in the minimum order of a discount | The nightly fails below 80% of killed mutants. On v1 PIT kills 65 of 73 (89%), so one more survivor is in the report but the run stays green. The discount codes also have no minimum order | None |
 
 Flow when the bug is caught on the PR:

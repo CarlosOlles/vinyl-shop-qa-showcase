@@ -39,20 +39,6 @@ public final class RecordSpecifications {
     }
 
     /**
-     * The conditions for a page in an order the client chose. The database has to find
-     * all the matches before it can sort them, so the plain column comparisons are
-     * written first and the search, which calls two functions per column, last.
-     */
-    static Specification<Record> matchingInOrder(RecordFilter filter) {
-        return Specification.allOf(
-                style(filter.style()),
-                label(filter.label()),
-                yearFrom(filter.yearFrom()),
-                yearTo(filter.yearTo()),
-                search(filter.searchTerm()));
-    }
-
-    /**
      * Artist or title contains {@code term}, ignoring case and accents:
      * {@code position(lower(unaccent(term)) in lower(unaccent(column))) > 0} on
      * both columns, joined with OR.

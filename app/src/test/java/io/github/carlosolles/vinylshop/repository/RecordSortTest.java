@@ -3,11 +3,13 @@ package io.github.carlosolles.vinylshop.repository;
 import static io.github.carlosolles.vinylshop.support.TestDataBuilders.aRecord;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.carlosolles.vinylshop.domain.Format;
 import io.github.carlosolles.vinylshop.domain.Record;
 import io.github.carlosolles.vinylshop.domain.RecordFilter;
 import io.github.carlosolles.vinylshop.domain.RecordSort;
 import io.github.carlosolles.vinylshop.service.CatalogueService;
 import io.github.carlosolles.vinylshop.support.PostgresTestcontainer;
+import io.github.carlosolles.vinylshop.support.TestDataBuilders.RecordBuilder;
 import java.math.BigDecimal;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -24,8 +26,8 @@ import org.springframework.test.context.ActiveProfiles;
 
 /**
  * The orders of the catalogue against PostgreSQL (issue #131): each one alone, records
- * that share the price and the year, and an order together with the search, a filter and
- * the pages.
+ * that share the price and the year, and an order together with the search, the filters
+ * and the pages.
  *
  * <p><b>Layer:</b> integration slice ({@code @DataJpaTest}: JPA, Flyway and the
  * repositories only, no web layer), on a real PostgreSQL.
@@ -33,7 +35,8 @@ import org.springframework.test.context.ActiveProfiles;
  * <p><b>Risk covered:</b> an order by a field the query does not know, or by a price
  * compared as text (100.00 before 9.90); records with the same price or year that appear
  * twice or never while somebody walks the pages; an order that is lost, restarts on each
- * page or changes the totals when a search and a filter apply too.
+ * page or changes the totals when a search and a filter apply too; a filter that is
+ * forgotten when an order is chosen.
  *
  * <p><b>Why this layer:</b> the database sorts, and each page is a query of its own.
  * {@code CatalogueServiceTest} proves which order the service asks for, not what
@@ -120,6 +123,36 @@ class RecordSortTest {
             assertThat(page.getTotalElements()).isEqualTo(5);
             assertThat(page.getTotalPages()).isEqualTo(3);
         });
+    }
+
+    @ParameterizedTest
+    @EnumSource(RecordSort.class)
+    void everyFilterStillAppliesInEveryOrder(RecordSort sort) {
+        RecordFilter filter = new RecordFilter(null, 1970, 1979, "Test Label", "Test Style", Format.EP);
+        entityManager.persist(matching("Match").build());
+        // Each of these fails one filter only, so the title of an extra record says which
+        // filter was forgotten.
+        entityManager.persist(matching("Too early").withYear(1969).build());
+        entityManager.persist(matching("Too late").withYear(1980).build());
+        entityManager.persist(matching("Other label").withLabel("Other Label").build());
+        entityManager.persist(matching("Other style").withStyle("Other Style").build());
+        entityManager.persist(matching("Other format").withFormat(Format.LP).build());
+        entityManager.flush();
+
+        Page<Record> page = catalogue.listRecords(filter, sort, 0, 20);
+
+        assertThat(titles(page)).containsExactly("Match");
+        assertThat(page.getTotalElements()).isEqualTo(1);
+    }
+
+    /** A record that passes every filter of {@link #everyFilterStillAppliesInEveryOrder}. */
+    private static RecordBuilder matching(String title) {
+        return aRecord()
+                .withTitle(title)
+                .withYear(1975)
+                .withLabel("Test Label")
+                .withStyle("Test Style")
+                .withFormat(Format.EP);
     }
 
     private void add(String title, String price, int year, String style) {

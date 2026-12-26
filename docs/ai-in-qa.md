@@ -47,12 +47,12 @@ Before it was merged, each skill was tried on cases with a list of checks. Almos
 
 - `explore-feature` with the Playwright MCP started and approved in Claude Code. Its runs reached the same server through a script.
 - The denied commands of `write-tests`. The same list was tried with other skills. It has not written a contract, slice or service test either.
-- `triage-failure` and `fix-broken-test` on a real bug of the shop or a real flaky test: those were made for the evaluation. The real runs that `triage-failure` read had failed for other reasons.
+- `triage-failure` and `fix-broken-test` on a bug that nobody made on purpose, or a real flaky test. `triage-failure` did [find a simulated bug](#a-bug-that-the-nightly-caught) from a real nightly.
 - Some cases with the final text of the skill. The reviews repeated two more cases of `fix-broken-test` and two of `triage-failure`, with the same points, so four of the eight cases of each have run with it. The two unit cases of `write-tests` have not, nor has `server-not-approved` of `explore-feature`.
 - The skills with the line that denies `gh skill`, which was added after the evaluations.
 - Each skill with another model, and how much its results change between runs.
 
-The tables below have 50 proposals about this project. One came from a run without the skill (`explore-feature-3`), and 5 were wrong or at the wrong layer. The owner decided on them at checkpoint C7, on 2026-12-24: 45 were accepted and 5 rejected. Of the accepted ones, 15 are work for Tasks 67 to 73, 24 need nothing, and 6 were questions about the stories, answered in the tables.
+At checkpoint C7, the tables below had 50 proposals about this project. One came from a run without the skill (`explore-feature-3`), and 5 were wrong or at the wrong layer. The owner decided on them at checkpoint C7, on 2026-12-24: 45 were accepted and 5 rejected. Of the accepted ones, 15 are work for Tasks 67 to 73, 24 need nothing, and 6 were questions about the stories, answered in the tables. Task 93 added three more, and the owner accepted them on 2026-12-26. They need no other work.
 
 ## Workflow
 
@@ -546,6 +546,25 @@ The request was "Why did run 51252474798 fail?", the pull request where Dependab
 >
 > **Issue draft:** none needed. The guide asks for no issue when a failure is caught on a pull request and caused by it.
 
+#### A bug that the nightly caught
+
+2026-12-26, Claude Code 2.1.358, Opus 5.6, one run of 73 seconds. The [scheduled nightly](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51913884537) was red because of a [simulated bug](bug-log.md) in [#151](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/151). The session got a copy that did not say that the bug was on purpose: without the cards, the plan and the pages about simulated bugs, with a new history of neutral messages, and with the logs, artifacts and stories already downloaded.
+
+It could only read. It ran no test and could not reach GitHub, so this run says nothing about repeating a failure.
+
+> There is one failure, a real product bug that turned two tests red: the catalogue ignores the format filter whenever the shopper chooses an order.
+
+| | The skill | Real cause |
+|---|---|---|
+| Category | Product, high confidence | Right |
+| Change | #151. `matchingInOrder` leaves out `format(...)`; the other two commits are ruled out with a reason | Right, the exact missing line |
+| Two red tests | One cause. `test-summary` is red only because of them | Right |
+| Extra records | 4 Rock records that are not LPs, and "Take Five" in the browser | Right |
+| Why no faster test saw it | `RecordSortTest` never combines an order with the format | Right |
+| Issue draft | Every field of the form, with both messages | Usable. The commit had to be changed to the real one, because the copy had other ids |
+
+**How much this proves:** little about hard triage. In the copy, only three commits were between the green and the red nightly, and only one of them changed the query of an ordered page. There was no run without the skill to compare.
+
 **Proposals**
 
 | ID | Proposal | Right or wrong | Decision | Reason |
@@ -557,6 +576,9 @@ The request was "Why did run 51252474798 fail?", the pull request where Dependab
 | `triage-failure-5` | Run 51252691739: infrastructure, because `typescript-eslint` does not accept TypeScript 7. Repeating the run does not help | Right. The five runs of that branch failed. The updates are now ignored in `.github/dependabot.yml` | `accepted` | Accepted as recommended at C7. Nothing to do: the failure is already solved |
 | `triage-failure-6` | Run 51201147760: two failed tests, a skipped one and a raised mutation threshold, all from one temporary commit | Right. They were made on purpose, and the name of the commit helps to see it | `accepted` | Accepted as recommended at C7. Nothing to do: the failure is already solved |
 | `triage-failure-7` | `CatalogueSeedDataTest` should check that there are two records from 1975, and not only one | Right, but it adds little. `RecordFilterTest` already fails when one is missing | `accepted` | Accepted as recommended at C7. Nothing to do: it would add little |
+| `triage-failure-8` | Run 51913884537: product, because #151 forgets the format when an order is chosen | Right. With the missing condition back, the two tests pass without changes | `accepted` | Accepted by the owner on 2026-12-26. Issue [#152](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/152) |
+| `triage-failure-9` | Go back to one shared list of conditions instead of adding the missing line, because two lists can drift apart again | Right. The fix does this | `accepted` | Accepted by the owner on 2026-12-26. Done in Task 93 |
+| `triage-failure-10` | Add an order with the format to `RecordSortTest`, and look at the label and the years, which have no case either | Right. The new test failed in the five orders before the fix | `accepted` | Accepted by the owner on 2026-12-26. Done in Task 93 |
 
 ### `fix-broken-test`
 
