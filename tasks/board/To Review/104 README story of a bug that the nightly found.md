@@ -76,4 +76,6 @@ The totals of the pyramid section (638 tests, 936 cases) stay: they are of the r
 - playwright-best-practices: the scripts use role, label and text locators and wait for conditions, never for a fixed time.
 - fixing-accessibility: each `alt` was compared with its image, and the tables have headers.
 
+**Pull request.** [#154](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/154). The box of `pr-gate` is for the reviewer, because a commit that ticks it starts a new run.
+
 **Remaining.** Nothing in this task. Task 96 keeps the check of the bug log and the changelog.
