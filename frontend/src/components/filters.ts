@@ -26,17 +26,15 @@ function field(labelText: string, control: HTMLInputElement | HTMLSelectElement)
 }
 
 /**
- * A select for one filter, or for the order. `fillSelect` or `sortSelect` give it its
- * options.
+ * A select for one filter. `fillSelect` gives it its options.
  *
  * `autocomplete="off"` here and in `textInput` is about history, not suggestions:
  * when Back reloads the page, the browser would put back the value chosen just
  * before leaving. That choice is not an option until the facets arrive, so the
  * select would end up on "Any" while its filter still applies, and the next Apply
- * would drop the filter. The order would be a wrong one: the one chosen last, next to
- * results in another order.
+ * would drop the filter.
  */
-function filterSelect(name: 'label' | 'style' | 'format' | 'sort'): HTMLSelectElement {
+function filterSelect(name: 'label' | 'style' | 'format'): HTMLSelectElement {
   const select = element('select');
   select.name = name;
   select.autocomplete = 'off';
@@ -80,7 +78,8 @@ function fillSelect(
 
 /** The order. Unlike the filters, its options do not depend on the catalogue. */
 function sortSelect(active: RecordFilters['sort']): HTMLSelectElement {
-  const select = filterSelect('sort');
+  const select = element('select');
+  select.name = 'sort';
   select.append(new Option('Default order', ''));
   for (const [value, label] of Object.entries(SORT_LABELS)) {
     // Selected by default too, so `form.reset()` returns to it (see `pageshow` below).
