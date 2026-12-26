@@ -136,8 +136,8 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - [x] 89 Simulated bug: accents in the search *(caught on the pull request)*
 - [x] 90 Simulated bug: discount applied twice *(caught on the pull request)*
 - [x] 91 Simulated bug: renamed order value *(caught on the pull request)*
-- [ ] 92 Simulated bug: record repeated across pages *(caught by the nightly; owner confirms the merge)*
-- [ ] 93 Triage and fix the repeated record *(owner confirms the issue)*
+- [x] 92 Simulated bug: format filter lost in a sorted page *(caught by the nightly; owner confirms the merge)*
+- [ ] 93 Triage and fix the lost format filter *(owner confirms the issue)*
 - [ ] 94 Simulated bug: wrong order shown after Back *(caught by the nightly; owner confirms the merge)*
 - [ ] 95 Triage and fix the order after Back *(owner confirms the issue)*
 - [ ] 96 Show v2 and the bug log in the README
@@ -209,7 +209,7 @@ The owner accepted every recommended answer on 2026-12-25. For question 10, each
 | 6 | What happens when a code expires inside a cart? | It stays visible, lowers nothing, and the cart says so | 79, 86, 87 |
 | 7 | How is a code written? | Capital letters and surrounding spaces do not matter. The last day is included, in Madrid time | 79, 85, 86 |
 | 8 | Does a code need a minimum order? | No. The plan only names it for one bug, which is left out (question 9) | 85, 88 |
-| 9 | Which bugs are simulated? | Five: three stopped on the pull request (accents, double discount, renamed order value) and two that reach the nightly (repeated record, order after Back). Two bugs of the plan would be caught earlier than it says and are replaced, and the one of the minimum order would not turn the nightly red. Task 88 has the reasons | 88 to 95 |
+| 9 | Which bugs are simulated? | Five: three stopped on the pull request (accents, double discount, renamed order value) and two that reach the nightly (format filter lost in a sorted page, which took the place of a repeated record in Task 92, and order after Back). Two bugs of the plan would be caught earlier than it says and are replaced, and the one of the minimum order would not turn the nightly red. Task 88 has the reasons | 88 to 95 |
 | 10 | May a known bug be merged into the public `main`? | Yes, for 92 and 94, one at a time and with the owner's yes for each one | 88, 92, 94 |
 
 ## Resolved Questions (2026-12-15)

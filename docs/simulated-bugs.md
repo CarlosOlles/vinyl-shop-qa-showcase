@@ -11,11 +11,12 @@ There are two kinds:
 
 ## How to tell a simulated bug from normal work
 
-The project never hides that a bug is on purpose. The pull request that brings it looks like normal work, because that is what the exercise is about, but the repository says it in these places:
+The project never hides that a bug is on purpose. The change looks like normal work, because that is what the exercise is about, but the repository says it in these places:
 
 | When | Where |
 |---|---|
 | Before and during | The card on the [board](../tasks/board/), whose title starts with "Simulated bug", and the plan. The card names the bug and the files it is likely to touch |
+| From the merge, if the bug reaches `main` | The title of its pull request and the subject of its commit in `main` start with `BUG ON PURPOSE:`, for example "BUG ON PURPOSE: refactor(94): ...". So nobody who reads the history or takes that commit mistakes it for normal work |
 | When the fix is merged | The row in the [bug log](bug-log.md), with links to the pull request that brought the bug and to its fix |
 | On GitHub | The description of the fix says that the bug was simulated and links to the pull request that brought it. GitHub then shows that link on the older pull request too |
 
@@ -69,12 +70,16 @@ The card records the date and the answer.
 1. The review checks that the bug is the one of the card, that the rules above are met and that the trial has its results. It does not approve the change as correct.
 2. The pull request has only the code. The card, with the results of the trial and the owner's yes, goes in the pull request of the fix. Otherwise the diff would tell the answer to whoever triages it.
 3. `pr-gate` has to be green. If it is red, the bug is not merged: go back to rule 2.
-4. **Only one known bug is in `main` at a time,** and nothing else is merged until its fix, updates of dependencies included. A red nightly then has one cause. No version is released in between.
+4. The title of the pull request and the subject of the squash commit start with `BUG ON PURPOSE:`. This is a rule of the owner. GitHub proposes the title as the subject, so check both before the merge. #151 was the first one: its title has the prefix, but in its commit only the body says it, because a commit in `main` is not rewritten.
+5. **Only one known bug is in `main` at a time,** and nothing else is merged until its fix, updates of dependencies included. A red nightly then has one cause. No version is released in between.
 
 ### Find
 
 1. Wait for the scheduled nightly. Do not start it by hand, because the time to detection would not be real.
-2. Triage the failure with the [triage guide](triage-guide.md), as if nobody knew the cause. If an agent does it, it works in a copy without `tasks/`, the plan and this page, and nobody tells it that the bug is simulated. What it finds is compared with the real cause afterwards.
+2. Triage the failure with the [triage guide](triage-guide.md), as if nobody knew the cause. If an agent does it, nobody tells it that the bug is simulated, and it works in a copy that does not say it either. What it finds is compared with the real cause afterwards. The copy needs:
+   - no `tasks/`, plan, bug log, ADR 0010 or this page, and no mention of the simulated bugs in the other documents;
+   - a new Git history with neutral messages, because the commit says `BUG ON PURPOSE`;
+   - the logs and artifacts of the run, downloaded before, and no access to GitHub, where the pull request says it too. **Clean the artifacts:** Playwright writes the whole commit message into `results.json` and into its HTML report.
 3. Open the bug issue, with the owner's yes.
 
 ### Fix
