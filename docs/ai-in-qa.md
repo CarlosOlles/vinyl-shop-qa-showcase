@@ -52,7 +52,7 @@ Before it was merged, each skill was tried on cases with a list of checks. Almos
 - The skills with the line that denies `gh skill`, which was added after the evaluations.
 - Each skill with another model, and how much its results change between runs.
 
-At checkpoint C7, the tables below had 50 proposals about this project. One came from a run without the skill (`explore-feature-3`), and 5 were wrong or at the wrong layer. The owner decided on them at checkpoint C7, on 2026-12-24: 45 were accepted and 5 rejected. Of the accepted ones, 15 are work for Tasks 67 to 73, 24 need nothing, and 6 were questions about the stories, answered in the tables. Task 93 added three more, and the owner accepted them on 2026-12-26. They need no other work.
+At checkpoint C7, the tables below had 50 proposals about this project. One came from a run without the skill (`explore-feature-3`), and 5 were wrong or at the wrong layer. The owner decided on them on 2026-12-24: 45 were accepted and 5 rejected. Of the accepted ones, 15 are work for Tasks 67 to 73, 24 need nothing, and 6 were questions about the stories, answered in the tables. Task 93 added three more, and the owner accepted them on 2026-12-26. They need no other work.
 
 ## Workflow
 

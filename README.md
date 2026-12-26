@@ -106,9 +106,9 @@ This bug was put into the shop on purpose, to see whether the tests find it and 
 
 **The bug.** [Pull request #151](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/151) gave the sorted pages their own list of conditions, and the format was missing in it. A shopper who chose the format "EP" and "Price: low to high" got all 66 records instead of the 2 EPs. Sorting alone and filtering alone still worked.
 
-| With the bug: 66 records, and the first ones are singles | After the fix: PENDING-93 |
+| With the bug: 66 records, and the first ones are singles | After the fix: the 2 EPs |
 |---|---|
-| <img src="docs/images/shop-bug-before.png" alt="Catalogue with Format set to EP and Sort by set to Price: low to high. It says 66 records, and the first three, Take Five, Love Will Tear Us Apart and Bohemian Rhapsody, are singles."> | PENDING-93: `shop-bug-after.png` |
+| <img src="docs/images/shop-bug-before.png" alt="Catalogue with Format set to EP and Sort by set to Price: low to high. It says 66 records, and the first three, Take Five, Love Will Tear Us Apart and Bohemian Rhapsody, are singles."> | <img src="docs/images/shop-bug-after.png" alt="The same catalogue with the same format and order. It says 2 records and shows two EPs: Twist and Shout for 15.90 euros, and An Ideal for Living for 18.00 euros, sold out."> |
 
 **Why the pull request was green.** Every check passed ([run](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51812322663)). The fast tests that run the real queries tried the format filter without a chosen order, and the orders with a style and a search, but never an order with the format. The full regression, which does, runs only at night.
 
@@ -127,11 +127,11 @@ Of 936 cases, 934 passed and 2 failed, one in each end-to-end layer:
 |---|---|
 | [<img src="docs/images/nightly-red-tests.png" alt="Allure report of commit 344dbee, 26 December 2026, showing only the failed tests: one of filters.spec.ts in UI E2E and one of CatalogueApiTest in API E2E. 936 tests in total, 934 passed.">](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51913884537) | [<img src="docs/images/nightly-red-message.png" alt="The failed API test in Allure. Error: JSON path totalElements doesn't match. Expected 16, actual 20. Its two earlier runs in the history are green.">](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51913884537) |
 
-**How the cause was found.** PENDING-93: what the blind triage answered, how it compares with the real cause, and the link to the bug issue.
+**How the cause was found.** An AI session with the [`triage-failure`](#ai-in-qa) skill got the evidence of the red run and a copy of the repository that did not say that the bug was on purpose. It answered that there was one bug in the shop behind the two red tests, brought by #151, and named the missing line. That was right, and it became [issue #152](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/152) after the owner's yes. It was not a hard case: only three commits in that copy were between the last green nightly and the red one, and the session could only read, so it did not repeat the failure. [AI in QA](docs/ai-in-qa.md#a-bug-that-the-nightly-caught) has the details.
 
-**The fix.** PENDING-93: link to the pull request of the fix, the faster test that covers the case now and its layer, and the link to the green nightly after it.
+**The fix.** [Pull request #153](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/153) went back to one list of conditions for every page. The two tests that had failed passed again without changes. A new test at a lower layer, `everyFilterStillAppliesInEveryOrder` in `RecordSortTest`, checks the format, label, style and years in each of the five orders against a real PostgreSQL. It failed before the fix, and it runs on every pull request, so the same mistake would not wait for the night. The [nightly after the fix](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51952608227), started by hand on 26 December 2026, is green: 941 cases, five more than before because of the new test.
 
-The [bug log](docs/bug-log.md) has every simulated bug, with the test and the layer that caught it.
+The [post-mortem](docs/post-mortems/2026-12-26-format-filter-lost-when-sorting.md) has the timeline and what did not go well. The [bug log](docs/bug-log.md) has each simulated bug that is already fixed, with the test and the layer that caught it.
 
 ## AI in QA
 
