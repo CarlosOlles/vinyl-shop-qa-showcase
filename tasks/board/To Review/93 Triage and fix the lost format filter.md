@@ -144,7 +144,7 @@ This bug was put in on purpose, to test the test suites (`docs/simulated-bugs.md
 
 ## Handoff
 
-- **State:** ready for review. Issue [#152](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/152), pull request PRLINK. After the merge, a nightly on `main` has to be green, and its link goes in this card.
+- **State:** ready for review. Issue [#152](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/152), pull request [#153](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/153). After the merge, a nightly on `main` has to be green, and its link goes in this card.
 - **Fix:** `RecordRepository` and `RecordSpecifications` are again as before #151: one list of conditions for every page. A second list can lose a filter again, and #151 gave no measurement of a gain.
 - **Lower test:** `RecordSortTest` `everyFilterStillAppliesInEveryOrder`, slice with PostgreSQL, so it runs on every pull request. Each extra record fails one filter (years, label, style or format). Before the fix it failed in the five orders, with "Other format" as the extra record.
 - **Tests after the fix:**

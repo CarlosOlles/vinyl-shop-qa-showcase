@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | **Date** | 26 December 2026 |
-| **State** | Fixed in the pull request that adds this page. The merge and a green nightly are pending |
+| **State** | Fixed in the pull request that adds this page, [#153](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/153). The merge and a green nightly are pending |
 | **Issue** | [#152](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/152) |
 | **Brought by** | [#151](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/151) |
 | **Found by** | The full regression of the [scheduled nightly](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51913884537) |
