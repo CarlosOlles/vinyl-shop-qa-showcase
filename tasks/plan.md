@@ -149,7 +149,7 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - [x] 101 Missing page tests found at C7 *(LOW; found by C7, not a C8 prerequisite)*
 - [x] 102 Discount code: length limit and API example *(MEDIUM; found by 86, before C9)*
 - [x] 103 README with the features and numbers of v2 *(HIGH; asked by the owner, before 92)*
-- [ ] 104 README story of a bug that the nightly found *(HIGH; asked by the owner, after 93 and before 94)*
+- [x] 104 README story of a bug that the nightly found *(HIGH; asked by the owner, after 93 and before 94)*
 
 ### Gates
 | Checkpoint | Waits for | Blocks |

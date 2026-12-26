@@ -1,3 +1,27 @@
+## Review report, round 1 (2026-12-26): APPROVED
+
+Reviewed commit `5d796d6`, pull request [#154](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/154). No blocking findings.
+
+**Checked by the reviewer**
+- **On purpose:** the first sentence of the section says it. The post-mortem and the bug log say it too.
+- **Images:** the five were opened. Each shows what its `alt` text says, with the same numbers and names. They have no personal data (only the public name of the repository, in the package and the address of the report), and the files have no text metadata.
+- **Times, from GitHub:** #151 merged on 25 December at 16:23:38 UTC; the scheduled run started at 07:12:33 and `e2e` ran from 07:12:40 to 07:14:40 on 26 December. That is 14 h 51 min and 2 minutes. #153 merged at 13:11:35.
+- **Numbers, from the logs of `test-summary`:** red run 936 cases, 934 passed, one failure in API E2E and one in UI E2E. Green run 941 of 941, on `1c4c60a`, started by hand; only the integration layer grew, from 326 to 331.
+- **Failures, from the log of `e2e`:** "Take Five" is in the first try and in the retry. 16 expected and 20 found is in the image of the report.
+- **Run 51812322663:** on `0444192`, the last commit of #151, with every job green.
+- **Why the fast tests missed it, in the code of `344dbee`:** `RecordFilterTest` sorts only by id; `RecordSortTest` combines an order with a style and a search, never with the format.
+- **The triage:** the README agrees with `docs/ai-in-qa.md` and card 93, limits included.
+- **Links:** every link and anchor of the README, the bug log, the post-mortem and `docs/ai-in-qa.md` works (138 links).
+- **Scope:** only owned paths changed. Documentation only, so no suite of the shop was run. `traceability-check.mjs` passes, the unit tests of the pipeline scripts pass (131 of 131), and `pr-gate` is green on `5d796d6`.
+
+**Not repeated:** the stacks behind the two images of the shop. The 66 and the 2 records are in the images, in issue #152 and in the review of 93.
+
+**Findings:** none.
+
+**Skill record of the worker:** complete, with evidence for each skill.
+
+**Skills invoked:** `documentation-and-adrs`, `fixing-accessibility`; `code-review-and-quality` was preloaded.
+
 # Task 104: README story of a bug that the nightly found
 
 **Priority:** HIGH
@@ -16,7 +40,7 @@
 **Verification:**
 - [x] Every number, time and claim was checked against a run or the repository, and the card says how.
 - [x] Every link and image of the README works, and no image has personal data.
-- [ ] `pr-gate` is green.
+- [x] `pr-gate` is green.
 
 **Dependencies:** 93
 
