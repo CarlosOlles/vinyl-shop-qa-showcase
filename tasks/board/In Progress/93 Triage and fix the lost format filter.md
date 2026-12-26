@@ -8,9 +8,9 @@
 
 **Acceptance criteria:**
 - [x] `triage-failure` runs on the failed nightly in a context that does not know about the bug. The card compares its answer with the real cause.
-- [ ] After the owner's yes, a bug issue exists with the fields of the form and the label of its category.
+- [x] After the owner's yes, a bug issue exists with the fields of the form and the label of its category.
 - [ ] The fix closes the issue, and the test that failed passes again without changes. If a lower layer could have caught the bug, it has a test now, seen failing before the fix.
-- [ ] `docs/bug-log.md` has its row, with the time from the merge to the failed run.
+- [x] `docs/bug-log.md` has its row, with the time from the merge to the failed run.
 
 **Verification:**
 - [ ] A nightly on `main` after the fix is green, and the card has its link.
@@ -32,7 +32,13 @@
 **Notes:**
 - Stops with `NEEDS-OWNER` before writing the issue.
 
-## NEEDS-OWNER: may the bug issue be opened? (2026-12-26)
+## Answered: may the bug issue be opened? (2026-12-26)
+
+**Asked in chat:** "Do you approve opening that bug issue on GitHub, starting one nightly by hand on main after the fix is merged, and marking the three triage suggestions as accepted?"
+
+**The owner answered:** "yes, publish the fix. also write a small post-mortem as if the bug wasn't intended, in the bugfix branch"
+
+Issue [#152](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/152) was opened with the draft below, and the [post-mortem](../../../docs/post-mortems/2026-12-26-format-filter-lost-when-sorting.md) is in this branch. The orchestrator starts the nightly after the merge. The question, as it was asked:
 
 **Context:** the triage is done and the fix is ready on `fix/93-sorted-format-filter`, in a local commit. Nothing is pushed: there is no issue, no pull request and no new nightly.
 
@@ -132,13 +138,13 @@ This bug was put in on purpose, to test the test suites (`docs/simulated-bugs.md
 - **Check afterwards:** in the record of the session, it read only the copy and the evidence, and "bug on purpose" and "simulated bug" appear nowhere. It looked for `docs/bug-log.md`, which the guide mentions, and did not find it.
 
 **Limits of this run**
-- **It could only read.** The first version could run any command and left out the user's settings. The permission check of Claude Code refused it, so it was not run. The second one had only the tools to read and `git log` and `git show`, with the normal settings. The skill could not repeat the failure.
+- **It could only read.** The first version could run any command, left out the user's settings, and had a stand-in `gh` that answered that there was no access and wrote down each call. The permission check of Claude Code refused it, so it was not run. The second one had no stand-in `gh`, only the tools to read and `git log` and `git show`, with the normal settings. The skill could not repeat the failure.
 - The rest of the disk was not blocked, only checked afterwards.
 - The hidden files leave traces: `CLAUDE.md` links to a plan that is not there, and ADR 0002 says that some defects are expected to reach the nightly.
 
 ## Handoff
 
-- **State:** waits for the answer above. Then: issue, its link in the bug log, push, pull request, `pr-gate`, and a green nightly after the merge.
+- **State:** ready for review. Issue [#152](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/152), pull request PRLINK. After the merge, a nightly on `main` has to be green, and its link goes in this card.
 - **Fix:** `RecordRepository` and `RecordSpecifications` are again as before #151: one list of conditions for every page. A second list can lose a filter again, and #151 gave no measurement of a gain.
 - **Lower test:** `RecordSortTest` `everyFilterStillAppliesInEveryOrder`, slice with PostgreSQL, so it runs on every pull request. Each extra record fails one filter (years, label, style or format). Before the fix it failed in the five orders, with "Other format" as the extra record.
 - **Tests after the fix:**
@@ -149,4 +155,5 @@ This bug was put in on purpose, to test the test suites (`docs/simulated-bugs.md
 - **Time to detection:** merged 2026-12-25 16:23:38 UTC. The nightly started at 07:12:33 the next day, and `e2e` failed at 07:14:40: 14 h 51 min.
 - **Texts corrected:** the names of cards 92 and 93, `tasks/plan.md` and section 6 of the plan. `docs/simulated-bugs.md` has the owner's `BUG ON PURPOSE:` rule and what a blind copy needs.
 - **Skills used:** `triage-failure` (in the nested session, on the red run), `test-driven-development` (the new test seen failing before the fix), `debugging-and-error-recovery` (cause confirmed and the original failure repeated as passing), `incremental-implementation` (test, fix, full regression, documents), `documentation-and-adrs` (documents checked against the run), `playwright-best-practices` (invoked; no browser test had to change).
-- **Not mine:** proposals `triage-failure-8` to `10` in `docs/ai-in-qa.md` wait for the owner's decision.
+- **Proposals:** `triage-failure-8` to `10` in `docs/ai-in-qa.md` are accepted.
+- **Post-mortem:** its times come from GitHub, the log of the run and the local reports. The merge of the fix and the green nightly are pending in it.
