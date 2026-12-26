@@ -1,3 +1,35 @@
+## Review report, round 1 (2026-12-26): APPROVED
+
+Reviewed commit `63782cb`, pull request [#153](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/153). No blocking findings.
+
+**Run by the reviewer, in a separate clone**
+- **With the bug** (the shop's code of `344dbee`, the new test): `RecordSortTest` 5 failed of 15. They are the five orders of `everyFilterStillAppliesInEveryOrder`, each with "Other format" as the extra record.
+- **With the fix:** `./gradlew :app:test` 524 of 524, 0 skipped.
+- **Would the test see another forgotten filter?** Yes. Without the label, the style, the first year or the last year in `matching`, `RecordSortTest` fails each time.
+- **The regression of the nightly, against the fixed jar:** `apiRegressionTest` 44 of 44 and `npm --prefix e2e test` 24 of 24. No file of `api-tests/` or `e2e/` changed.
+- **By hand in the API:** "EP" gives 2 records with and without an order; Rock LPs 16 in both; Columbia, Jazz and LP 6 with an order. The whole catalogue has 66 records on 4 pages.
+- `traceability-check.mjs` passes, and `pr-gate` is green on `63782cb`, which is up to date with `main`.
+- **Not run:** `./gradlew build` as a whole (its parts are green in the pull request), PIT and the coverage gates.
+
+**The code:** `app/src/main` is the same as before #151. One list of conditions, and nothing is left over from the second one.
+
+**The post-mortem against the evidence:** every time and number that was checked is right.
+- From GitHub: #151 opened 16:10:13, `pr-gate` green 16:14:14, merged 16:23:38; nightly started 07:12:33, `e2e` ended 07:14:40 (14 h 51 min 2 s after the merge).
+- From the log of the run: API failure 07:13:56 (16 expected, 20 found), browser failure also in the retry 07:14:32, "Posted to Slack" 07:16:35. Issue #152 opened 12:55:02.
+- From the files of the worker: triage ended 12:34:29, new test red 12:36, both regressions green 12:39.
+- The line that says it was an exercise is needed by `docs/simulated-bugs.md`. The rest reads as an unintended bug, as the owner asked.
+
+**Findings (none blocks)**
+- **Optional:** `RecordSortTest`, the last assertion of the new test cannot fail alone. With 1 record on a page of 20, Spring Data takes the total from the list and does not run the count query. A page of size 1 would run it. The page and its count use the same conditions, and `orderCombinesWithTheSearchAFilterAndThePages` does run the count, so the risk is small.
+- **Nit:** the row of `docs/bug-log.md` has no direct link to the fix (#153), which `docs/simulated-bugs.md` mentions. The post-mortem and the issue lead to it.
+- **Nit:** `docs/ai-in-qa.md` says "At checkpoint C7" and "at checkpoint C7" in the same paragraph.
+
+**Still open, on purpose:** the nightly on `main` after the merge. Its box stays without a tick. The orchestrator starts it with the owner's yes, and task 104 adds its link here. The same change should update "State" and the last two actions of the post-mortem, which say "Pending".
+
+**Skill record of the worker:** complete, with evidence. The record of the blind session has the triage, and "bug on purpose" and "simulated bug" appear nowhere in it.
+
+**Skills invoked:** `test-driven-development`, `review-test-pr`; `code-review-and-quality` was preloaded.
+
 # Task 93: Triage and fix the lost format filter
 
 **Priority:** MEDIUM
@@ -9,12 +41,12 @@
 **Acceptance criteria:**
 - [x] `triage-failure` runs on the failed nightly in a context that does not know about the bug. The card compares its answer with the real cause.
 - [x] After the owner's yes, a bug issue exists with the fields of the form and the label of its category.
-- [ ] The fix closes the issue, and the test that failed passes again without changes. If a lower layer could have caught the bug, it has a test now, seen failing before the fix.
+- [x] The fix closes the issue, and the test that failed passes again without changes. If a lower layer could have caught the bug, it has a test now, seen failing before the fix.
 - [x] `docs/bug-log.md` has its row, with the time from the merge to the failed run.
 
 **Verification:**
 - [ ] A nightly on `main` after the fix is green, and the card has its link.
-- [ ] `node .github/scripts/traceability-check.mjs` passes and `pr-gate` is green.
+- [x] `node .github/scripts/traceability-check.mjs` passes and `pr-gate` is green.
 
 **Dependencies:** 92
 
