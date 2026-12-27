@@ -62,3 +62,5 @@
 - git-workflow-and-versioning: one documentation change, and the staged diff was checked before the commit.
 
 **Remaining.** The status at the top of the README changes with the release (Task 97). The box of `pr-gate` is for the reviewer.
+
+**Pull request.** [#161](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/161).
