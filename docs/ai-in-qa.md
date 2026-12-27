@@ -52,7 +52,7 @@ Before it was merged, each skill was tried on cases with a list of checks. Almos
 - The skills with the line that denies `gh skill`, which was added after the evaluations.
 - Each skill with another model, and how much its results change between runs.
 
-At checkpoint C7, the tables below had 50 proposals about this project. One came from a run without the skill (`explore-feature-3`), and 5 were wrong or at the wrong layer. The owner decided on them on 2026-12-24: 45 were accepted and 5 rejected. Of the accepted ones, 15 are work for Tasks 67 to 73, 24 need nothing, and 6 were questions about the stories, answered in the tables. Task 93 added three more, and the owner accepted them on 2026-12-26. They need no other work. Task 95 added two, which wait for the owner's decision.
+At checkpoint C7, the tables below had 50 proposals about this project. One came from a run without the skill (`explore-feature-3`), and 5 were wrong or at the wrong layer. The owner decided on them on 2026-12-24: 45 were accepted and 5 rejected. Of the accepted ones, 15 are work for Tasks 67 to 73, 24 need nothing, and 6 were questions about the stories, answered in the tables. Task 93 added three more, and the owner accepted them on 2026-12-26. Task 95 added two more, accepted on 2026-12-27. None of the five needs other work.
 
 ## Workflow
 
@@ -596,8 +596,8 @@ It could only read. It ran no test and could not reach GitHub, so this run says 
 | `triage-failure-8` | Run 51913884537: product, because #151 forgets the format when an order is chosen | Right. With the missing condition back, the two tests pass without changes | `accepted` | Accepted by the owner on 2026-12-26. Issue [#152](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/152) |
 | `triage-failure-9` | Go back to one shared list of conditions instead of adding the missing line, because two lists can drift apart again | Right. The fix does this | `accepted` | Accepted by the owner on 2026-12-26. Done in Task 93 |
 | `triage-failure-10` | Add an order with the format to `RecordSortTest`, and look at the label and the years, which have no case either | Right. The new test failed in the five orders before the fix | `accepted` | Accepted by the owner on 2026-12-26. Done in Task 93 |
-| `triage-failure-11` | Run 52072793399: product, because #155 lost the `autocomplete="off"` of "Sort by" | Right. With the attribute back, the test passes without changes. Issue [#156](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/156) | `pending` | |
-| `triage-failure-12` | Set the attribute again in `sortSelect`, with the comment that explained it | Right. The fix goes back to the shared function instead, so the line is written once for the four selects | `pending` | |
+| `triage-failure-11` | Run 52072793399: product, because #155 lost the `autocomplete="off"` of "Sort by" | Right. With the attribute back, the test passes without changes. Issue [#156](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/156) | `accepted` | Accepted by the owner on 2026-12-27. Fixed in Task 95 |
+| `triage-failure-12` | Set the attribute again in `sortSelect`, with the comment that explained it | Right. The fix goes back to the shared function instead, so the line is written once for the four selects | `accepted` | Accepted by the owner on 2026-12-27. Done in Task 95, with the shared function |
 
 ### `fix-broken-test`
 
