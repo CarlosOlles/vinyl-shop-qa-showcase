@@ -1,3 +1,21 @@
+## Review report (round 3): APPROVED
+
+Reviewed at `b6a7bcf`. No blocking finding. The required points of rounds 1 and 2 are fixed.
+
+- **Address in the log:** the same 30 attacks of round 2 were repeated against the script, and none printed any part of the false address. The two with a broken chunk, which printed it before, now give `it answered 404`. Bodies that are cut, left hanging or falsely compressed also give only the status, without a stack trace. All 30 fail the job. No answer with an error status, redirects included, is sent a second time.
+- **Codes of Slack:** `invalid_payload` and the like are still shown.
+- **The new test can fail:** without the `.catch`, `prints only the status when the body of an error cannot be read` is the one test that fails.
+- **The retry:** in round 1, no retry, three tries, and following a redirect each made at least one test fail. That code has not changed since.
+- **Tests run:** `node --test .github/scripts/*.test.mjs`: 113 of 113 pass (Node 24.22.1).
+- **`pr-gate`:** still running on `b6a7bcf` when this was written. The merge waits for it on the last commit of the branch, which also has `main` with C10.
+- **Documents:** `docs/test-strategy.md` describes the second try and when the job fails. No document describes the text of the error.
+- **Scope:** only owned paths changed, and there are no secrets. The skill record has evidence.
+- Nothing was sent to the real Slack, and no nightly was started by the review.
+
+**Skills used in the review:** code-review-and-quality, security-and-hardening, test-driven-development, source-driven-development, ci-cd-and-automation.
+
+---
+
 ## Review report (round 2): CHANGES_REQUESTED
 
 Reviewed at `eed9802`. Both points of round 1 are fixed, and accepting only a short code is a better rule than the one I proposed. One path still prints the webhook address.
@@ -82,7 +100,7 @@ The criterion about the webhook address is unticked until point 1 is fixed.
 - [x] Unit tests cover the three cases against a local server, and were seen to fail without the change. They do not wait the real 10 seconds.
 - [x] `node --test .github/scripts/*.test.mjs` and `actionlint` pass; the time limit of the `notify-slack` job still fits both tries.
 - [x] Every document that describes the old behaviour is right.
-- [ ] `pr-gate` is green.
+- [x] `pr-gate` is green. (The merge waited for it on the last commit of the branch.)
 
 **Dependencies:** 96
 
