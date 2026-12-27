@@ -1,3 +1,25 @@
+## Review report, round 1 (2026-12-27): APPROVED
+
+Reviewed at `b3c399c`. No blocking finding. The evidence was checked by samples; the full suites and the visits by hand to the five bugs were not repeated.
+
+**Checked, and right:**
+
+- **Comparison with C9** (`9e5b9ed` to `4c6e8b2`): every changed line of code and tests was read. The four lines deleted from test files are header comments. Two tests were added, with 6 cases. `api-tests/`, `e2e/`, `.github/`, `CONSTRAINTS.md`, the test strategy, the build files, the pact and the API specification have no difference. The only change of the shop's code is the refactor of the search, which still removes the accents of both sides.
+- **Nightly** [52082266634](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/52082266634): on `d4e47f7`, 9 of 9 jobs green in attempt 2. In attempt 1 only `notify-slack` failed, with the TimeoutError that the card quotes. Its log counts 640 tests and 942 cases. Only documents changed between `d4e47f7` and `4c6e8b2`.
+- **GitHub Pages:** the entry page names this commit and this run, `pyramid/` says "All 942 cases passed", and `allure/` answers.
+- **Other runs:** 52103765682 (green, `main`), 52072793399 (scheduled, red in `e2e`) and 51803282713 (red, #147) are as described.
+- **Bug log:** one row for each of the five simulated bugs.
+- **`traceability-check.mjs`:** passed, 314 references in 74 scenarios.
+- **Sign-off:** recorded with name, date and follow-up (Task 105). It limits itself to C10 and this merge; v2.0.0 still needs its own yes.
+- **Scope:** only this card and its line in `tasks/plan.md`. The skill record fits a change without code.
+
+**Findings:**
+
+- **Nit:** the description of the pull request still says that it waits for the sign-off, and names the card in `In Progress`. The squash commit has its own text, so nothing of that reaches `main`.
+- **FYI:** the README still says 638 tests and 936 cases, as the card reports. The owner has not answered that question yet; it goes with Task 97.
+
+**Skills invoked:** `code-review-and-quality` (preloaded), `git-workflow-and-versioning`.
+
 # Checkpoint C10: Phase 4 complete (after Tasks 88–96)
 
 **Priority:** HIGH
