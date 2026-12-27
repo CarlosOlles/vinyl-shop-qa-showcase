@@ -92,6 +92,8 @@ The last nightly on `main` is [52082266634](https://github.com/CarlosOlles/vinyl
 - `git-workflow-and-versioning`: one commit with only this card, checked before the push.
 - Not used: `test-driven-development`, because no code or test changed.
 
+**Pull request:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/159
+
 **Files:** this card.
 
 ### Questions for the owner
