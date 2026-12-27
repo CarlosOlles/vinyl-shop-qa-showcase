@@ -151,6 +151,7 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - [x] 103 README with the features and numbers of v2 *(HIGH; asked by the owner, before 92)*
 - [x] 104 README story of a bug that the nightly found *(HIGH; asked by the owner, after 93 and before 94)*
 - [x] 105 Slack message tries again after a timeout *(HIGH; asked by the owner, before 97)*
+- [x] 106 README with the current numbers and Slack messages *(HIGH; asked by the owner, before 97)*
 
 ### Gates
 | Checkpoint | Waits for | Blocks |

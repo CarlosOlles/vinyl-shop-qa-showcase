@@ -9,7 +9,7 @@ A small online record shop (Spring Boot, PostgreSQL, REST API, vanilla TypeScrip
 
 > **Status:** the second version of the shop (sorting, stock control and discount codes) is finished in `main`, but not released yet. The latest [release](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/releases) is v1.0.0, with the catalogue, search, filters and cart; the [changelog](CHANGELOG.md) says what is in it. The shop is not hosted anywhere: it [runs locally](#running-it-locally) with Docker. Later features are in the [project plan](vinyl-shop-qa-showcase-plan.md).
 
-The screenshots and the numbers below are from 25 December 2026, except the two Slack messages and [the story of a bug](#a-bug-from-the-merge-to-the-fix). The live report and the pipelines have the current numbers.
+The test pyramid, the coverage and the Allure report below are from the nightly run of 27 December 2026. The pictures of the shop, the pipelines and the first Slack message are from 25 December, and [the story of a bug](#a-bug-from-the-merge-to-the-fix) has its own dates. The live report has the numbers of the last nightly on `main`.
 
 ## The shop
 
@@ -36,9 +36,9 @@ This is the shop running locally in Docker, with the same records the end-to-end
 
 Each case is tested at the lowest layer that can catch it. Business rules are covered by unit tests, queries run against a real PostgreSQL, and only what needs a browser is tested in one.
 
-[<img src="docs/images/test-pyramid.png" width="720" alt="Test pyramid page of commit cfa59fa, 25 December 2026. UI E2E 24 tests, API E2E 32, contract 23, service integration 46, integration slices 153, unit 360. All 936 cases passed, none flaky or skipped.">](https://carlosolles.github.io/vinyl-shop-qa-showcase/pyramid/)
+[<img src="docs/images/test-pyramid.png" width="720" alt="Test pyramid page of commit d4e47f7, 27 December 2026. UI E2E 24 tests, API E2E 32, contract 23, service integration 46, integration slices 154, unit 361. All 942 cases passed, none flaky or skipped.">](https://carlosolles.github.io/vinyl-shop-qa-showcase/pyramid/)
 
-That is 638 tests. A test with several sets of data runs one case for each, so they make 936 cases.
+That is 640 tests. A test with several sets of data runs one case for each, so they make 942 cases.
 
 | Layer | What it tests | Tools |
 |---|---|---|
@@ -55,13 +55,13 @@ Coverage finds the code that no test runs. Mutation testing goes further: it cha
 
 | Measure | Result | Minimum |
 |---|---|---|
-| Backend, line coverage (JaCoCo) | 98.4% (364 of 370) | 80% |
+| Backend, line coverage (JaCoCo) | 98.4% (363 of 369) | 80% |
 | Backend, branch coverage (JaCoCo) | 91.2% (104 of 114) | 70% |
 | Frontend, line coverage of the unit tests (Vitest) | 97.9% (755 of 771) | 80% |
 | Frontend, branch coverage of the unit tests (Vitest) | 96.8% (367 of 379) | none |
 | Mutation score of the business rules (PIT) | 94.8% (109 of 115 mutants killed) | 80% |
 
-The numbers are from the [nightly run of 25 December 2026](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51801381014), commit `cfa59fa`. No unit test runs the code of the other 6 mutants; every mutant that a unit test reached was killed.
+The numbers are from the [nightly run of 27 December 2026](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/52082266634), commit `d4e47f7`, like the pyramid. Every test job passed the first time; only the message to Slack failed, with a timeout, and that job was run again. No unit test runs the code of the other 6 mutants; every mutant that a unit test reached was killed.
 
 The [test strategy](docs/test-strategy.md) explains what belongs in each layer and why. The [traceability matrix](docs/traceability.md) links each of the 74 acceptance scenarios to the tests that prove it.
 
@@ -79,11 +79,9 @@ The same pipeline runs again on `main` after each merge. This is [one of those r
 
 [This run](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51801381014) took 3 min 53 s. It was started by hand; the scheduled ones do the same.
 
-The Slack message has the result of each layer and links to the report and to the run. These are from two runs of v1, on the morning of 23 December 2026:
+The Slack message has the result of each layer and links to the report and to the run. This is the message of that same run. Its duration is 2 seconds shorter because it is sent before the run ends:
 
-| Commit `b07c0e3` | Commit `3d8d0fc` |
-|---|---|
-| [<img src="docs/images/slack-nightly-1.png" alt="Slack message at 9:47: Nightly regression passed, branch main, commit b07c0e3, 3 min 16 s. Unit frontend 177, unit backend 139, integration 227, contract 29, API E2E 39 and UI E2E 15, all passed. Links to the report and the run.">](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51289711063) | [<img src="docs/images/slack-nightly-2.png" alt="Slack message at 10:13: Nightly regression passed, branch main, commit 3d8d0fc, 3 min 37 s. Unit frontend 177, unit backend 139, integration 227, contract 29, API E2E 39 and UI E2E 15, all passed. Links to the report and the run.">](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51294499773) |
+[<img src="docs/images/slack-nightly-green.png" width="600" alt="Slack message at 3:45 PM: Nightly regression passed, branch main, commit cfa59fa, 3 min 51 s. Unit frontend 298, unit backend 201, integration 326, contract 43, API E2E 44 and UI E2E 24, all passed, none flaky or skipped. Links to the report and the run.">](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51801381014)
 
 The pipelines enforce the [quality bar](CONSTRAINTS.md). Among other rules:
 
@@ -98,7 +96,7 @@ One Allure report has every test of every layer, with its duration and its histo
 
 | All the layers in one report | One test, step by step |
 |---|---|
-| [<img src="docs/images/allure-report.png" alt="Allure report of commit cfa59fa, 25 December 2026: 936 tests, 100% passed, grouped by layer, with the UI E2E specs unfolded.">](https://carlosolles.github.io/vinyl-shop-qa-showcase/allure/) | [<img src="docs/images/allure-test-steps.png" alt="The golden path test in Allure: a shopper searches, filters, adds two records and gets the right total. It passed, and the page shows its steps, their durations and a history of green runs.">](https://carlosolles.github.io/vinyl-shop-qa-showcase/allure/) |
+| [<img src="docs/images/allure-report.png" alt="Allure report of commit d4e47f7, 27 December 2026: 942 tests, 100% passed, grouped by layer, with the UI E2E specs unfolded.">](https://carlosolles.github.io/vinyl-shop-qa-showcase/allure/) | [<img src="docs/images/allure-test-steps.png" alt="The golden path test in the same Allure report: a shopper searches, filters, adds two records and gets the right total. It passed, and the page shows its steps, their durations and a history of green runs.">](https://carlosolles.github.io/vinyl-shop-qa-showcase/allure/) |
 
 ## A bug, from the merge to the fix
 
@@ -130,6 +128,12 @@ Of 936 cases, 934 passed and 2 failed, one in each end-to-end layer:
 **How the cause was found.** An AI session with the [`triage-failure`](#ai-in-qa) skill got the evidence of the red run and a copy of the repository that did not say that the bug was on purpose. It answered that there was one bug in the shop behind the two red tests, brought by #151, and named the missing line. That was right, and it became [issue #152](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/152) after the owner's yes. It was not a hard case: only three commits in that copy were between the last green nightly and the red one, and the session could only read, so it did not repeat the failure. [AI in QA](docs/ai-in-qa.md#a-bug-that-the-nightly-caught) has the details.
 
 **The fix.** [Pull request #153](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/153) went back to one list of conditions for every page. The two tests that had failed passed again without changes. A new test at a lower layer, `everyFilterStillAppliesInEveryOrder` in `RecordSortTest`, checks the format, label, style and years in each of the five orders against a real PostgreSQL. It failed before the fix, and it runs on every pull request, so the same mistake would not wait for the night. The [nightly after the fix](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51952608227), started by hand on 26 December 2026, is green: 941 cases, five more than before because of the new test.
+
+These are the Slack messages of the two nightlies, on 26 December 2026, in Spanish time:
+
+| 8:16, the nightly that found the bug | 14:15, the nightly after the fix |
+|---|---|
+| [<img src="docs/images/slack-nightly-red.png" alt="Slack message at 8:16 AM: Nightly regression failed, branch main, commit 344dbee, 4 min 2 s. Failed jobs: e2e and test-summary. API E2E 43 of 44 passed and UI E2E 23 of 24, one failure in each. Unit frontend 298, unit backend 201, integration 326 and contract 43, all passed. Links to the report and the run.">](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51913884537) | [<img src="docs/images/slack-nightly-fixed.png" alt="Slack message at 2:15 PM: Nightly regression passed, branch main, commit 1c4c60a, 3 min 15 s. Unit frontend 298, unit backend 201, integration 331, contract 43, API E2E 44 and UI E2E 24, all passed. Links to the report and the run.">](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/51952608227) |
 
 The [post-mortem](docs/post-mortems/2026-12-26-format-filter-lost-when-sorting.md) has the timeline and what did not go well. The [bug log](docs/bug-log.md) has each simulated bug that is already fixed, with the test and the layer that caught it.
 
