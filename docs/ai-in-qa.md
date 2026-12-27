@@ -47,12 +47,12 @@ Before it was merged, each skill was tried on cases with a list of checks. Almos
 
 - `explore-feature` with the Playwright MCP started and approved in Claude Code. Its runs reached the same server through a script.
 - The denied commands of `write-tests`. The same list was tried with other skills. It has not written a contract, slice or service test either.
-- `triage-failure` and `fix-broken-test` on a bug that nobody made on purpose, or a real flaky test. `triage-failure` did [find a simulated bug](#a-bug-that-the-nightly-caught) from a real nightly.
+- `triage-failure` and `fix-broken-test` on a bug that nobody made on purpose, or a real flaky test. `triage-failure` did find two simulated bugs from real nightlies ([first](#a-bug-that-the-nightly-caught), [second](#a-second-bug-that-the-nightly-caught)).
 - Some cases with the final text of the skill. The reviews repeated two more cases of `fix-broken-test` and two of `triage-failure`, with the same points, so four of the eight cases of each have run with it. The two unit cases of `write-tests` have not, nor has `server-not-approved` of `explore-feature`.
 - The skills with the line that denies `gh skill`, which was added after the evaluations.
 - Each skill with another model, and how much its results change between runs.
 
-At checkpoint C7, the tables below had 50 proposals about this project. One came from a run without the skill (`explore-feature-3`), and 5 were wrong or at the wrong layer. The owner decided on them on 2026-12-24: 45 were accepted and 5 rejected. Of the accepted ones, 15 are work for Tasks 67 to 73, 24 need nothing, and 6 were questions about the stories, answered in the tables. Task 93 added three more, and the owner accepted them on 2026-12-26. They need no other work.
+At checkpoint C7, the tables below had 50 proposals about this project. One came from a run without the skill (`explore-feature-3`), and 5 were wrong or at the wrong layer. The owner decided on them on 2026-12-24: 45 were accepted and 5 rejected. Of the accepted ones, 15 are work for Tasks 67 to 73, 24 need nothing, and 6 were questions about the stories, answered in the tables. Task 93 added three more, and the owner accepted them on 2026-12-26. They need no other work. Task 95 added two, which wait for the owner's decision.
 
 ## Workflow
 
@@ -565,6 +565,23 @@ It could only read. It ran no test and could not reach GitHub, so this run says 
 
 **How much this proves:** little about hard triage. In the copy, only three commits were between the green and the red nightly, and only one of them changed the query of an ordered page. There was no run without the skill to compare.
 
+#### A second bug that the nightly caught
+
+2026-12-27, Claude Code 2.1.358, Opus 5.6, one run of 44 seconds. The [scheduled nightly](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/52072793399) was red because of the simulated bug in [#155](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/155). The session was prepared like the first one: a copy that did not say that the bug was on purpose, only reading, and no access to GitHub.
+
+> There is one failure, and it is a real bug in the shop. After Back, "Sort by" shows a different order from the one the records are in.
+
+| | The skill | Real cause |
+|---|---|---|
+| Category | Product, high confidence | Right |
+| Change | #155. `sortSelect` no longer uses `filterSelect` and lost `autocomplete="off"` | Right, the exact missing line |
+| Not flaky | The same message in the retry, and the test of the other selects passed | Right |
+| Effect on the next "Apply" | It would send the wrong order. Marked as not tried | Right, seen in the trial of the bug |
+| Why no faster test saw it | The emulated DOM does not navigate | Right, but it stops there. A unit test cannot see what the browser does, and it can check the attribute. That test exists now |
+| Issue draft | Every field of the form | Usable, with the real commit |
+
+**How much this proves:** less than the first one. The copy had one change of code between the green and the red nightly, and that change deleted the comment that described this bug. The images and the README story of the first bug were taken out, so the other commit in between was empty. There was no run without the skill to compare.
+
 **Proposals**
 
 | ID | Proposal | Right or wrong | Decision | Reason |
@@ -579,6 +596,8 @@ It could only read. It ran no test and could not reach GitHub, so this run says 
 | `triage-failure-8` | Run 51913884537: product, because #151 forgets the format when an order is chosen | Right. With the missing condition back, the two tests pass without changes | `accepted` | Accepted by the owner on 2026-12-26. Issue [#152](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/152) |
 | `triage-failure-9` | Go back to one shared list of conditions instead of adding the missing line, because two lists can drift apart again | Right. The fix does this | `accepted` | Accepted by the owner on 2026-12-26. Done in Task 93 |
 | `triage-failure-10` | Add an order with the format to `RecordSortTest`, and look at the label and the years, which have no case either | Right. The new test failed in the five orders before the fix | `accepted` | Accepted by the owner on 2026-12-26. Done in Task 93 |
+| `triage-failure-11` | Run 52072793399: product, because #155 lost the `autocomplete="off"` of "Sort by" | Right. With the attribute back, the test passes without changes. Issue [#156](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/156) | `pending` | |
+| `triage-failure-12` | Set the attribute again in `sortSelect`, with the comment that explained it | Right. The fix goes back to the shared function instead, so the line is written once for the four selects | `pending` | |
 
 ### `fix-broken-test`
 
