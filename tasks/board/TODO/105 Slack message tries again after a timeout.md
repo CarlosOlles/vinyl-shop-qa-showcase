@@ -1,3 +1,33 @@
+## Review report (round 2): CHANGES_REQUESTED
+
+Reviewed at `eed9802`. Both points of round 1 are fixed, and accepting only a short code is a better rule than the one I proposed. One path still prints the webhook address.
+
+### Required
+
+1. **An error answer that breaks while its body is read can print the address** (`.github/scripts/slack-message.mjs`, `await response.text()` in `post`). The call is outside the `try`, so its error is not caught and Node prints all of it. When the body has a wrong chunk size, the error of `fetch` has a `data` field with the raw bytes of the answer. Checked with a local server that answered a 404 with `Transfer-Encoding: chunked` and the line `ZZ https://other.test/services/...` in place of a chunk size. The log had:
+
+   `data: 'ZZ https://other.test/services/T0FAKE/B0FAKE/FAKEsecretPATH\r\n'`
+
+   The same happens in `main`, so it is not new, and it is very unlikely with the real Slack. It is required because the criterion says "never", the rule at the top of the file says that no error of `fetch` is printed, the logs are public, and the fix is one line. In round 1 I called this path not blocking and wrote that the address is not printed. That was wrong: I had only tried a body that stops.
+
+   **Fix:** treat a body that cannot be read as a body without a code, for example `await response.text().catch(() => '')`. The log then says `it answered 404`, without a stack trace, and the job still fails with one request. I tried it in a copy: no attack of the list below printed the address, and the 19 tests of the file passed.
+
+   **Test:** an answer with a broken chunk that has `FAKE-PATH` in it. Check the exit code, one request, the status in the log and no `FAKE-PATH`, and see it fail before the fix.
+
+### Checked
+
+- 30 attacks with a false address against a local server, or without one. Only the two with a broken chunk printed it. The others: 301, 302 and 308 with the address in `Location` and in the body; 400, 403, 404, 410, 429, 500 and 503, with the address alone, after a code, on a second line, in JSON and in HTML; the address in the reason phrase; a body that is closed, reset or left hanging half way; a false gzip; an answer that is not HTTP; a wrong header; a connection closed, reset or without an answer, in both tries; refused, DNS and TLS errors; and addresses that are not valid.
+- Valid codes, such as `invalid_payload` and `channel_is_archived`, are still shown.
+- `node --test .github/scripts/*.test.mjs`: 112 of 112 pass (Node 24.22.1).
+- Only owned paths changed. The skill record is complete.
+- Nothing was sent to the real Slack, and no nightly was started.
+
+The criterion about the webhook address is unticked until this is fixed. `pr-gate` was not seen green in this round. Pull request 159 is merged, so only this point holds the merge.
+
+**Skills used in the review:** code-review-and-quality, security-and-hardening, test-driven-development, source-driven-development, ci-cd-and-automation.
+
+---
+
 ## Review report (round 1): CHANGES_REQUESTED
 
 Reviewed at `66be50d`. The retry itself is right. One change is required, in how a redirect is reported.
@@ -45,7 +75,7 @@ The criterion about the webhook address is unticked until point 1 is fixed.
 - [x] When the request gets no answer (a timeout or a network error), the script waits a few seconds and tries once more. If the second try works, the job passes and its log still says that the first one failed.
 - [x] When both tries fail, the job fails as today: a lost message must not go unnoticed.
 - [x] An answer with an error code from Slack, such as a deleted webhook, is not tried again: the same request would get the same answer.
-- [x] The webhook address never appears in the log.
+- [ ] The webhook address never appears in the log.
 - [x] A comment says why there is a retry and its known cost: if Slack got the first message without answering in time, it arrives twice.
 
 **Verification:**
