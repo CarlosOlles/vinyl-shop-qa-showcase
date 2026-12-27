@@ -1,3 +1,16 @@
+## Review report, round 2 (2026-12-27): APPROVED
+
+Reviewed on `65f6093`, the change since round 1. The finding is fixed and nothing else changed: only the test file and this card.
+
+- **The test catches both mistakes**, tried again in a separate clone: with one more plain select in the form it fails (298 of 299), and with the `filters.ts` of #155 it fails too (298 of 299).
+- **Without them:** 299 of 299 unit tests, 97.92% of lines; lint, types and `traceability-check.mjs` pass.
+- **Texts:** the comment of the test, the bug log and `docs/ai-in-qa.md` say what the test does.
+- **`pr-gate`:** green on `65f6093`, up to date with `main` (`cc42b9b`). The merge waits for it again on the commit with this report.
+- **Not repeated:** the regression against the packaged shop (round 1), because the shop did not change.
+- **Still open:** the nightly on `main` after the merge. Its box stays open, as in Task 93. The proposals `triage-failure-11` and `12` wait for the owner.
+
+**Skills invoked:** those of round 1, still loaded; `code-review-and-quality` was preloaded.
+
 ## Review report, round 1 (2026-12-27): CHANGES_REQUESTED
 
 The fix is right and the nightly's test passes again. One finding blocks: the new unit test misses a case that its comment says it catches. Reviewed on `506e3e9`, base `cc42b9b`.
@@ -52,7 +65,7 @@ The fix is right and the nightly's test passes again. One finding blocks: the ne
 
 **Verification:**
 - [ ] A nightly on `main` after the fix is green, and the card has its link.
-- [ ] `node .github/scripts/traceability-check.mjs` passes and `pr-gate` is green.
+- [x] `node .github/scripts/traceability-check.mjs` passes and `pr-gate` is green.
 
 **Dependencies:** 94
 
