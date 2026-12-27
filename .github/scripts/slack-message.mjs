@@ -13,6 +13,7 @@
  *
  * https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks/
  */
+import { setTimeout as wait } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { countResults, NIGHTLY_LAYERS, readLayers } from './test-summary.mjs';
 
@@ -95,21 +96,37 @@ export function buildMessage({
   };
 }
 
-/** Returns what went wrong, or undefined. Never the URL, see the top of the file. */
-async function post(webhookUrl, message) {
+// Only the unit tests set these two variables, so that they do not wait for the real times.
+const TIMEOUT_MS = Number(process.env.SLACK_TIMEOUT_MS ?? 10_000);
+const RETRY_DELAY_MS = Number(process.env.SLACK_RETRY_DELAY_MS ?? 5_000);
+
+/**
+ * Returns what went wrong, or undefined. Never the URL, see the top of the file.
+ *
+ * A request without an answer is tried once more: on 27 December 2026 Slack was slow for a
+ * moment, and a nightly with every test green was red (Task 105). The known cost: if Slack
+ * got the first message but did not answer in time, the message arrives twice.
+ */
+async function post(webhookUrl, message, triesLeft = 2) {
   let response;
   try {
     response = await fetch(webhookUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(message),
-      redirect: 'error',
-      signal: AbortSignal.timeout(10_000),
+      // Not followed. With 'error' it would look like a request without an answer.
+      redirect: 'manual',
+      signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch (error) {
-    return `the request failed (${error.cause?.code ?? error.name})`;
+    const problem = `the request failed (${error.cause?.code ?? error.name})`;
+    if (triesLeft === 1) return problem;
+    console.error(`No answer from Slack: ${problem}. Trying once more.`);
+    await wait(RETRY_DELAY_MS);
+    return post(webhookUrl, message, triesLeft - 1);
   }
-  // Slack answers with a short code, such as no_service for a webhook that was deleted.
+  // Slack answers with a short code, such as no_service for a webhook that was deleted. It
+  // is not tried again: the same request would get the same answer.
   if (!response.ok) return `it answered ${response.status} ${(await response.text()).slice(0, 100)}`;
 }
 
