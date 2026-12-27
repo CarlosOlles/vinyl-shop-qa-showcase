@@ -129,7 +129,8 @@ async function post(webhookUrl, message, triesLeft = 2) {
   // is not tried again: the same request would get the same answer. Any other body, such as
   // the one of a redirect or of a proxy, is left out because it can repeat the URL.
   if (!response.ok) {
-    const code = (await response.text()).trim();
+    // Without the catch, Node would print the error of a broken body, which can have the URL.
+    const code = (await response.text().catch(() => '')).trim();
     return `it answered ${response.status}${/^[a-z_]{1,50}$/.test(code) ? ` ${code}` : ''}`;
   }
 }

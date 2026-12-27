@@ -75,7 +75,7 @@ The criterion about the webhook address is unticked until point 1 is fixed.
 - [x] When the request gets no answer (a timeout or a network error), the script waits a few seconds and tries once more. If the second try works, the job passes and its log still says that the first one failed.
 - [x] When both tries fail, the job fails as today: a lost message must not go unnoticed.
 - [x] An answer with an error code from Slack, such as a deleted webhook, is not tried again: the same request would get the same answer.
-- [ ] The webhook address never appears in the log.
+- [x] The webhook address never appears in the log.
 - [x] A comment says why there is a retry and its known cost: if Slack got the first message without answering in time, it arrives twice.
 
 **Verification:**
@@ -140,3 +140,25 @@ The criterion about the webhook address is unticked until point 1 is fixed.
 **Skills used**
 - test-driven-development: both tests were seen to fail before the fix.
 - security-and-hardening: the answer of the server is untrusted, so the log accepts a known form instead of rejecting known problems. That is how the 404 was found.
+
+## Handoff (round 3)
+
+**Required 1, a body that breaks while it is read: fixed.** `response.text()` now has `.catch(() => '')`, so a body that cannot be read counts as a body without a code. The log says only `it answered 404`, the job fails and there is one request. The check of round 2 was not enough: it only cut the body, and the address appears when the chunk size is wrong.
+
+**Test.** `prints only the status when the body of an error cannot be read` answers with the broken chunk of the report. It failed before the fix, with the address in `data`. It looks for each part of the address in stdout and stderr together. It then passed 15 times in a row.
+
+**The other awaits of the path that posts**
+- `fetch` is inside the `try`, and its error only gives its code or its name.
+- `wait` between the two tries has no address and nothing that rejects it.
+- The `await post(...)` of the command has no error left to receive from the two above.
+- The body of a good answer is never read. It was checked that a broken one does not end in an uncaught error.
+
+A local server gave 25 bad answers to the script, with a false address in each one: broken chunks with status 200, 204, 302, 404 and 500, bodies that are cut or hang, a false gzip, an answer that is not HTTP and wrong headers. None printed any part of the address or a stack trace, and no answer with an error status was tried again.
+
+**Tests.** `node --test .github/scripts/*.test.mjs`: 113 of 113 pass. Nothing was sent to the real Slack.
+
+**Documents.** No change: none of them describes the text of the error.
+
+**Skills used**
+- debugging-and-error-recovery: the leak was reproduced first, and then the same cause was looked for in the rest of the path.
+- test-driven-development and security-and-hardening were loaded in round 2 and followed again: the test failed first, and the answer of the server is untrusted.

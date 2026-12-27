@@ -151,6 +151,8 @@ describe('the command', () => {
       received.push({ method: request.method, type: request.headers['content-type'], body });
       const leaveUnanswered = unanswered.shift();
       if (leaveUnanswered) return leaveUnanswered(request);
+      // For an answer that breaks the rules of HTTP, which response would not send.
+      if (answer.raw) return request.socket.end(answer.raw);
       response.writeHead(answer.status, answer.headers).end(answer.body);
     });
     slack.listen(0, '127.0.0.1');
@@ -301,6 +303,29 @@ describe('the command', () => {
     assert.equal(status, 1);
     assert.match(output, /it answered 404\s*$/);
     assert.ok(!output.includes('FAKE-PATH'), output);
+  });
+
+  // The error of fetch then has the raw bytes of the answer, and Node prints all of an
+  // error that nobody catches. ZZ is not a chunk size.
+  it('prints only the status when the body of an error cannot be read', async () => {
+    answer = {
+      raw: [
+        'HTTP/1.1 404 Not Found',
+        'Transfer-Encoding: chunked',
+        '',
+        'ZZ https://other.test/services/FAKE-PATH',
+        '',
+      ].join('\r\n'),
+    };
+
+    const { status, output } = await run();
+
+    assert.equal(status, 1);
+    assert.equal(received.length, 1);
+    for (const part of ['other.test', 'services', 'FAKE-PATH']) {
+      assert.ok(!output.includes(part), output);
+    }
+    assert.match(output, /it answered 404\s*$/);
   });
 
   // Node puts the URL in the error message of an invalid one.
