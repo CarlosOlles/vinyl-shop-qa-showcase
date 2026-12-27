@@ -7,7 +7,7 @@ A small online record shop (Spring Boot, PostgreSQL, REST API, vanilla TypeScrip
 
 **[Open the live test report](https://carlosolles.github.io/vinyl-shop-qa-showcase/)**, published by the nightly pipeline.
 
-> **Status:** the second version of the shop (sorting, stock control and discount codes) is finished in `main`, but not released yet. The latest [release](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/releases) is v1.0.0, with the catalogue, search, filters and cart; the [changelog](CHANGELOG.md) says what is in it. The shop is not hosted anywhere: it [runs locally](#running-it-locally) with Docker. Later features are in the [project plan](vinyl-shop-qa-showcase-plan.md).
+> **Status:** the second version of the shop is finished: it adds sorting, stock control and discount codes to the catalogue, search, filters and cart of the first one. The [changelog](CHANGELOG.md) says what each version brings, and the [releases](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/releases) have the published ones. The shop is not hosted anywhere: it [runs locally](#running-it-locally) with Docker. Later features are in the [project plan](vinyl-shop-qa-showcase-plan.md).
 
 The test pyramid, the coverage and the Allure report below are from the nightly run of 27 December 2026. The pictures of the shop, the pipelines and the first Slack message are from 25 December, and [the story of a bug](#a-bug-from-the-merge-to-the-fix) has its own dates. The live report has the numbers of the last nightly on `main`.
 
