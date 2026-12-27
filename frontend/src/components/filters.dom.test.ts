@@ -349,8 +349,9 @@ it.each([
 // browser puts back the value chosen just before leaving, next to the results of the
 // address. `autocomplete="off"` tells it not to. This only checks that every control asks
 // for it; what the browser then does is in e2e/tests/filters.spec.ts. The controls are read
-// from the form, so a new one without the attribute fails too. The property is read because
-// jsdom has no `autocomplete` attribute on a select.
+// from the form, so a new one without the attribute fails too. jsdom has no `autocomplete`
+// on a select: it is `undefined` until the form sets it. `toEqual` would ignore a new select
+// with that value, so the comparison is strict.
 it('tells the browser not to put back the old value of any control on Back', async () => {
   await openForm({});
 
@@ -359,7 +360,7 @@ it('tells the browser not to put back the old value of any control on Back', asy
     [...controls].map((each) => [each.labels?.[0]?.textContent ?? each.name, each.autocomplete]),
   );
 
-  expect(autocomplete).toEqual({
+  expect(autocomplete).toStrictEqual({
     'Search artist or title': 'off',
     'Year from': 'off',
     'Year to': 'off',

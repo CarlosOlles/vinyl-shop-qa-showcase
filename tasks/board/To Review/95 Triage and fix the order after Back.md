@@ -105,3 +105,19 @@ The fix is right and the nightly's test passes again. One finding blocks: the ne
 - **Not done, outside the files of this task:** the boxes of 94 and 95 in `tasks/plan.md`, and section 6 of the plan, which still says that this bug was not tried.
 - **Skills used:** `triage-failure` (in the blind session), `debugging-and-error-recovery` (failure repeated before the fix and gone after it), `test-driven-development` and `write-tests` (the unit test seen failing before the fix), `playwright-best-practices` (repeated runs without retries), `frontend-ui-engineering` (no design change; checked with the project's own tools), `documentation-and-adrs`, `git-workflow-and-versioning`.
 - **Skills not used:** `fixing-accessibility`: names, roles and focus do not change.
+
+## Handoff, round 2 (2026-12-27)
+
+- **Finding 1, fixed:** the test uses `toStrictEqual`, and its comment says why. Only the test file and this card changed.
+- **Seen by experiment**, each change to `filters.ts` undone afterwards:
+
+  | Change | Test |
+  |---|---|
+  | New plain select ("Condition"), `toEqual` | passes (19 of 19 in the file): the gap |
+  | New plain select ("Condition"), `toStrictEqual` | fails: `"Condition": undefined` |
+  | `filters.ts` of #155, `toStrictEqual` | fails: `"Sort by": undefined` |
+  | No change to the form, `toStrictEqual` | passes |
+
+- **Checks:** frontend lint and types pass; 299 of 299 unit tests, 97.92% of lines; `traceability-check.mjs` passes. The regression against the packaged shop was not repeated, because the shop did not change.
+- **Bug log:** its sentence, that the test checks each control, is true now. It was not for a new select.
+- **Skills used:** `test-driven-development` (the gap seen first, then the test seen failing for both mistakes).
