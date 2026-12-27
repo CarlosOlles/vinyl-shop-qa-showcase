@@ -158,4 +158,4 @@ The shop is then at http://localhost:8080/.
 - **Files changed:** `README.md`, this card.
 - **Still open:** everything that needs the tag: both acceptance criteria and the start from the tag. After the review the card goes back to `In Progress`, as in Task 80.
 - **Skills used:** `shipping-and-launch` (checks before the release, and how to undo it), `documentation-and-adrs` (claims checked against the repository), `git-workflow-and-versioning` (major version, annotated tag). No ADR: the plan already decides the tagged releases.
-- **Pull request:** PRURL
+- **Pull request:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/162
