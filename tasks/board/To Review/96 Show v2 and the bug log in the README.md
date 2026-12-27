@@ -40,7 +40,7 @@
 - **`docs/ai-in-qa.md`:** `triage-failure-11` and `-12` are `accepted` (the owner in chat, 2026-12-27: "acepto las dos propuestas"), and so is the sentence that counts the proposals.
 - **Card 95:** the nightly after the fix, with its red first attempt.
 - **`tasks/plan.md`:** the boxes of 94, 95 and 96.
-- **Plan, section 6:** the row of the bug of Task 94 no longer says that it was not tried.
+- **Plan, section 6:** the rows of the bugs of Tasks 90, 91 and 94 no longer say that they were not tried. The ones of 90 and 91 were added on 2026-12-27, after the first handoff, when the orchestrator gave this task the whole section.
 - **No change:** `docs/bug-log.md` and `README.md`. The check found no mistake in the bug log and no broken link in either.
 
 **How each number and claim was checked**
@@ -52,6 +52,8 @@
 | Times to detection | GitHub. #155 merged 26 December 16:29:27 UTC, `e2e` red 27 December 07:08:04: 14 h 38 min. #151 merged 25 December 16:23:38, `e2e` red 26 December 07:14:40: 14 h 51 min. For the three bugs caught on their pull request, the end of the failed job and of `pr-gate` |
 | Three bugs never reached `main`, two did | The titles and merge commits of #147, #148, #149, #151 and #155, and the fixes #153 and #157. Issues #152 and #156 are closed |
 | What v2 does, and its API | `git diff v1.0.0..HEAD` of `docs/openapi.yaml`, `DiscountCode`, `NotEnoughStockException`, the seed of `V5__create_discount_code.sql` and stories #131 to #133. The shop was not started |
+| Section 6, bug of Task 90 | Its card, the bug log and the log of run 51803282713: `CartTest` and `CartServiceIntegrationTest` failed |
+| Section 6, bug of Task 91 | Its card, the bug log and the files of `bc7de4d`. The row said that `docs/openapi.yaml` was updated, and it was not: the trial showed that a frontend unit test would fail first, and the owner chose the other version ("yes option B") |
 | 74 scenarios, 29 new | `docs/traceability.md` and its check |
 | Nightly after the fix | Run 52082266634, on `d4e47f7`. Attempt 1: every job green except `notify-slack`, whose log says "the request failed (TimeoutError)". Attempt 2: `notify-slack` says "Posted to Slack", and the other jobs keep the times of attempt 1. The artifact `test-report` has 942 cases: 0 failed, flaky or skipped |
 | Links | A script opened every link and anchor of the five changed documents, the README and the bug log: 129 local and 41 on the web, none broken |
@@ -59,7 +61,6 @@
 **Tests:** `node .github/scripts/traceability-check.mjs` passes. `node --test .github/scripts/*.test.mjs allure/*.test.mjs`: 131 of 131. The suites of the shop were not run locally, because only documents changed.
 
 **Remaining, outside the files of this task**
-- Section 6 of the plan still says "Not tried yet" for two more bugs, the discount (Task 90) and the renamed `sort` value (Task 91). Both were tried and caught.
 - `notify-slack` makes a nightly red when Slack does not answer, although every test passed. Whether it should try again is a question for the owner.
 
 **Decisions:** no ADR, because nothing about the design changes.
