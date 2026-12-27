@@ -64,7 +64,7 @@ The fix is right and the nightly's test passes again. One finding blocks: the ne
 - [x] `docs/bug-log.md` has its row, with the time from the merge to the failed run.
 
 **Verification:**
-- [ ] A nightly on `main` after the fix is green, and the card has its link.
+- [x] A nightly on `main` after the fix is green, and the card has its link. ([Run 52082266634](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/52082266634) on `d4e47f7`, started by hand with the owner's yes. **Its first attempt was red:** all 942 cases passed, none failed, flaky or skipped, but `notify-slack` could not post the message, because the request to Slack timed out. The owner approved repeating only that job, and the second attempt is green. The tests did not run again. Added by Task 96.)
 - [x] `node .github/scripts/traceability-check.mjs` passes and `pr-gate` is green.
 
 **Dependencies:** 94
