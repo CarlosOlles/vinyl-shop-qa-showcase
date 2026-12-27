@@ -1,3 +1,38 @@
+## Review report (round 1): CHANGES_REQUESTED
+
+Reviewed at `66be50d`. The retry itself is right. One change is required, in how a redirect is reported.
+
+### Required
+
+1. **The log can show the webhook address after a redirect** (`.github/scripts/slack-message.mjs`, last line of `post`). This is new in this change. With `redirect: 'manual'`, a 3xx answer reaches `if (!response.ok)`, which prints the first 100 characters of its body. The body of a redirect often repeats the address. Checked with a local server that answered a 302 with the usual text of Express:
+   - `main`: `the request failed (TypeError)`
+   - this branch: `it answered 302 Found. Redirecting to https://other.test/services/FAKE-PATH`
+
+   An HTML body with a link, with status 301, gives the same result. It breaks the criterion "The webhook address never appears in the log" and the rule at the top of the file. The logs of this repository are public, and the masking of GitHub is not enough: it looks for the exact secret, so an address with another host, or cut at 100 characters, may not be masked. It is unlikely that Slack does this, but whoever has the address can post to the channel.
+
+   **Fix:** for a 3xx answer, return only the status, without the body and without the `Location` header. Keep the body for the other errors, where `no_service` is useful.
+2. **The redirect test does not check the log.** `does not follow a redirect` uses an empty body and looks only at the exit code and the number of requests, so it passes with the leak. Give the answer a body and a `Location` that contain `FAKE-PATH`, check that the output has the status and not `FAKE-PATH`, and see it fail before the fix.
+
+### Not blocking
+
+- **FYI, already in `main`:** if Slack sends an error status and then stops in the middle of the body, `response.text()` throws outside the `try`. The job fails, as it should, but with a stack trace instead of the short reason. The address is not printed.
+
+### Checked
+
+- A redirect fails the job, is not followed and is not tried again (302 and 301, one request each).
+- Mutations in a copy of the script: no retry, three tries, `redirect: 'follow'` and `redirect: 'error'` each make at least one test fail.
+- `node --test .github/scripts/*.test.mjs`: 111 of 111 pass (Node 24.22.1). `traceability-check.mjs` passes. `pipeline-checks`, which includes `actionlint`, is green in the pull request; `build-and-smoke` and `contract` were still running, so `pr-gate` was not seen green.
+- Both tries take about 25 seconds at most, and the limit of `notify-slack` is 5 minutes.
+- `docs/test-strategy.md` describes the new behaviour correctly. Leaving `CLAUDE.md`, the README and the changelog unchanged is right.
+- Only owned paths changed, and there are no secrets. The skill record is complete and has evidence.
+- Nothing was sent to the real Slack, and no nightly was started.
+
+The criterion about the webhook address is unticked until point 1 is fixed.
+
+**Skills used in the review:** code-review-and-quality, security-and-hardening, test-driven-development, source-driven-development (`redirect` in MDN), ci-cd-and-automation.
+
+---
+
 # Task 105: Slack message tries again after a timeout
 
 **Priority:** HIGH
@@ -10,7 +45,7 @@
 - [x] When the request gets no answer (a timeout or a network error), the script waits a few seconds and tries once more. If the second try works, the job passes and its log still says that the first one failed.
 - [x] When both tries fail, the job fails as today: a lost message must not go unnoticed.
 - [x] An answer with an error code from Slack, such as a deleted webhook, is not tried again: the same request would get the same answer.
-- [x] The webhook address never appears in the log.
+- [ ] The webhook address never appears in the log.
 - [x] A comment says why there is a retry and its known cost: if Slack got the first message without answering in time, it arrives twice.
 
 **Verification:**
