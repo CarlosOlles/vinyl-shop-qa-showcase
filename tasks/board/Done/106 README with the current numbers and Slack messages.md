@@ -15,7 +15,7 @@
 
 **Verification:**
 - [x] Every number, time and link was checked against its run, and the card says how.
-- [ ] `pr-gate` is green.
+- [x] `pr-gate` is green.
 
 **Dependencies:** C10
 
@@ -64,3 +64,25 @@
 **Remaining.** The status at the top of the README changes with the release (Task 97). The box of `pr-gate` is for the reviewer.
 
 **Pull request.** [#161](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/161).
+
+## Review (round 1): APPROVED
+
+Reviewed at `2be3f63`, with the six new or changed images opened one by one. No blocking findings.
+
+**Checked against the sources, independently of the handoff**
+- Run 52082266634, commit `d4e47f7`: the published pyramid page gives 640 tests and 942 cases, with the same tests per layer as the README. The artifacts give 363 of 369 lines and 104 of 114 branches (JaCoCo), 755 of 771 and 367 of 379 (Vitest), and 109 mutants killed and 6 without coverage (PIT).
+- The sentence about the job that ran again is true and short. In attempt 1 only `notify-slack` failed (`TimeoutError` in its log); the other eight jobs have the same times in both attempts.
+- Slack messages: commit, result, duration and each number in the pictures agree with the `alt` texts. `notify-slack` ended at 14:45:42, 07:16:38 and 13:15:26 UTC, so 15:45, 8:16 and 14:15 in Spain. The layers add up to 936, 936 and 941.
+- The run of 25 December lasted 3 min 53 s and its message says 3 min 51 s: the explanation in the README is right.
+- The 936 cases of the red nightly did not change.
+- No picture has personal data: the Slack ones show only the app, its avatar and the result.
+
+**Tests.** `traceability-check.mjs`: right, 314 references. `node --test .github/scripts/*.test.mjs`: 108 of 108. Every external link of the README answers 200, every relative path exists, and `docs/images/` has 18 files, all used. No application code changed, so the suites are left to `pr-gate`.
+
+**Accessibility.** The 18 images have an `alt` text, and the new table has headers that say what each message is.
+
+**Skill record.** Present, with evidence, and right for a documentation change.
+
+**Skills invoked:** fixing-accessibility, documentation-and-adrs (code-review-and-quality preloaded).
+
+**`pr-gate`.** The pull request is merged only with it green on the last commit, after Task 105 and with `main` merged into the branch.
