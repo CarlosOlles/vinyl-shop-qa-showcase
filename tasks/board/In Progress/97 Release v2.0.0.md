@@ -159,3 +159,20 @@ The shop is then at http://localhost:8080/.
 - **Still open:** everything that needs the tag: both acceptance criteria and the start from the tag. After the review the card goes back to `In Progress`, as in Task 80.
 - **Skills used:** `shipping-and-launch` (checks before the release, and how to undo it), `documentation-and-adrs` (claims checked against the repository), `git-workflow-and-versioning` (major version, annotated tag). No ADR: the plan already decides the tagged releases.
 - **Pull request:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/162
+
+## Review (2026-12-27, round 1, preparation only): APPROVED
+
+Reviewed on `372726f`. This approves the preparation, not the publication. The card goes to `In Progress`: it waits for a green nightly on the merged commit and for the owner's yes. The boxes above stay empty, and 97 stays unticked in `tasks/plan.md`.
+
+**No blocking findings.**
+
+- **README:** the status line is true before and after the publication. It names no latest version and does not say that v2 is released. Its three links are right.
+- **Commands:** the first block, which only reads, was run with `372726f` as `SHA`. Its notes are the same as the copy in this card, apart from one empty line at the start. The second block was read, not run. The annotated tag names `$SHA`, only that tag is pushed, and `--verify-tag` stops the release if the tag is not on GitHub. With an empty `SHA`, `git tag` fails.
+- **Links pinned to `v2.0.0`:** the four files exist on the branch, and so does the heading of the README anchor. They answer 404 until the tag exists.
+- **Claims of the notes, read in the code:** the five orders, the 409 that says how many copies there are, no add button for a sold-out record, `VINYL10` and `WELCOME5`, a code valid through its last day, the new cart fields, and no code that lowers the stock. The OpenAPI file of v1.0.0 has no 409.
+- **Bugs:** the table agrees with the bug log. The seven pull requests are merged.
+- **Scenarios:** `traceability-check.mjs` passes with 74 scenarios. The three stories of v2 have 10 + 9 + 10 = 29.
+- **Since C10 (`4c6e8b2`):** nothing changed in `app/`, `frontend/`, the Dockerfile or the Compose file.
+- **Skill record:** present, with evidence, and right for a documentation change.
+- **Not repeated:** the start from a clean clone and the checks in the browser are the worker's. The Gradle, npm and Playwright suites were not run locally; the pull request pipeline runs its own.
+- **Skills used:** `code-review-and-quality`, `shipping-and-launch`, `documentation-and-adrs`, `git-workflow-and-versioning`.
