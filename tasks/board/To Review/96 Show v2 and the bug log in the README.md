@@ -12,7 +12,7 @@
 
 **Verification:**
 - [x] Every new number and claim was checked against the repository or a run, and the card says how.
-- [ ] `pr-gate` is green.
+- [x] `pr-gate` is green. ([Run 52101662326](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/52101662326) on `c543ae1`; the commit after it only changes this card.)
 
 **Dependencies:** 93, 95, 103, 104
 
@@ -32,6 +32,8 @@
 
 
 ## Handoff, round 1 (2026-12-27)
+
+**Pull request:** [#158](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/158)
 
 **What changed**
 - **`CHANGELOG.md`:** the section 2.0.0, with the simulated bugs as simulated and where each one was caught. It has no date: the introduction says that a version missing from the releases page is not released yet, so the text stays right before and after Task 97.
