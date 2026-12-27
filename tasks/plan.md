@@ -141,7 +141,7 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - [x] 94 Simulated bug: wrong order shown after Back *(caught by the nightly; owner confirms the merge)*
 - [x] 95 Triage and fix the order after Back *(owner confirms the issue)*
 - [x] 96 Show v2 and the bug log in the README
-- [ ] C10 Checkpoint: Phase 4 complete *(owner sign-off)*
+- [x] C10 Checkpoint: Phase 4 complete *(owner sign-off)*
 - [ ] 97 Release v2.0.0 *(owner confirms the release)*
 - [x] 98 Catalogue fits a narrow screen with large text *(LOW; found by C7, not a C8 prerequisite)*
 - [x] 99 Back returns to the same place in the catalogue *(LOW; found by C7, not a C8 prerequisite)*
