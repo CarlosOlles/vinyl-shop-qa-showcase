@@ -9,7 +9,8 @@
  *   options did not load; a new filter keeps the page number of the old results, which
  *   the new ones may not have; the page and the API know different formats, so choosing
  *   one of them filters nothing or is refused; the same for the orders, or the control
- *   shows another order than the one of the results.
+ *   shows another order than the one of the results; a control lets the browser put
+ *   back an old value on Back.
  * - Why this layer: many of these cases depend on when the options arrive, or on their
  *   not arriving, which a test controls here. The formats and the orders are compared with
  *   the contract here because that only needs to read files: a browser would add nothing, and
@@ -342,4 +343,30 @@ it.each([
   showAgain(true);
 
   expect(shownOrder()).toBe(shown);
+});
+
+// Edge case: when Back loads the page again instead of restoring it from memory, the
+// browser puts back the value chosen just before leaving, next to the results of the
+// address. `autocomplete="off"` tells it not to. This only checks that every control asks
+// for it; what the browser then does is in e2e/tests/filters.spec.ts. The controls are read
+// from the form, so a new one without the attribute fails too. jsdom has no `autocomplete`
+// on a select: it is `undefined` until the form sets it. `toEqual` would ignore a new select
+// with that value, so the comparison is strict.
+it('tells the browser not to put back the old value of any control on Back', async () => {
+  await openForm({});
+
+  const controls = document.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select');
+  const autocomplete = Object.fromEntries(
+    [...controls].map((each) => [each.labels?.[0]?.textContent ?? each.name, each.autocomplete]),
+  );
+
+  expect(autocomplete).toStrictEqual({
+    'Search artist or title': 'off',
+    'Year from': 'off',
+    'Year to': 'off',
+    Label: 'off',
+    Style: 'off',
+    Format: 'off',
+    'Sort by': 'off',
+  });
 });
