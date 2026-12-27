@@ -136,16 +136,23 @@ describe('the command', () => {
   let slack;
   let received;
   let answer;
+  let unanswered;
   let webhookUrl;
 
   beforeEach(async () => {
     root = mkdtempSync(join(tmpdir(), 'slack-message-'));
     received = [];
     answer = { status: 200, body: 'ok' };
+    // What to do with the first requests instead of answering them, one function for each.
+    unanswered = [];
     slack = createServer(async (request, response) => {
       let body = '';
       for await (const chunk of request) body += chunk;
       received.push({ method: request.method, type: request.headers['content-type'], body });
+      const leaveUnanswered = unanswered.shift();
+      if (leaveUnanswered) return leaveUnanswered(request);
+      // For an answer that breaks the rules of HTTP, which response would not send.
+      if (answer.raw) return request.socket.end(answer.raw);
       response.writeHead(answer.status, answer.headers).end(answer.body);
     });
     slack.listen(0, '127.0.0.1');
@@ -174,6 +181,7 @@ describe('the command', () => {
         RUN_URL: RUN.runUrl,
         REPORT_URL: RUN.reportUrl,
         RUN_STARTED_AT: '2026-12-23T01:07:05Z',
+        SLACK_RETRY_DELAY_MS: '10',
         ...env,
       },
     });
@@ -226,24 +234,98 @@ describe('the command', () => {
     assert.match(bodyOf(JSON.parse(received[0].body)), /could not be read/);
   });
 
-  it('fails with the reason when Slack rejects the message', async () => {
+  const hang = () => {};
+  const hangUp = (request) => request.socket.destroy();
+
+  // The nightly of 27 December 2026 was red only because Slack was slow once (Task 105).
+  for (const [reason, leaveUnanswered] of [
+    ['a timeout', hang],
+    ['a network error', hangUp],
+  ]) {
+    it(`tries again after ${reason}, and the log keeps the first failure`, async () => {
+      unanswered = [leaveUnanswered];
+
+      const { status, output } = await run({ SLACK_TIMEOUT_MS: '1000' });
+
+      assert.equal(status, 0, output);
+      assert.equal(received.length, 2);
+      assert.equal(received[1].body, received[0].body);
+      assert.match(output, /the request failed \(\w+\).*[Tt]rying once more/);
+      assert.match(output, /Posted to Slack/);
+      assert.ok(!output.includes('FAKE-PATH'), output);
+    });
+  }
+
+  // A message that is lost without a red job would look like a night without a nightly.
+  it('fails when the second try gets no answer either, without a third one', async () => {
+    unanswered = [hang, hang];
+
+    const { status, output } = await run({ SLACK_TIMEOUT_MS: '1000' });
+
+    assert.equal(status, 1, output);
+    assert.equal(received.length, 2);
+    assert.match(output, /not posted to Slack: the request failed \(TimeoutError\)/);
+    assert.ok(!output.includes('FAKE-PATH'), output);
+  });
+
+  // An error code is an answer: the same request would only get it again.
+  it('fails with the reason, and without a second try, when Slack rejects the message', async () => {
     answer = { status: 404, body: 'no_service' };
 
     const { status, output } = await run();
 
     assert.equal(status, 1);
+    assert.equal(received.length, 1);
     assert.match(output, /404 no_service/);
     assert.ok(!output.includes('FAKE-PATH'), output);
   });
 
-  // Following it would send the message to a server nobody chose.
-  it('does not follow a redirect', async () => {
-    answer = { status: 307, headers: { location: '/elsewhere' }, body: '' };
+  // Following it would send the message to a server nobody chose. The body of a redirect
+  // often repeats the address, which has the secret part of the webhook.
+  it('does not follow a redirect, and prints only its status', async () => {
+    const location = 'https://other.test/services/FAKE-PATH';
+    answer = { status: 307, headers: { location }, body: `Redirecting to ${location}` };
 
-    const { status } = await run();
+    const { status, output } = await run();
 
     assert.equal(status, 1);
     assert.equal(received.length, 1);
+    assert.match(output, /it answered 307\s*$/);
+    assert.ok(!output.includes('FAKE-PATH'), output);
+  });
+
+  // What a proxy or a web framework answers for an address it does not know.
+  it('does not print the body of an error that repeats the address', async () => {
+    answer = { status: 404, body: 'Cannot POST /services/FAKE-PATH' };
+
+    const { status, output } = await run();
+
+    assert.equal(status, 1);
+    assert.match(output, /it answered 404\s*$/);
+    assert.ok(!output.includes('FAKE-PATH'), output);
+  });
+
+  // The error of fetch then has the raw bytes of the answer, and Node prints all of an
+  // error that nobody catches. ZZ is not a chunk size.
+  it('prints only the status when the body of an error cannot be read', async () => {
+    answer = {
+      raw: [
+        'HTTP/1.1 404 Not Found',
+        'Transfer-Encoding: chunked',
+        '',
+        'ZZ https://other.test/services/FAKE-PATH',
+        '',
+      ].join('\r\n'),
+    };
+
+    const { status, output } = await run();
+
+    assert.equal(status, 1);
+    assert.equal(received.length, 1);
+    for (const part of ['other.test', 'services', 'FAKE-PATH']) {
+      assert.ok(!output.includes(part), output);
+    }
+    assert.match(output, /it answered 404\s*$/);
   });
 
   // Node puts the URL in the error message of an invalid one.
