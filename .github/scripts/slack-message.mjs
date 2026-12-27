@@ -126,8 +126,12 @@ async function post(webhookUrl, message, triesLeft = 2) {
     return post(webhookUrl, message, triesLeft - 1);
   }
   // Slack answers with a short code, such as no_service for a webhook that was deleted. It
-  // is not tried again: the same request would get the same answer.
-  if (!response.ok) return `it answered ${response.status} ${(await response.text()).slice(0, 100)}`;
+  // is not tried again: the same request would get the same answer. Any other body, such as
+  // the one of a redirect or of a proxy, is left out because it can repeat the URL.
+  if (!response.ok) {
+    const code = (await response.text()).trim();
+    return `it answered ${response.status}${/^[a-z_]{1,50}$/.test(code) ? ` ${code}` : ''}`;
+  }
 }
 
 function readResults() {

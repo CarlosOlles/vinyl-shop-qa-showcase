@@ -278,14 +278,29 @@ describe('the command', () => {
     assert.ok(!output.includes('FAKE-PATH'), output);
   });
 
-  // Following it would send the message to a server nobody chose.
-  it('does not follow a redirect', async () => {
-    answer = { status: 307, headers: { location: '/elsewhere' }, body: '' };
+  // Following it would send the message to a server nobody chose. The body of a redirect
+  // often repeats the address, which has the secret part of the webhook.
+  it('does not follow a redirect, and prints only its status', async () => {
+    const location = 'https://other.test/services/FAKE-PATH';
+    answer = { status: 307, headers: { location }, body: `Redirecting to ${location}` };
 
-    const { status } = await run();
+    const { status, output } = await run();
 
     assert.equal(status, 1);
     assert.equal(received.length, 1);
+    assert.match(output, /it answered 307\s*$/);
+    assert.ok(!output.includes('FAKE-PATH'), output);
+  });
+
+  // What a proxy or a web framework answers for an address it does not know.
+  it('does not print the body of an error that repeats the address', async () => {
+    answer = { status: 404, body: 'Cannot POST /services/FAKE-PATH' };
+
+    const { status, output } = await run();
+
+    assert.equal(status, 1);
+    assert.match(output, /it answered 404\s*$/);
+    assert.ok(!output.includes('FAKE-PATH'), output);
   });
 
   // Node puts the URL in the error message of an invalid one.

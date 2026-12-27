@@ -45,7 +45,7 @@ The criterion about the webhook address is unticked until point 1 is fixed.
 - [x] When the request gets no answer (a timeout or a network error), the script waits a few seconds and tries once more. If the second try works, the job passes and its log still says that the first one failed.
 - [x] When both tries fail, the job fails as today: a lost message must not go unnoticed.
 - [x] An answer with an error code from Slack, such as a deleted webhook, is not tried again: the same request would get the same answer.
-- [ ] The webhook address never appears in the log.
+- [x] The webhook address never appears in the log.
 - [x] A comment says why there is a retry and its known cost: if Slack got the first message without answering in time, it arrives twice.
 
 **Verification:**
@@ -94,3 +94,19 @@ The criterion about the webhook address is unticked until point 1 is fixed.
 **Pull request.** [#160](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/160)
 
 **Remaining.** The box of `pr-gate` and the line of `tasks/plan.md` are for the reviewer.
+
+## Handoff (round 2)
+
+**Required 1, the address in the log: fixed.** After an error status, the log now shows the body only when all of it is a short code in small letters and `_`, such as `no_service`. Every code in Slack's page about Incoming Webhooks has that form. Any other body is left out, and only the status is printed. This is wider than the 3xx answers of the report, because other answers had the same problem, also in `main`: a 404 with the body `Cannot POST /services/...`, the usual text of Express, printed the address too. The `Location` header is never printed.
+
+**Required 2, the redirect test: fixed.** Its answer now has the address in the body and in `Location`, and the test checks that the log ends with the status and does not have `FAKE-PATH`. A new test does the same for the 404. Both failed before the fix, with the address in the output. The redirect still fails the job, with only one request.
+
+**Not blocking, left as it is.** An error answer that is cut in the middle of its body still ends with a stack trace. Checked with a local server: the job fails and the address is not printed.
+
+**Tests.** `node --test .github/scripts/*.test.mjs`: 112 of 112 pass. No workflow changed since `actionlint` passed. Nothing was sent to the real Slack.
+
+**Documents.** No change: none of them describes the text of the error.
+
+**Skills used**
+- test-driven-development: both tests were seen to fail before the fix.
+- security-and-hardening: the answer of the server is untrusted, so the log accepts a known form instead of rejecting known problems. That is how the 404 was found.
