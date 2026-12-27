@@ -56,4 +56,6 @@
 - source-driven-development: `AbortSignal.timeout` and `timers/promises` in the Node 24 documentation, `redirect` in MDN. MDN describes `manual` for browsers; that Node returns the real status was checked with a local server.
 - git-workflow-and-versioning: one commit with only the files of this task.
 
+**Pull request.** [#160](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/160)
+
 **Remaining.** The box of `pr-gate` and the line of `tasks/plan.md` are for the reviewer.
