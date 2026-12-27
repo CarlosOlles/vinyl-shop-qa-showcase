@@ -1,3 +1,41 @@
+## Review report, round 1 (2026-12-27): CHANGES_REQUESTED
+
+The fix is right and the nightly's test passes again. One finding blocks: the new unit test misses a case that its comment says it catches. Reviewed on `506e3e9`, base `cc42b9b`.
+
+**Required**
+
+1. **A new select without `autocomplete="off"` passes the test** (`frontend/src/components/filters.dom.test.ts`, the comment "so a new one without the attribute fails too" and the `toEqual` at the end; `CONSTRAINTS.md`, F7).
+   - **Cause:** jsdom has no such property on a select, so it reads `undefined`, and `toEqual` ignores keys that are `undefined`.
+   - **Why it matters:** a select built without the shared function is the mistake of #155. In a new control it would again pass every check of the pull request.
+   - **Seen by experiment** in a separate clone, with one more control in the form:
+
+   | Change | Test |
+   |---|---|
+   | `filters.ts` of #155 | fails, as it should (298 of 299) |
+   | New plain input, `toEqual` | fails, as it should |
+   | New plain select, `toEqual` | **passes** (19 of 19 in the file) |
+   | New plain select, `toStrictEqual` | fails, as it should |
+   | No change to the form, `toStrictEqual` | passes |
+
+   - **Fix:** use `toStrictEqual`, and say in the comment why. Repeat the experiment with the new select and record it in the handoff. Removing the sentence would make the comment true but leave the gap.
+
+**Checked, no findings**
+- **Fix:** `filters.ts` is identical to the one in `164c345`. Nothing in `e2e/` or `api-tests/` changed since then.
+- **Frontend:** lint and types pass; 299 of 299 unit tests, 97.92% of lines.
+- **Packaged shop**, in its own Compose project (removed): `apiRegressionTest` 44 of 44, `npm --prefix e2e test` 24 of 24, and the test that had failed 5 of 5 more times without retries.
+- **Pipeline:** `traceability-check.mjs` passes; every check of #157 is green on `506e3e9`, `pr-gate` included.
+- **Facts:** merge at 16:29:27 and `e2e` ended at 07:08:04 UTC, 14 h 38 min; the run was scheduled, on `cc42b9b`, and started 2 minutes before the failure. Only `e2e` and `test-summary` failed.
+- **Blind triage:** the record of the session agrees with the card and `docs/ai-in-qa.md` (version, 44 seconds, category, cause, limits), and does not mention a bug on purpose.
+- **Issue #156:** complete and true, with the right labels. The two proposals stay `pending`; no decision of the owner is invented.
+- **Card 94:** the same as in its worktree, plus the link of the nightly.
+- **Skill record:** complete, with evidence.
+
+**Not run here:** the backend, contract and mutation suites. The pull request ran the first two, without the backend coverage check.
+
+**For round 2:** only the test file and this card need to change. The regression against the packaged shop need not be repeated if nothing else does. The box of the nightly stays open until after the merge.
+
+**Skills invoked:** `review-test-pr` (found the gap), `test-driven-development`, `debugging-and-error-recovery`, `playwright-best-practices`, `git-workflow-and-versioning`; `code-review-and-quality` was preloaded.
+
 # Task 95: Triage and fix the order after Back
 
 **Priority:** MEDIUM
