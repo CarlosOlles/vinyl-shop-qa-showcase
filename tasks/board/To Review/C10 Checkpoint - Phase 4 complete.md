@@ -10,7 +10,7 @@
 - [x] Every simulated bug has its row in the bug log, and trying each one by hand on `main` shows the right behaviour.
 - [x] Compared with C9, no test was removed, skipped or weakened, and no threshold changed.
 - [x] The last nightly on `main` is green, and its report is on GitHub Pages.
-- [ ] Owner sign-off recorded in this card (name, date and any follow-up tasks).
+- [x] Owner sign-off recorded in this card (name, date and any follow-up tasks).
 
 **Verification:**
 - [x] Evidence for every check above is in the card and was produced in this run, not copied from earlier handoffs.
@@ -103,3 +103,11 @@ The last nightly on `main` is [52082266634](https://github.com/CarlosOlles/vinyl
    - **B:** wait for the next scheduled nightly first. It would run the same code again, so it adds little, and Task 97 waits a day.
 2. **Slack.** Should `notify-slack` try again after a timeout? I recommend yes, with one retry, as a LOW task after the release: a message that arrives twice is better than a red nightly without a real failure.
 3. **README numbers.** Should Task 97 update them? I recommend yes, together with the picture they describe.
+
+## Sign-off
+
+The owner, Carlos Ollés, signed off C10 on 2026-12-27, in chat ("sí!"), together with the merge of this pull request. The answers to the questions above:
+
+1. **Sign-off:** yes. Task 97 can be prepared; publishing v2.0.0 needs its own yes.
+2. **Slack:** yes, one retry after a timeout, and today instead of after the release. It is Task 105.
+3. **README numbers:** not answered yet. The question goes to the owner again with Task 97.
