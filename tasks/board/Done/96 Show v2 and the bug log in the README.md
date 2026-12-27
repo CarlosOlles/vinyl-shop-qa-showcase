@@ -1,3 +1,22 @@
+## Review report, round 1 (2026-12-27): APPROVED
+
+Reviewed on `2671a71`, base `d4e47f7` (up to date). No findings that block. Each claim was checked against its source, not against the handoff.
+
+- **Shop and API changes in the changelog:** they match `git diff v1.0.0..HEAD -- docs/openapi.yaml`, `Cart`, `DiscountCode` and the seed of `V5__create_discount_code.sql`: `sort`, the 409 above the stock, the two operations of the code, the four new fields and the new meaning of `total`.
+- **74 scenarios, 29 new:** the v2 rows of `docs/traceability.md` add up to 29, and v1.0.0 had 45. The check of the matrix passes.
+- **Where each bug was caught:** seen in the logs of the five red runs. `CartTest` and `CartServiceIntegrationTest` (2 of 519), `RecordSearchTest` (7 of 519), the Pact verification (1 of 21), and `e2e` in the nightlies of #151 and #155.
+- **Three bugs never reached `main`:** the squash commits of #147 and #149 have only documents, and the one of #148 has the corrected search. #151 and #155 were merged with their bug, and #153 fixed the first before #155 was merged.
+- **Plan, section 6:** right for Tasks 90, 91 and 94. Commit `bc7de4d` changed the backend and its tests, and neither `docs/openapi.yaml` nor the frontend.
+- **Not released:** the changelog says so, there is no tag or release v2.0.0, and the README keeps its status for Task 97.
+- **Card 95:** right. In attempt 1 of run 52082266634 only `notify-slack` failed (TimeoutError); attempt 2 is green and repeated only that job. The report has 942 cases, all passed.
+- **`docs/ai-in-qa.md`:** the two proposals are accepted, as the owner said, and the count is right.
+- **Links:** a separate script opened every link and anchor of the changed documents, the README and the bug log: 129 local and 42 on the web, none broken.
+- **Scope and skill record:** only the files of the task changed, without secrets. The two skills of the worker have evidence.
+
+**Tests run:** `traceability-check.mjs` passes; pipeline script tests 131 of 131. The suites of the shop were not run locally, because only documents changed; the pull request ran its fast suite and `pr-gate` is green on `2671a71`. The merge waits for it again on the commit with this report.
+
+**Skills invoked:** `documentation-and-adrs`, `git-workflow-and-versioning`; `code-review-and-quality` was preloaded.
+
 # Task 96: Show v2 and the bug log in the README
 
 **Priority:** MEDIUM
