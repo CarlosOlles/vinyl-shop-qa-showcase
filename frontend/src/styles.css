@@ -61,7 +61,9 @@ a {
 
 .site-header ul {
   display: flex;
-  gap: var(--space-4);
+  /* With large text, the links together can be wider than a narrow screen. */
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;

@@ -153,6 +153,7 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - [x] 105 Slack message tries again after a timeout *(HIGH; asked by the owner, before 97)*
 - [x] 106 README with the current numbers and Slack messages *(HIGH; asked by the owner, before 97)*
 - [ ] 107 Nightly at 00:45 Madrid time *(MEDIUM; asked by the owner)*
+- [ ] 108 Narrow screen tests pass with a visible browser *(MEDIUM; found by the owner)*
 
 ### Gates
 | Checkpoint | Waits for | Blocks |
