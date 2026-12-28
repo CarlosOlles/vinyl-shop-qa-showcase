@@ -128,8 +128,12 @@ for (const width of [375, 320]) {
       // Titles are 1.125 times the text.
       await expect(cataloguePage.recordTitles.first()).toHaveCSS('font-size', '36px');
 
-      // A string here and `CardLayout` below: this project has no DOM types.
-      expect(await page.evaluate('document.documentElement.scrollWidth')).toBe(width);
+      // Strings here and `CardLayout` below: this project has no DOM types.
+      expect(await page.evaluate('window.innerWidth')).toBe(width);
+      // Compared with the room for the page, not with `width`: in a visible browser
+      // (`--headed`) the vertical scrollbar can take part of the window. Headless hides it.
+      const roomForPage = await page.evaluate('document.documentElement.clientWidth');
+      expect(await page.evaluate('document.documentElement.scrollWidth')).toBe(roomForPage);
       const cutCards = await cataloguePage.cards.evaluateAll((cards: CardLayout[]) =>
         cards.filter((card) => card.scrollWidth > card.clientWidth).map((card) => card.textContent),
       );
