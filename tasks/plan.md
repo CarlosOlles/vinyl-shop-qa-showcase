@@ -156,7 +156,7 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - [ ] 108 Narrow screen tests pass with a visible browser *(MEDIUM; found by the owner)*
 
 ### Phase 5: v3, accounts and orders
-*Proposed on 2026-12-28. Nothing starts until the owner answers the [questions of Phase 5](#questions-of-phase-5).*
+*Agreed with the owner on 2026-12-28, with the answers to the [questions of Phase 5](#questions-of-phase-5).*
 
 - [ ] 109 User stories of v3 *(owner approves the issues)*
 - [ ] 110 API conventions for v3 *(owner approves the rules)*
@@ -260,9 +260,9 @@ The owner accepted every recommended answer on 2026-12-25. For question 10, each
 
 ## Questions of Phase 5
 
-Waiting for the owner. The third column is a recommendation until then.
+The owner accepted every recommended answer on 2026-12-28. For question 13, each merge still needs its own yes.
 
-| # | Question | Recommended answer | Cards |
+| # | Question | Answer | Cards |
 |---|---|---|---|
 | 1 | Can somebody buy without an account? | No. Looking around and filling the cart stay open to everybody, and the checkout asks for a login | 109, 118, 121 |
 | 2 | Where does the browser keep the login, and for how long? | In a cookie that scripts cannot read, for 2 hours, without renewal. Keeping it in `localStorage` is simpler, but any script of the page could read it | 110, 113 |

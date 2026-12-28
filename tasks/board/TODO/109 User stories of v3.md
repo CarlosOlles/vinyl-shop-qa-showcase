@@ -28,5 +28,4 @@
 **Estimated scope:** S
 
 **Notes:**
-- Do not start before the owner has answered the questions of Phase 5.
 - Stops with `NEEDS-OWNER` before creating anything on GitHub.
