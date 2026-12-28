@@ -1,7 +1,7 @@
-# Implementation Plan: Vinyl Shop QA showcase — Phases 0, 1, 3 and 4
+# Implementation Plan: Vinyl Shop QA showcase — Phases 0, 1, 3, 4 and 5
 
 ## Overview
-Build the foundation (Phase 0), the v1 shop with its full test pyramid, CI pipelines and reporting (Phase 1), the six AI skills for QA work (Phase 3), and v2 with its first simulated bugs (Phase 4), as described in [`vinyl-shop-qa-showcase-plan.md`](../vinyl-shop-qa-showcase-plan.md). Phase 2 (deployment) was dropped by the owner on 2026-12-23 (D12). Phases 5–7 (v3 and v4 with injected bugs, publication) are planned in that document and are not broken down into tasks yet.
+Build the foundation (Phase 0), the v1 shop with its full test pyramid, CI pipelines and reporting (Phase 1), the six AI skills for QA work (Phase 3), v2 with its first simulated bugs (Phase 4), and v3 with accounts and orders (Phase 5), as described in [`vinyl-shop-qa-showcase-plan.md`](../vinyl-shop-qa-showcase-plan.md). Phase 2 (deployment) was dropped by the owner on 2026-12-23 (D12). Phases 6 and 7 (v4 with injected bugs, publication) are planned in that document and are not broken down into tasks yet.
 
 ## Architecture Decisions
 - One Spring Boot service serves the REST API and the built frontend: one deployable, no CORS (ADR 0003).
@@ -155,6 +155,37 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - [ ] 107 Nightly at 00:45 Madrid time *(MEDIUM; asked by the owner)*
 - [ ] 108 Narrow screen tests pass with a visible browser *(MEDIUM; found by the owner)*
 
+### Phase 5: v3, accounts and orders
+*Proposed on 2026-12-28. Nothing starts until the owner answers the [questions of Phase 5](#questions-of-phase-5).*
+
+- [ ] 109 User stories of v3 *(owner approves the issues)*
+- [ ] 110 API conventions for v3 *(owner approves the rules)*
+- [ ] 111 Add Spring Security without changing the shop
+- [ ] 112 Create an account through the API
+- [ ] 113 Log in and log out through the API
+- [ ] 114 The cart of a customer
+- [ ] 115 Sign-up and login pages
+- [ ] 116 The cart follows the customer in the browser
+- [ ] C11 Checkpoint: accounts and carts *(owner sign-off)*
+- [ ] 117 Shipping costs and the amounts of an order
+- [ ] 118 Place an order through the API
+- [ ] 119 Read the orders through the API
+- [ ] 120 Order pages
+- [ ] 121 Checkout page
+- [ ] 122 Wishlist through the API
+- [ ] 123 Wishlist in the shop
+- [ ] C12 Checkpoint: v3 feature complete *(owner sign-off)*
+- [ ] 124 Choose the simulated bugs of v3 *(owner chooses)*
+- [ ] 125 Simulated bug: rounding of the order total *(caught on the pull request)*
+- [ ] 126 Simulated bug: new format of the validation error *(caught on the pull request)*
+- [ ] 127 Simulated bug: first bug of v3 for the nightly *(owner confirms the merge)*
+- [ ] 128 Triage and fix the first nightly bug of v3 *(owner confirms the issue)*
+- [ ] 129 Simulated bug: second bug of v3 for the nightly *(owner confirms the merge)*
+- [ ] 130 Triage and fix the second nightly bug of v3 *(owner confirms the issue)*
+- [ ] 131 Show v3 in the README and the changelog
+- [ ] C13 Checkpoint: Phase 5 complete *(owner sign-off)*
+- [ ] 132 Release v3.0.0 *(owner confirms the release)*
+
 ### Gates
 | Checkpoint | Waits for | Blocks |
 |---|---|---|
@@ -167,7 +198,10 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 | C7 | 59–66 | 78, 80, 88 (and all of Phase 4) |
 | C8 | 80–84 | 85 |
 | C9 | C8, 85–87 | 89, 90, 91 |
-| C10 | C9, 78, 79, 88–96, 104 | 97 |
+| C10 | C9, 78, 79, 88–96, 104 | 97, 109 (and all of Phase 5) |
+| C11 | 109–116 | 117, 122 |
+| C12 | C11, 117–123 | 124 |
+| C13 | C12, 124–131 | 132 |
 
 ### Parallelization
 - After 01 and 14a: tracks **02→05** (backend), **06** (frontend), **11→39**, **12**, **13** can run in parallel.
@@ -182,6 +216,9 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - 98 and 99 edit the same browser test file, and 82 and 84 change the same pages: they run one after another. 100 goes before 81, and 101 before 82.
 - 85→86→87 is a chain, because all three change the cart.
 - 89, 90 and 91 can run at the same time, but merge one at a time. 92→93→94→95 is a chain: only one known bug is in `main` at any moment, so a red nightly has one cause.
+- 109→116 is a chain: each task needs the one before, and most of them change the security configuration or the cart.
+- After C11: 117→118→119→120→121 and 122 run in parallel. Both sides edit `docs/openapi.yaml`, `docs/api-conventions.md` and `docs/traceability.md` and add a migration: the second one to merge generates or numbers them again. 123 waits for both.
+- After 124: 125 and 126 can run at the same time, but merge one at a time. 127→128→129→130 is a chain, for the same reason as in Phase 4.
 
 ## Risks and Mitigations
 | Risk | Impact | Mitigation |
@@ -199,6 +236,10 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 | Branch protection requires PRs to be up to date, so parallel PRs are rebased and re-run after every merge (no merge queue on a user-owned repo) | Low | Accepted as the cost of a strict gate; Task 34 orders cheap layers first to keep `pr.yml` fast. |
 | A simulated bug stays in `main` longer than planned | High | One at a time, with the owner's yes, and nothing else merges until its fix. C10 tries every one again. |
 | A test is left out so that a simulated bug can get through | High | Task 88 forbids it. If a fast test catches the bug, the bug is changed and not the test. |
+| Spring Security changes pages, headers or errors that already work | High | Task 111 adds it alone, with everything open, and compares the headers before and after. |
+| A mistake in the login exposes the cart or the orders of another customer | High | Rules and ADR first (110), tests of access on every endpoint, and a security review at C11. The shop is not deployed and only holds invented data. |
+| Orders use up the stock of the stack that the tests share | Medium | Task 118 gives each test its own records and runs the suites twice in a row. |
+| Phase 5 is the largest one so far and stays half finished | Medium | C11 leaves a complete shop with accounts. The wishlist (122, 123) can be dropped without touching the rest. |
 
 ## Questions of Phase 4
 
@@ -216,6 +257,26 @@ The owner accepted every recommended answer on 2026-12-25. For question 10, each
 | 8 | Does a code need a minimum order? | No. The plan only names it for one bug, which is left out (question 9) | 85, 88 |
 | 9 | Which bugs are simulated? | Five: three stopped on the pull request (accents, double discount, renamed order value) and two that reach the nightly (format filter lost in a sorted page, which took the place of a repeated record in Task 92, and order after Back). Two bugs of the plan would be caught earlier than it says and are replaced, and the one of the minimum order would not turn the nightly red. Task 88 has the reasons | 88 to 95 |
 | 10 | May a known bug be merged into the public `main`? | Yes, for 92 and 94, one at a time and with the owner's yes for each one | 88, 92, 94 |
+
+## Questions of Phase 5
+
+Waiting for the owner. The third column is a recommendation until then.
+
+| # | Question | Recommended answer | Cards |
+|---|---|---|---|
+| 1 | Can somebody buy without an account? | No. Looking around and filling the cart stay open to everybody, and the checkout asks for a login | 109, 118, 121 |
+| 2 | Where does the browser keep the login, and for how long? | In a cookie that scripts cannot read, for 2 hours, without renewal. Keeping it in `localStorage` is simpler, but any script of the page could read it | 110, 113 |
+| 3 | What does an account need? | An email and a password of 12 to 64 characters. No email is sent, so there is no confirmation and no "forgot my password". There is no limit of failed logins either. The documents name these limits | 109, 112 |
+| 4 | Is there an administrator in v3? | Only the role exists. The first administrator arrives in v4, with something to administrate | 110, 112 |
+| 5 | What happens to the anonymous cart after logging in? | It is joined with the cart of the account. Copies of the same record are added up, but not above the stock. The discount code of the account's cart stays, and if it has none, the other one is used | 109, 114, 116 |
+| 6 | Where does the shop send, and for how much? | Spain 4.95, Portugal 6.95, and France, Germany and Italy 9.95. There is no free shipping, and a discount code does not lower it | 110, 117 |
+| 7 | How is the VAT handled? | The prices already include it, at 21% for every country. The order shows how much of the total is VAT, and the total does not change | 110, 117, 120 |
+| 8 | What does the checkout ask for? | Name, address and country. There is no payment, and the page says that it is a demo and that no real data is needed | 118, 121 |
+| 9 | What if the total changes before the order is placed (a price, or a code that expires)? | The order is refused and the page shows the new total. Nobody pays an amount that they did not see | 110, 118, 121 |
+| 10 | Can an order be cancelled? | No, and it has no states. So the stock only goes down, and `docker compose down -v` puts it back | 118 |
+| 11 | How does the wishlist work? | Only with an account. It accepts sold out records, and adding a record to the cart does not take it off the list | 122, 123 |
+| 12 | Which bugs are simulated? | Four: two stopped on the pull request and two that reach the nightly. The two that the plan has for the nightly would be caught earlier by the tests that these cards ask for, so Task 124 tries them and proposes others | 124 to 130 |
+| 13 | May a known bug be merged into the public `main` again? | Yes, for 127 and 129, one at a time and with the owner's yes for each one | 127, 129 |
 
 ## Resolved Questions (2026-12-15)
 - **Java version:** Java 25 LTS (D7).
