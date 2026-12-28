@@ -18,14 +18,13 @@
 name: Nightly
 
 on:
-  # 02:07 in Madrid in winter (CET, UTC+1). The cron is in UTC, which has no daylight
-  # saving time, so from the end of March to the end of October (CEST, UTC+2) the same
-  # line means 03:07. An hour of difference does not matter to a nightly.
+  # 00:45 in Madrid, all year. Without `timezone` the cron would be in UTC, which has no
+  # daylight saving time, and the run would move by an hour in summer.
   #
-  # GitHub does not guarantee the time: the first three scheduled runs started between
-  # 07:10 and 07:38 UTC (Task 53). Another time would have no guarantee either.
+  # GitHub does not guarantee the time: with the earlier schedule, 01:07 UTC, the first
+  # three runs started between 07:10 and 07:38 UTC (Task 53). This one can be late too.
   #
-  # Minute 7 and not 0: GitHub delays, and can even drop, scheduled runs at the start of
+  # Minute 45 and not 0: GitHub delays, and can even drop, scheduled runs at the start of
   # an hour, when most schedules fire. Schedules only run on the default branch.
   #
   # GitHub disables this schedule after 60 days without activity in a public repository.
@@ -33,7 +32,8 @@ on:
   # "Enable workflow", or `gh workflow enable nightly.yml`.
   # https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule
   schedule:
-    - cron: "7 1 * * *"
+    - cron: "45 0 * * *"
+      timezone: "Europe/Madrid"
   # On demand: "Run workflow" in the Actions tab, or `gh workflow run nightly.yml`. With
   # --ref it runs on a branch, for example to check the fix of a nightly failure.
   workflow_dispatch:
