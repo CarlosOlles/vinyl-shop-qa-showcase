@@ -110,8 +110,9 @@ interface CardLayout {
 // Found by hand at C7. Text at 200% without losing content is WCAG 1.4.4, and no sideways
 // scroll at 320 pixels is WCAG 1.4.10. Edge cases: page 3 has the longest word of a title
 // (Disintegration), which alone is wider than a card at 320 pixels, and links to a
-// previous and a next page.
-for (const width of [375, 320]) {
+// previous and a next page. 305 is what a scrollbar of 15 pixels leaves of 320: with the
+// wider letters of Linux, the links of the header did not fit in it (Task 108).
+for (const width of [375, 320, 305]) {
   test(
     `the catalogue fits a screen ${String(width)} pixels wide with the text at 200%`,
     { tag: '@regression' },
