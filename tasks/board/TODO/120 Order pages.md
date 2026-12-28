@@ -10,7 +10,7 @@
 
 **Acceptance criteria:**
 - [ ] The list shows the number, the date and the total of each order, and its pages. A customer without orders sees a message and a link to the catalogue.
-- [ ] The detail shows the number, the date, the lines, the address, the discount, the shipping, the total and the VAT included in it.
+- [ ] The detail shows the number, the date, the lines, the address, the subtotal, the discount and its code, the shipping, the total and the VAT included in it.
 - [ ] Without a login, both pages lead to the login page and back.
 - [ ] The pact has the list, the detail, its 404 and its 401.
 - [ ] The date is the one of Madrid, whatever the time zone of the browser. An order without a code has no discount line.

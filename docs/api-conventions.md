@@ -2,7 +2,7 @@
 
 The shared rules of the shop's REST API. Every endpoint follows them, the frontend's API client (`frontend/src/api/`) relies on them, and from Phase 1 the Pact contracts (`frontend/pacts/`, D11) and the OpenAPI baseline (`docs/openapi.yaml`, Task 23) freeze them. Once those exist, changing a rule here breaks a contract on purpose: it needs its own PR, a reason, and the owner's approval. The reasoning behind the main choices is in [ADR 0008](adr/0008-api-conventions.md).
 
-Status: agreed in Task 15 and reviewed and approved by the owner on 2026-12-16. Where an endpoint's task decides a detail later, this document says so. The rules of v2 are in [section 10](#10-rules-of-v2): agreed in Task 79 and approved by the owner on 2026-12-25.
+Status: agreed in Task 15 and reviewed and approved by the owner on 2026-12-16. Where an endpoint's task decides a detail later, this document says so. The rules of v2 are in [section 10](#10-rules-of-v2): agreed in Task 79 and approved by the owner on 2026-12-25. The rules of v3 are in [section 11](#11-rules-of-v3): proposed in Task 110, not approved yet.
 
 ## 1. Paths and versioning
 
@@ -325,3 +325,252 @@ A refused request leaves the cart as it was, with the code that it had:
 | 3.00 | 5.00 | 5.00 | 3.00 | 0.00 |
 
 **The last day.** A code has a last valid day, which is included, in the time zone `Europe/Madrid`. A code whose last day is 31 January is accepted on that day at 23:59 and refused on 1 February at 00:00. A code that expires inside a cart stays there: `discountCodeExpired` is `true` and it takes nothing off, until the shopper removes or replaces it.
+
+## 11. Rules of v3
+
+Agreed in Task 110 and not built yet. Each part says which task builds it, and that task also corrects the sentences of sections 1 to 9 that stop being true. The stories are [#167](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/167) to [#170](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/170). The reasons for the login are in [ADR 0012](adr/0012-login-with-a-jwt-in-a-cookie.md).
+
+| Operation | Request | Success | Login |
+|---|---|---|---|
+| Create an account, and log in | `POST /api/accounts` | `201`, the session, `Location: /api/session` | no |
+| Log in | `POST /api/session` | `200`, the session | no |
+| Who is logged in | `GET /api/session` | `200`, the session | yes |
+| Log out | `DELETE /api/session` | `204`, no body | no |
+| The amounts for a country | `GET /api/carts/{id}/amounts?country=ES` | `200`, the amounts | the one of the cart |
+| Place an order | `POST /api/orders` | `201`, the order, `Location: /api/orders/{id}` | yes |
+| My orders | `GET /api/orders` | `200`, a page (section 5) | yes |
+| One order | `GET /api/orders/{id}` | `200`, the order | yes |
+| My wishlist | `GET /api/wishlist` | `200`, the wishlist | yes |
+| Save a record | `POST /api/wishlist/items` | `200`, the wishlist | yes |
+| Remove a record | `DELETE /api/wishlist/items/{recordId}` | `200`, the wishlist | yes |
+
+`session` and `wishlist` are singular, like `discount-code`, because a customer has only one.
+
+### Accounts and login
+
+*Tasks 111 to 113, 115.*
+
+`POST /api/accounts` and `POST /api/session` take the same body, and both answer with the session:
+
+```json
+{ "email": "ana@example.com", "password": "an invented one", "cartId": "3f0b6c1e-8a4d-4f7e-9d2a-5b1c7e9a0d44" }
+```
+
+```json
+{ "email": "ana@example.com", "role": "CUSTOMER", "cartId": "3f0b6c1e-8a4d-4f7e-9d2a-5b1c7e9a0d44" }
+```
+
+- `cartId` in the request is the cart of the browser. It is optional and may be `null`. In the answer it is the cart of the customer ([below](#the-cart-of-a-customer)). Task 114 adds both.
+- **Email:** surrounding spaces are dropped, and capital letters do not matter. It is stored and returned in lower case. At most 254 characters.
+- **Password:** 12 to 64 characters. Every character counts as one, also an emoji (Unicode code points). Nothing is trimmed or changed. No answer and no log line contains it.
+- **Role:** `CUSTOMER` or `ADMIN`. A new account is always a `CUSTOMER`. A `role` in the request is ignored, like any unknown member. Nothing needs `ADMIN` before v4.
+- Logging in while logged in replaces the login. Logging out without a login is also a 204, because the result is the same.
+
+| Case | Status | `detail` |
+|---|---|---|
+| The email is missing or empty | 400 | `email must not be empty.` |
+| Sign-up with a text that is not an email | 400 | `email must be a valid email address.` |
+| Sign-up with an email that is too long | 400 | `email must have at most 254 characters.` |
+| The password is missing or empty | 400 | `password must not be empty.` |
+| Sign-up with a password of 11 or 65 characters | 400 | `password must have between 12 and 64 characters.` |
+| Sign-up with an email that is already used | 409 | `An account with this email already exists.` |
+| Login with an unknown email or a wrong password | 401 | `Wrong email or password.` |
+| A request that needs a login, without a valid one | 401 | `You need to log in.` |
+| A change that another website sends | 403 | `Requests from other websites are not accepted.` |
+
+- The login only checks that the email and the password are there. A password of 5 characters is a 401 like any other wrong one.
+- A 401 is Problem Details like every error. It has the header `WWW-Authenticate: Cookie`, because HTTP asks for that header ([RFC 9110, section 15.5.2](https://www.rfc-editor.org/rfc/rfc9110#section-15.5.2)). Browsers do nothing with it.
+- A 401 goes before a 400, a 404 or a 409. In v3 a 403 only means "another website"; the one for a missing role arrives in v4.
+
+**The cookie.** The login is a signed token (JWT) in a cookie:
+
+| Attribute | Value | Why |
+|---|---|---|
+| Name | `vinyl_shop_session` | |
+| `HttpOnly` | yes | scripts cannot read it |
+| `SameSite` | `Strict` | another site cannot make the browser send it. It costs nothing, because only the pages of the shop call the API |
+| `Secure` | yes | it only travels over HTTPS. Browsers make an exception for `localhost` |
+| `Path` | `/api` | the pages and their files do not need it |
+| `Domain` | not sent | the cookie is only for this host |
+| `Max-Age` | `7200` | 2 hours, like the token. Using the shop does not renew it |
+
+- **The token** has the id of the account (`sub`), its role (`role`), and when it was issued and ends (`iat`, `exp`). It has no email. It is signed with HS256 and a key of at least 32 bytes from the environment.
+- It is valid until 2 hours after the login and not one second more: the default margin of 60 seconds of Spring Security is set to zero.
+- **A token that is not valid counts as no token:** expired, changed, signed with another key, or without a signature. So an old cookie never closes the catalogue or an anonymous cart.
+- Only the cookie is read. A token in the `Authorization` header is ignored.
+- Logging out sends the cookie again, empty and with `Max-Age=0`.
+
+**Requests from another website.** A `POST`, `PUT` or `DELETE` under `/api` is a 403, with or without a login, when one of these is true:
+
+1. It has the header `Sec-Fetch-Site`, and its value is not `same-origin` or `none`.
+2. It does not have that header, but it has `Origin`, and that is not the address of the shop.
+
+A client that is not a browser sends neither, and it is accepted. So the contract and API tests of today keep working.
+
+### The cart of a customer
+
+*Tasks 114, 116.*
+
+- Every customer has exactly one cart, from the sign-up on. `POST /api/carts` with a login answers `200` with that cart and creates nothing. Without a login it answers `201` as before.
+- **Only its customer can use it.** For anybody else, with or without a login, every cart endpoint answers the 404 of a cart that does not exist: `Cart 3f0b6c1e-8a4d-4f7e-9d2a-5b1c7e9a0d44 was not found.`
+- **When the login ends,** the browser drops the cookie, so the cart of the customer becomes a 404 like any unknown one. A page tells the two apart with `GET /api/session`: a 401 there, in a browser that remembers that somebody was logged in, means that the login has ended. The browser remembers only that fact, never the token.
+- An anonymous cart belongs to whoever has its id, as before, also when that person is logged in.
+- **At sign-up,** the cart in `cartId` becomes the cart of the account and keeps its id. **At login,** it is joined with the cart of the account, which keeps its own id, and the anonymous cart stops existing. A refused sign-up or login changes no cart.
+- A `cartId` that does not exist, or that belongs to a customer, is ignored: the login works and nothing says why. So sending it again, or from two tabs at once, adds nothing. A `cartId` that is not a UUID is a 400 (section 3).
+
+**The copies.** For each record: the sum of both carts, limited by the stock, but never fewer than either cart already had:
+
+`max(account, browser, min(account + browser, stock))`
+
+| Stock | Account | Browser | Result |
+|---|---|---|---|
+| 5 | 2 | 1 | 3 |
+| 3 | 2 | 2 | 3 |
+| 5 | 0 | 2 | 2 |
+| 5 | 2 | 0 | 2 |
+| 3 | 5 | 1 | 5 |
+| 3 | 0 | 5 | 5 |
+| 3 | 4 | 5 | 5 |
+
+The records of the account come first, in their order, and then the ones that were only in the browser.
+
+**The code.** The one of the account stays. The one of the browser takes its place in two cases: the account's cart has no code, or its code has expired and the one of the browser has not.
+
+| Account | Browser | Result |
+|---|---|---|
+| `VINYL10` | `SUMMER5` | `VINYL10` |
+| none | `SUMMER5`, also when it has expired | `SUMMER5` |
+| `VINYL10` | none | `VINYL10` |
+| expired | valid | the one of the browser |
+| expired | expired | the one of the account |
+
+### The amounts of an order
+
+*Tasks 117, 118.*
+
+A country is its [ISO 3166-1](https://www.iso.org/iso-3166-country-codes.html) code of two capital letters. The shop sends to five:
+
+| `country` | Shipping |
+|---|---|
+| `ES` | `"4.95"` |
+| `PT` | `"6.95"` |
+| `FR`, `DE`, `IT` | `"9.95"` |
+
+`GET /api/carts/{id}/amounts?country=ES` answers with the amounts that an order would have now:
+
+```json
+{ "subtotal": "59.97", "discount": "6.00", "shipping": "4.95", "total": "58.92", "vat": "10.23" }
+```
+
+- `subtotal` and `discount` are the ones of the cart ([section 10](#discount-codes)).
+- `total` = `subtotal` − `discount` + `shipping`. The discount never lowers the shipping, and the shipping is never free. The `total` of the cart does not change its meaning: it has no shipping.
+- `vat` is the part of `total` that is VAT, at 21% for every country: `total` × 21 ÷ 121, rounded once, `HALF_EVEN`, to two decimals. It is already in the total and is never added to it.
+
+| Subtotal | Discount | Country | Shipping | Total | VAT before rounding | VAT |
+|---|---|---|---|---|---|---|
+| 59.97 | 6.00 | `ES` | 4.95 | 58.92 | 10.2258 | 10.23 |
+| 20.00 | 0.00 | `PT` | 6.95 | 26.95 | 4.6773 | 4.68 |
+| 20.00 | 0.00 | `FR` | 9.95 | 29.95 | 5.1979 | 5.20 |
+| 3.00 | 3.00 | `IT` | 9.95 | 9.95 | 1.7269 | 1.73 |
+
+- It needs no login of its own: whoever can read the cart can read its amounts.
+- An empty cart is a 409, `The cart is empty.` A missing country is a 400, and so is one that is not in the table: `Failed to convert 'country' with value: 'US'`.
+- It does not look at the stock. Only the order does.
+
+### Orders
+
+*Tasks 118 to 121.*
+
+`POST /api/orders` turns the cart of the customer into an order. The request does not name the cart, because a customer has only one:
+
+```json
+{
+  "name": "Ana Example",
+  "street": "Calle Inventada 1",
+  "postcode": "28001",
+  "city": "Madrid",
+  "country": "ES",
+  "expectedTotal": "58.92"
+}
+```
+
+Every member is required. `expectedTotal` is the total that the shopper saw. The answer is the order, and `GET /api/orders/{id}` answers with the same:
+
+```json
+{
+  "id": 17,
+  "placedAt": "2027-01-31T23:30:00Z",
+  "name": "Ana Example",
+  "street": "Calle Inventada 1",
+  "postcode": "28001",
+  "city": "Madrid",
+  "country": "ES",
+  "items": [
+    { "recordId": 42, "artist": "Miles Davis", "title": "Kind of Blue", "price": "19.99", "quantity": 3, "lineTotal": "59.97" }
+  ],
+  "subtotal": "59.97",
+  "discountCode": "VINYL10",
+  "discount": "6.00",
+  "shipping": "4.95",
+  "total": "58.92",
+  "vat": "10.23"
+}
+```
+
+- `id` is the number of the order that the page shows. It is a 64-bit integer from the database, like the one of a record. It can be guessed, and that gives nothing: only the login opens an order.
+- `placedAt` is in UTC, with whole seconds (section 2). The page shows the date of Madrid: the one of the example is 1 February.
+- The order keeps the artists, titles, prices, address and amounts of that moment. A later change of a record does not alter it.
+- `discountCode` is `null` when no code took anything off, also when the cart had an expired one.
+- **All or nothing:** the order is created, the copies leave the stock, and the cart loses its records and its code. The cart keeps its id. A refused order changes nothing.
+
+The reasons to refuse it are checked in this order, and the answer has the first one:
+
+| Case | Status | `detail` |
+|---|---|---|
+| No valid login | 401 | `You need to log in.` |
+| `name`, `street`, `postcode` or `city` is missing, empty or only spaces | 400 | `street must not be empty.` |
+| One of them is longer than 100, 200, 20 and 100 characters | 400 | `street must have at most 200 characters.` |
+| One of them has a null character, which PostgreSQL cannot store | 400 | `street must not contain null characters.` |
+| `country` is missing or not in the table | 400 | `country must be one of ES, PT, FR, DE, IT.` |
+| `expectedTotal` is missing or not an amount (section 4) | 400 | `expectedTotal must be an amount with two decimals.` |
+| The cart is empty | 409 | `The cart is empty.` |
+| A record has too few copies: the first one in the order of the cart | 409 | the text of [section 10](#not-enough-stock): `Only 1 copy of "Kind of Blue" is in stock.` |
+| The total is not the expected one, higher or lower | 409 | `The total has changed from 58.92 to 64.92.` |
+
+- When several members are wrong, any of them may be the one that is named.
+- The last example is the same cart after its code expired: 59.97 + 4.95 = 64.92.
+- The total decides, not each price. If two prices change and the total is the same, the order is placed.
+- Surrounding spaces are dropped. The postcode is not compared with the country.
+- **The same request twice gives one order.** The second one waits for the first, finds the cart empty and is a 409. There is no key to recognise a repeated request, so a client that got no answer reads the orders before it tries again. An old request that is repeated after the cart is filled again with the same total would place another order.
+- Two orders for the last copy wait for each other: one is placed and the other is a 409.
+
+**The list.** `GET /api/orders` uses `page` and `size` and the envelope of section 5. The newest order is the first (`placedAt`, then `id`, both descending), and each one has three members:
+
+```json
+{ "id": 17, "placedAt": "2027-01-31T23:30:00Z", "total": "58.92" }
+```
+
+An order of another customer gets the same 404 as one that does not exist: `Order 17 was not found.`
+
+### The wishlist
+
+*Tasks 122, 123.*
+
+Every wishlist endpoint answers with the whole list:
+
+```json
+{
+  "items": [
+    { "id": 42, "artist": "Miles Davis", "title": "Kind of Blue", "year": 1959, "label": "Columbia", "style": "Jazz", "format": "LP", "price": "19.99", "stock": 3 }
+  ]
+}
+```
+
+- An item is a record exactly as the catalogue shows it, with its price and stock of today. The last one saved is the first. An empty list is `[]`.
+- It has no pages, because it can never be longer than the catalogue, and the page of a record needs the whole list to know whether the record is in it.
+- `POST /api/wishlist/items` takes `{"recordId": 42}`. Saving a record again is a 200, and the record stays in its place. A record that does not exist is a 404, `Record 999 was not found.` A sold out one can be saved.
+- `DELETE` of a record that is not in the list is a 200 with the list as it is. **This is not like the cart,** where it is a 404: two tabs that remove the same record both get what they wanted.
+
+### Caching in v3
+
+Everything under `/api/session`, `/api/accounts`, `/api/orders` and `/api/wishlist` is sent with `Cache-Control: no-store`, errors included, like the carts (section 9). The catalogue does not change.

@@ -37,6 +37,6 @@
 
 **Notes:**
 - `user` is a reserved word in PostgreSQL.
-- BCrypt only accepts 72 bytes, and a character can take four. The limit in characters has to be compared with it.
+- Passwords are stored with PBKDF2 and not with BCrypt, which only accepts 72 bytes (ADR 0012). Test a password of 64 emojis.
 - A slow hash makes the tests slow: lower its cost in the tests only, through configuration.
 - Tests use invented addresses of `example.com`, a new one each time, because the stack is shared.

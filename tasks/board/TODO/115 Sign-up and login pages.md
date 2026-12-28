@@ -38,4 +38,5 @@
 
 **Notes:**
 - The browser tests create their customer through the API, except the ones about these pages.
+- Logging out answers 204 without a body, and `sendJson` in `client.ts` always reads one.
 - "Return to the page they came from" is a classic open redirect: test an address of another site.
