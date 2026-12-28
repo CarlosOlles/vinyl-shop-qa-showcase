@@ -158,7 +158,7 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 ### Phase 5: v3, accounts and orders
 *Agreed with the owner on 2026-12-28, with the answers to the [questions of Phase 5](#questions-of-phase-5).*
 
-- [ ] 109 User stories of v3 *(owner approves the issues)*
+- [x] 109 User stories of v3 *(owner approves the issues)*
 - [ ] 110 API conventions for v3 *(owner approves the rules)*
 - [ ] 111 Add Spring Security without changing the shop
 - [ ] 112 Create an account through the API

@@ -1,3 +1,27 @@
+## Review report (round 1, 2026-12-28): APPROVED
+
+Reviewed `acff540` against `main` (`3767a4e`). Documentation only: the four stories, cards 111 to 123, and answer 5 in `tasks/plan.md`.
+
+**Checked independently**
+
+- **Issues:** the bodies of #167 to #170, read with `gh issue view`, are identical to the four drafts. All are open, have the labels `user-story`, `enhancement` and `v3`, and are in "Backlog" on the Projects board. `gh issue list --label user-story --label v3` lists exactly these four.
+- **Amounts:** recalculated in cents. Totals 58.92, 26.95, 29.95 and 9.95; VAT (total x 21/121) 10.2258, 4.6773, 5.1979 and 1.7269, so 10.23, 4.68, 5.20 and 1.73. The discount of 6.00 on 59.97 is the 10% of the conventions. The shipping prices are the ones of answer 6.
+- **Scenarios against cards:** read one by one. Every scenario has a criterion in a card of 111 to 123, and no card contradicts a story. One scenario is covered only in part (finding 1).
+- **Decisions:** the stories agree with the answers of Phase 5 (the exception to answer 5 is recorded), with D1 to D12, and with the rules of `docs/api-conventions.md` on stock (Task 83), codes, pages and errors.
+- **Security of the rules:** the same 401 for both login errors, a 404 for the cart or order of somebody else, no choice of role, and a return address only inside the shop. Having no limit of failed logins, and an email error that shows that the account exists, are accepted limits and the story names them.
+- **Cards:** dependencies are valid and unchanged. English everywhere, no secrets, and nothing outside the owned paths.
+- **Skill record:** present, with evidence, and right for this type of change.
+
+**Findings (none blocks)**
+
+1. **Optional, card 120:** the story says that an order shows "the subtotal, the discount and its code". The criterion of the detail names neither the subtotal nor the code. The linked story has both, so nothing is lost, but Task 120 should add them to its criterion.
+2. **FYI, Tasks 110 and 116:** when a login ends, the cart of the customer is a 404, the same answer as for a cart that does not exist. The conventions have to say how the page tells the two apart, so that it asks for the login and does not forget the cart.
+3. **FYI, card 122:** "removing one that is not there does what the conventions say" is already decided by the story: it is not an error. Task 110 only has to write it down.
+
+**Tests:** `node .github/scripts/traceability-check.mjs` passes (314 references in 74 scenarios). No Gradle, npm or Docker suite was run locally, because no code changed. All the checks of the pull request were green on `acff540`.
+
+**Skills used:** `code-review-and-quality` (preloaded), `security-and-hardening`.
+
 # Task 109: User stories of v3
 
 **Priority:** HIGH
