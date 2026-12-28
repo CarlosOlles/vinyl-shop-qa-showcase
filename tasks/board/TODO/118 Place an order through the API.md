@@ -4,14 +4,18 @@
 
 [tag:phase-5] [tag:backend] [tag:api] [tag:M]
 
+**Issue:** #168
+
 **Description:** A customer turns their cart into an order. The order, the stock and the cart change together or not at all.
 
 **Acceptance criteria:**
-- [ ] An order takes its copies from the stock, empties the cart, uses up its discount code, and keeps the titles, prices, address and amounts of that moment. A later change of a record does not alter it.
+- [ ] An order takes its copies from the stock, empties the cart, uses up its discount code, and keeps the artists, titles, prices, address and amounts of that moment. A later change of a record does not alter it.
 - [ ] It is refused, and nothing changes, when there is no login, the cart is empty, a record has too few copies, or the total is not the one that the shopper saw (a price changed or a code expired). Each case has the status and the `detail` of the conventions.
 - [ ] Two customers who buy the last copy at once get one order and one refusal. The same request sent twice gives one order.
 - [ ] The API gives the amounts for a country before the order is placed.
 - [ ] An API regression test buys and then finds the lower stock in the catalogue.
+- [ ] A country that is not in the list, or an address with a missing field, is a 400 that names the field.
+- [ ] The total decides, not each price: if two prices change and the total is the same, the order is placed.
 
 **Verification:**
 - [ ] `./gradlew build` passes, and `apiRegressionTest` passes against the stack.

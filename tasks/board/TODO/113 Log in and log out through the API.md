@@ -4,6 +4,8 @@
 
 [tag:phase-5] [tag:backend] [tag:api] [tag:security] [tag:M]
 
+**Issue:** #167
+
 **Description:** Logging in gives the browser a signed token (JWT) with the account and its role, in a cookie. Later requests are recognised by it.
 
 **Acceptance criteria:**
@@ -12,6 +14,7 @@
 - [ ] Logging out removes the cookie.
 - [ ] The signing key comes from the environment. The app does not start without it or with a short one, and the repository only has a throwaway local value in `.env.example`.
 - [ ] The Pact provider verification can log in as a customer through a provider state.
+- [ ] Signing up also logs in, with the same cookie.
 
 **Verification:**
 - [ ] `./gradlew build` passes, and `apiRegressionTest` passes against the stack.

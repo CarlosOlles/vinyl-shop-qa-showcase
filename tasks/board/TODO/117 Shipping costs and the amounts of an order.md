@@ -4,6 +4,8 @@
 
 [tag:phase-5] [tag:backend] [tag:S]
 
+**Issue:** #168
+
 **Description:** The rules of the money of an order, without endpoints: the price of the shipping for each country, the total, and the part of it that is VAT.
 
 **Acceptance criteria:**

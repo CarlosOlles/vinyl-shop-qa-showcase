@@ -4,6 +4,8 @@
 
 [tag:phase-5] [tag:backend] [tag:api] [tag:security] [tag:M]
 
+**Issue:** #167
+
 **Description:** An anonymous cart becomes the cart of the customer who logs in, and is joined with the one they already had. From then on only that customer can use it.
 
 **Acceptance criteria:**
@@ -11,6 +13,9 @@
 - [ ] The discount code after joining is the one that the conventions say. The anonymous cart no longer exists.
 - [ ] Joining the same cart twice, or from two tabs at once, does not duplicate copies.
 - [ ] The cart of a customer is a 404 for anybody else, with or without an account, on every cart endpoint. Anonymous carts work as before.
+- [ ] Signing up with a cart in the browser makes it the cart of the new account.
+- [ ] Logging in with the id of another customer's cart changes neither cart and shows none of its records.
+- [ ] A record that was above its stock before joining keeps its copies and gets no more. An expired code of the account gives way to a valid one of the browser.
 
 **Verification:**
 - [ ] `./gradlew build` passes, and `apiRegressionTest` passes against the stack.

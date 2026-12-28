@@ -9,11 +9,11 @@
 **Acceptance criteria:**
 - [x] Four drafts in this card, from the user story template, with the edge cases and the proposed test layer of each scenario. The skill `story-to-test-cases` is run on each one, and the card says which of its cases were taken.
 - [x] The drafts follow the owner's answers to the questions of Phase 5 in `tasks/plan.md`.
-- [ ] After the owner's yes, the issues exist with the labels `user-story`, `enhancement` and `v3` and are on the Projects board. The feature cards of Phase 5 have their `**Issue:** #n` line.
+- [x] After the owner's yes, the issues exist with the labels `user-story`, `enhancement` and `v3` and are on the Projects board. The feature cards of Phase 5 have their `**Issue:** #n` line.
 
 **Verification:**
-- [ ] `gh issue list --label user-story --label v3` lists four issues.
-- [ ] Every scenario maps to an acceptance criterion of a card of Phase 5.
+- [x] `gh issue list --label user-story --label v3` lists four issues.
+- [x] Every scenario maps to an acceptance criterion of a card of Phase 5.
 
 **Dependencies:** C10
 
@@ -30,9 +30,9 @@
 **Notes:**
 - Stops with `NEEDS-OWNER` before creating anything on GitHub.
 
-## NEEDS-OWNER (2026-12-28): approve the four stories
+## Owner question (2026-12-28): approve the four stories
 
-No issue exists yet, and this branch is not pushed. **Do you approve the drafts below, with these answers?** The drafts already have them. The answers of Phase 5 in `tasks/plan.md` do not cover these cases.
+**Do you approve the drafts below, with these answers?** The drafts already have them. The answers of Phase 5 in `tasks/plan.md` do not cover these cases.
 
 | Story | Question | Recommended |
 |---|---|---|
@@ -48,6 +48,14 @@ No issue exists yet, and this branch is not pushed. **Do you approve the drafts 
 
 With your yes, this is created: the label `v3`, four public issues with the labels `user-story`, `enhancement` and `v3`, and their entries on the Projects board.
 
+**Answer (owner, 2026-12-28):** yes to everything ("Apruebo todo"), the exception to answer 5 included.
+
+### Done after the answer
+
+- **Issues:** #167 (accounts), #168 (checkout), #169 (order history) and #170 (wishlist), with the text of the drafts below. They have their labels and are on the Projects board in "Backlog".
+- **Cards 111 to 123** have their `**Issue:**` line and the criteria of the table "Criteria that the feature cards needed".
+- **`tasks/plan.md`:** answer 5 has the exception of the expired code.
+
 ## What `story-to-test-cases` found
 
 It ran once on each first draft and proposed 50 cases for accounts, 40 for the checkout, 33 for the order history and 36 for the wishlist.
@@ -56,11 +64,11 @@ It ran once on each first draft and proposed 50 cases for accounts, 40 for the c
 - **Left for Task 110:** paths and statuses of success; how a country is written; the form of the order number, and whether it can be guessed; how the characters of a password are counted (an emoji is two in Java, and BCrypt takes 72 bytes); the longest email and address; what the second of two identical orders gets; which reason comes first when an order has several; whether the amounts need a login; the answers that browsers must not keep; whether the wishlist has pages; and that removing a record twice is not an error in the wishlist, although it is a 404 in the cart.
 - **Left for the feature tasks:** the cases themselves. Each task runs the skill on its story again.
 
-### Criteria that the feature cards need
+### Criteria that the feature cards needed
 
-They are added with the `**Issue:**` line, after the owner's answer:
+The scenarios without a criterion in their card. They were added after the owner's answer:
 
-| Card | Missing today |
+| Card | Missing |
 |---|---|
 | 112 | An email that is not valid, and one with spaces |
 | 113 | Signing up also logs in |

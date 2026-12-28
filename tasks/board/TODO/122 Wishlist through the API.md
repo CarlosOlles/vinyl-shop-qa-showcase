@@ -4,6 +4,8 @@
 
 [tag:phase-5] [tag:backend] [tag:api] [tag:S]
 
+**Issue:** #170
+
 **Description:** A customer keeps a list of records to buy later.
 
 **Acceptance criteria:**
@@ -11,6 +13,7 @@
 - [ ] The list shows the price and the stock of today, the last one added first. A sold out record can be in it.
 - [ ] Each customer only sees and changes their own list. Without a login it is a 401.
 - [ ] Each rule has a test at the lowest layer that can catch it.
+- [ ] Saving a record again does not move it. A record that does not exist is a 404.
 
 **Verification:**
 - [ ] `./gradlew build` passes, and `apiRegressionTest` passes against the stack.
