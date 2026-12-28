@@ -4,6 +4,8 @@
 
 [tag:phase-5] [tag:backend] [tag:api] [tag:S]
 
+**Issue:** #169
+
 **Description:** A customer reads their own orders: a list in pages and the detail of one.
 
 **Acceptance criteria:**

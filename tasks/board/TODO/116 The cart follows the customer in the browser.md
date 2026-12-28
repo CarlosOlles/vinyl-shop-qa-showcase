@@ -4,6 +4,8 @@
 
 [tag:phase-5] [tag:frontend] [tag:e2e] [tag:M]
 
+**Issue:** #167
+
 **Description:** The browser keeps the id of the cart in `localStorage`. It has to change to the cart of the customer after logging in, and be forgotten after logging out.
 
 **Acceptance criteria:**

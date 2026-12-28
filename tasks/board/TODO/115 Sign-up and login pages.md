@@ -4,6 +4,8 @@
 
 [tag:phase-5] [tag:frontend] [tag:contract] [tag:M]
 
+**Issue:** #167
+
 **Description:** Pages to create an account and to log in, and a header that shows who is logged in and lets them log out.
 
 **Acceptance criteria:**
@@ -12,6 +14,7 @@
 - [ ] The header shows the right links in both states and still fits a narrow screen with large text (Task 108).
 - [ ] The forms work with the keyboard and with a password manager.
 - [ ] The pact has signing up, logging in, its 401, who is logged in, and logging out. One `@smoke` test signs up and logs in.
+- [ ] Without a page to return to, or with one that is refused, the login leads to the catalogue.
 
 **Verification:**
 - [ ] `npm --prefix frontend test -- --coverage`, `run lint` and `run typecheck` pass.

@@ -4,6 +4,8 @@
 
 [tag:phase-5] [tag:backend] [tag:api] [tag:security] [tag:M]
 
+**Issue:** #167
+
 **Description:** A shopper creates an account with an email and a password. This card stores accounts and their role. Logging in is Task 113.
 
 **Acceptance criteria:**
@@ -11,6 +13,7 @@
 - [ ] The email is unique without regard to capital letters, also when two requests arrive at once. An email that is already used is refused as the conventions say.
 - [ ] The length limits of the password are checked at both ends, and it is stored only as a slow hash.
 - [ ] Each rule has a test at the lowest layer that can catch it, and `docs/openapi.yaml` is updated on purpose without a breaking change.
+- [ ] An email that is missing or not valid is a 400 that names the field. Spaces around it are ignored.
 
 **Verification:**
 - [ ] `./gradlew build` passes, and `apiRegressionTest` passes against the stack.

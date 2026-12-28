@@ -4,6 +4,8 @@
 
 [tag:phase-5] [tag:backend] [tag:security] [tag:M]
 
+**Issue:** #167
+
 **Description:** Spring Security closes every path and changes headers as soon as it is on the classpath. Add it alone first, with everything still open, so that a problem with it is not mixed with the accounts.
 
 **Acceptance criteria:**
