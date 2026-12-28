@@ -7,11 +7,11 @@
 **Description:** Publish v2 with its changelog. The plan sees a finished v2 with a few simulated bugs as the moment to announce the project.
 
 **Acceptance criteria:**
-- [ ] After the owner's yes, the tag `v2.0.0` and its GitHub release point to a commit of `main` with a green `pr.yml` and a green nightly.
-- [ ] The release notes come from `CHANGELOG.md` and link to the bug log.
+- [x] After the owner's yes, the tag `v2.0.0` and its GitHub release point to a commit of `main` with a green `pr.yml` and a green nightly.
+- [x] The release notes come from `CHANGELOG.md` and link to the bug log.
 
 **Verification:**
-- [ ] From a clean clone at the tag, `docker compose up --build -d --wait` starts the shop, with its own project name and ports.
+- [x] From a clean clone at the tag, `docker compose up --build -d --wait` starts the shop, with its own project name and ports.
 
 **Dependencies:** C10
 
@@ -176,3 +176,13 @@ Reviewed on `372726f`. This approves the preparation, not the publication. The c
 - **Skill record:** present, with evidence, and right for a documentation change.
 - **Not repeated:** the start from a clean clone and the checks in the browser are the worker's. The Gradle, npm and Playwright suites were not run locally; the pull request pipeline runs its own.
 - **Skills used:** `code-review-and-quality`, `shipping-and-launch`, `documentation-and-adrs`, `git-workflow-and-versioning`.
+
+## Publication (2026-12-28)
+
+**Answer of the owner:** yes, publish it, after the nightly was green.
+
+- **Published:** [v2.0.0](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/releases/tag/v2.0.0), an annotated tag on `3e6b336`, marked as the latest release.
+- **Pipelines on that commit:** [`pr.yml`](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/52169575307) and [`nightly.yml`](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/52250989939) are green. The owner started the nightly by hand, because the scheduled one had not started by 08:48.
+- **Notes:** the same text as the copy in this card, compared before publishing. The 11 GitHub links in them answer 200.
+- **Clean clone of the tag:** `docker compose up --build -d --wait` left both services healthy, with project `rel200`, ports 18200 and 55200, and an image name of its own. The five orders, the search for `camaron`, the 409 for 13 copies of 12, and `VINYL10` (24.90 becomes 22.41) work through the API. The browser was not used this time. Everything was removed after.
+- **Not in this version:** Task 107, merged after the tested commit. It only changes the time of the nightly.
