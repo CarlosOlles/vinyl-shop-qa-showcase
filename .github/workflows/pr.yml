@@ -390,34 +390,6 @@ jobs:
           PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/results.json
           PLAYWRIGHT_HTML_OPEN: never
 
-      # TEMPORARY (Task 108), to be removed before the merge: the @regression tests belong
-      # to the nightly (ADR 0002). They run here once without a window, as in the nightly,
-      # and once with one, where the scrollbar takes space from the page. The first line of
-      # the second step prints that space: 375 would mean that this runner has no such
-      # scrollbar. Each run has its own output folder, because Playwright empties it first
-      # and the results of the smoke tests are uploaded below.
-      - name: "TEMPORARY: UI regression tests, headless"
-        run: npm run test:regression -- --reporter=list --output=test-results-108-headless
-        working-directory: e2e
-
-      # xvfb-run gives the browser a virtual screen, which a runner does not have.
-      # https://playwright.dev/docs/ci#running-headed
-      - name: "TEMPORARY: UI regression tests, headed"
-        run: |
-          xvfb-run --auto-servernum node -e "
-            const { chromium } = require('@playwright/test');
-            (async () => {
-              const browser = await chromium.launch({ headless: false });
-              const page = await browser.newPage({ viewport: { width: 375, height: 800 } });
-              await page.goto('http://localhost:8080/');
-              await page.getByRole('heading', { level: 2 }).first().waitFor();
-              console.log('Space for the page in a window of 375:', await page.evaluate('document.documentElement.clientWidth'));
-              await browser.close();
-            })();
-          "
-          xvfb-run --auto-servernum npm run test:regression -- --headed --reporter=list --output=test-results-108-headed
-        working-directory: e2e
-
       # Same list as in the frontend job, which explains it.
       - name: Upload test results
         if: always()

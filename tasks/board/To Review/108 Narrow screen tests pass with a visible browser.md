@@ -9,8 +9,8 @@
 **Acceptance criteria:**
 - [x] Both tests pass with and without a visible browser.
 - [x] They still fail when the page is wider than the screen, in both modes.
-- [ ] The regression tests pass once in the pull request pipeline, in both modes.
-- [ ] The temporary steps of `pr.yml` are removed before the merge.
+- [x] The regression tests pass once in the pull request pipeline, in both modes.
+- [x] The temporary steps of `pr.yml` are removed before the merge.
 
 **Verification:**
 - [x] The whole e2e suite passes headless and headed, and lint and type check are clean.
@@ -39,6 +39,6 @@
 
 **New case.** The test also runs at 305 pixels, so the nightly, which has no scrollbar, can find this defect. On Windows, with narrower letters, that case passed before the fix too.
 
-**Pipeline.** `pr.yml` only runs `@smoke`, so two temporary steps run the regression tests in both modes. They are in a commit of their own.
+**Pipeline.** `pr.yml` only runs `@smoke`, so two temporary steps run the regression tests in both modes. They passed, 24 of 24 in each mode, in [this run](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/runs/52257564724), and were removed after it.
 
 **Skills used:** fix-broken-test (the fix of the test and its proof), ci-cd-and-automation.
