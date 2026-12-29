@@ -34,5 +34,6 @@
 **Estimated scope:** M
 
 **Notes:**
+- A cart of a customer is a 404 when the login has ended. The conventions say how the page tells it from a cart that does not exist.
 - Another tab can still have the old cart id: say in the handoff what happens there, and test it.
 - Say in the handoff which layer tests each case. Task 124 needs to know it. Do not leave out a test to make room for a simulated bug.

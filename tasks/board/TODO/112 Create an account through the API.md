@@ -11,7 +11,7 @@
 **Acceptance criteria:**
 - [ ] A valid email and password create a `customer`. The request cannot choose the role, and no answer contains the password or its hash.
 - [ ] The email is unique without regard to capital letters, also when two requests arrive at once. An email that is already used is refused as the conventions say.
-- [ ] The length limits of the password are checked at both ends, and it is stored only as a slow hash.
+- [ ] The length limits of the password are checked at both ends, a character that is not printable ASCII is refused with its own message, and the password is stored only as a slow hash.
 - [ ] Each rule has a test at the lowest layer that can catch it, and `docs/openapi.yaml` is updated on purpose without a breaking change.
 - [ ] An email that is missing or not valid is a 400 that names the field. Spaces around it are ignored.
 
@@ -37,6 +37,6 @@
 
 **Notes:**
 - `user` is a reserved word in PostgreSQL.
-- BCrypt only accepts 72 bytes, and a character can take four. The limit in characters has to be compared with it.
+- Passwords are stored with BCrypt, which takes 72 bytes, so only printable ASCII is accepted (ADR 0012). Test an accent, an `ñ`, an emoji, the first and the last accepted character (a space and `~`), and a valid password of 64 characters.
 - A slow hash makes the tests slow: lower its cost in the tests only, through configuration.
 - Tests use invented addresses of `example.com`, a new one each time, because the stack is shared.

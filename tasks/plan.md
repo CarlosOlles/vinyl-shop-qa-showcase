@@ -159,7 +159,7 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 *Agreed with the owner on 2026-12-28, with the answers to the [questions of Phase 5](#questions-of-phase-5).*
 
 - [x] 109 User stories of v3 *(owner approves the issues)*
-- [ ] 110 API conventions for v3 *(owner approves the rules)*
+- [x] 110 API conventions for v3 *(owner approves the rules)*
 - [ ] 111 Add Spring Security without changing the shop
 - [ ] 112 Create an account through the API
 - [ ] 113 Log in and log out through the API
@@ -266,7 +266,7 @@ The owner accepted every recommended answer on 2026-12-28. For question 13, each
 |---|---|---|---|
 | 1 | Can somebody buy without an account? | No. Looking around and filling the cart stay open to everybody, and the checkout asks for a login | 109, 118, 121 |
 | 2 | Where does the browser keep the login, and for how long? | In a cookie that scripts cannot read, for 2 hours, without renewal. Keeping it in `localStorage` is simpler, but any script of the page could read it | 110, 113 |
-| 3 | What does an account need? | An email and a password of 12 to 64 characters. No email is sent, so there is no confirmation and no "forgot my password". There is no limit of failed logins either. The documents name these limits | 109, 112 |
+| 3 | What does an account need? | An email and a password of 12 to 64 characters, without accents, `ñ` or emojis (added by the owner in Task 110). No email is sent, so there is no confirmation and no "forgot my password". There is no limit of failed logins either. The documents name these limits | 109, 112 |
 | 4 | Is there an administrator in v3? | Only the role exists. The first administrator arrives in v4, with something to administrate | 110, 112 |
 | 5 | What happens to the anonymous cart after logging in? | It is joined with the cart of the account. Copies of the same record are added up, but not above the stock. The discount code of the account's cart stays. If it has none, or it has expired, the other one is used. The expired code is an exception that the owner accepted with the stories (Task 109) | 109, 114, 116 |
 | 6 | Where does the shop send, and for how much? | Spain 4.95, Portugal 6.95, and France, Germany and Italy 9.95. There is no free shipping, and a discount code does not lower it | 110, 117 |
