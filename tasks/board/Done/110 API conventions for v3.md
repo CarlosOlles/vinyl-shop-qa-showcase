@@ -1,3 +1,27 @@
+## Review report (round 1, 2026-12-29): APPROVED
+
+Reviewed `f0548f2` against `main` (`c38824c`). Documentation only: section 11 of the API conventions, ADR 0012, and the cards that follow from them.
+
+**Checked independently**
+
+- **Acceptance criteria:** the four are met, read one by one against the text. The owner's approval, with BCrypt in place of PBKDF2, is recorded in this card.
+- **Amounts:** recalculated with integers of cents and `HALF_EVEN`. Totals 58.92, 26.95, 29.95 and 9.95; VAT 10.2258, 4.6773, 5.1979 and 1.7269 before rounding; the discount of 6.00; 64.92 without the code. The seven rows of joined copies follow the formula. `2027-01-31T23:30:00Z` is 1 February, 00:30, in Madrid.
+- **Consistency:** section 11 agrees with the stories #167 to #170, the answers of Phase 5 and cards 111 to 123. PBKDF2 only remains as a rejected alternative and in the question to the owner. No text says any more that every character is accepted.
+- **Security:** the attributes of the cookie, the 404 for the cart or order of somebody else, the same 401 for both login errors, and a role that nobody can choose. The filter also covers the login itself, and another port of `localhost`. OWASP asks for the second header (`Origin`), and the rule has it.
+- **Sources:** in Spring Security 7.2.1, the resource server does skip the CSRF check when its resolver finds a token (line 391, as linked), and BCrypt refuses to store more than 72 bytes. OWASP gives the cost of 10 or more and the 600,000 iterations. MDN confirms the exception of `localhost` for `Secure`.
+- **Links:** the 41 local links and their anchors exist, and every JSON example can be parsed. No secrets, and nothing outside the owned paths.
+- **Skill record:** present and right for this type of change.
+
+**Findings (none blocks)**
+
+1. **Optional, Task 113:** the rule of the token that is not valid does not name a token whose account no longer exists. After `docker compose down -v` the numbers of the accounts can start again, so an old cookie could even open the account of a new customer with the same number, for 2 hours at most. Task 113 should at least treat a missing account as no token, and decide about the repeated number (a random id avoids it).
+2. **Optional, Task 113:** the login only checks that the email is there. PostgreSQL cannot store or compare a null character, so an email with one has to be a 401 and not a 500, as sections 6 and 10 already do for searches and codes.
+3. **FYI, story #167:** it does not name the rule of the characters of a password. Changing the issue needs the owner's yes, as this card says.
+
+**Tests:** `node .github/scripts/traceability-check.mjs` passes (314 references in 74 scenarios). No Gradle, npm or Docker suite was run locally, because no code changed. Every check of the pull request, `pr-gate` included, was green on `f0548f2`.
+
+**Skills used:** `code-review-and-quality` (preloaded), `security-and-hardening`, `api-and-interface-design`, `source-driven-development`.
+
 # Task 110: API conventions for v3
 
 **Priority:** HIGH
@@ -14,7 +38,7 @@
 
 **Verification:**
 - [x] The examples agree with each other: every amount is recalculated by hand.
-- [ ] `pr-gate` is green.
+- [x] `pr-gate` is green.
 
 **Dependencies:** 109
 

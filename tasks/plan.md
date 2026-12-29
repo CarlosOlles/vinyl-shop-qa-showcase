@@ -159,7 +159,7 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 *Agreed with the owner on 2026-12-28, with the answers to the [questions of Phase 5](#questions-of-phase-5).*
 
 - [x] 109 User stories of v3 *(owner approves the issues)*
-- [ ] 110 API conventions for v3 *(owner approves the rules)*
+- [x] 110 API conventions for v3 *(owner approves the rules)*
 - [ ] 111 Add Spring Security without changing the shop
 - [ ] 112 Create an account through the API
 - [ ] 113 Log in and log out through the API
