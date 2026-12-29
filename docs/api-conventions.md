@@ -2,7 +2,7 @@
 
 The shared rules of the shop's REST API. Every endpoint follows them, the frontend's API client (`frontend/src/api/`) relies on them, and from Phase 1 the Pact contracts (`frontend/pacts/`, D11) and the OpenAPI baseline (`docs/openapi.yaml`, Task 23) freeze them. Once those exist, changing a rule here breaks a contract on purpose: it needs its own PR, a reason, and the owner's approval. The reasoning behind the main choices is in [ADR 0008](adr/0008-api-conventions.md).
 
-Status: agreed in Task 15 and reviewed and approved by the owner on 2026-12-16. Where an endpoint's task decides a detail later, this document says so. The rules of v2 are in [section 10](#10-rules-of-v2): agreed in Task 79 and approved by the owner on 2026-12-25. The rules of v3 are in [section 11](#11-rules-of-v3): proposed in Task 110, not approved yet.
+Status: agreed in Task 15 and reviewed and approved by the owner on 2026-12-16. Where an endpoint's task decides a detail later, this document says so. The rules of v2 are in [section 10](#10-rules-of-v2): agreed in Task 79 and approved by the owner on 2026-12-25. The rules of v3 are in [section 11](#11-rules-of-v3): agreed in Task 110 and approved by the owner on 2026-12-29.
 
 ## 1. Paths and versioning
 
@@ -362,7 +362,7 @@ Agreed in Task 110 and not built yet. Each part says which task builds it, and t
 
 - `cartId` in the request is the cart of the browser. It is optional and may be `null`. In the answer it is the cart of the customer ([below](#the-cart-of-a-customer)). Task 114 adds both.
 - **Email:** surrounding spaces are dropped, and capital letters do not matter. It is stored and returned in lower case. At most 254 characters.
-- **Password:** 12 to 64 characters. Every character counts as one, also an emoji (Unicode code points). Nothing is trimmed or changed. No answer and no log line contains it.
+- **Password:** 12 to 64 characters: letters from `a` to `z` and from `A` to `Z`, digits, spaces and the symbols of an English keyboard (printable ASCII, U+0020 to U+007E). A password with an accent, an `ñ` or an emoji is refused. So a password never has more than 64 bytes, and BCrypt takes 72 ([ADR 0012](adr/0012-login-with-a-jwt-in-a-cookie.md)). Nothing is trimmed or changed. No answer and no log line contains it.
 - **Role:** `CUSTOMER` or `ADMIN`. A new account is always a `CUSTOMER`. A `role` in the request is ignored, like any unknown member. Nothing needs `ADMIN` before v4.
 - Logging in while logged in replaces the login. Logging out without a login is also a 204, because the result is the same.
 
@@ -373,12 +373,14 @@ Agreed in Task 110 and not built yet. Each part says which task builds it, and t
 | Sign-up with an email that is too long | 400 | `email must have at most 254 characters.` |
 | The password is missing or empty | 400 | `password must not be empty.` |
 | Sign-up with a password of 11 or 65 characters | 400 | `password must have between 12 and 64 characters.` |
+| Sign-up with a password that has any other character (`contraseña segura`) | 400 | `password must only have letters without accents, digits, spaces and common symbols.` |
 | Sign-up with an email that is already used | 409 | `An account with this email already exists.` |
 | Login with an unknown email or a wrong password | 401 | `Wrong email or password.` |
 | A request that needs a login, without a valid one | 401 | `You need to log in.` |
 | A change that another website sends | 403 | `Requests from other websites are not accepted.` |
 
-- The login only checks that the email and the password are there. A password of 5 characters is a 401 like any other wrong one.
+- The login only checks that the email and the password are there. A password of 5 characters, or with an emoji, is a 401 like any other wrong one.
+- A sign-up password with both problems, its length and its characters, is a 400 that names either of them.
 - A 401 is Problem Details like every error. It has the header `WWW-Authenticate: Cookie`, because HTTP asks for that header ([RFC 9110, section 15.5.2](https://www.rfc-editor.org/rfc/rfc9110#section-15.5.2)). Browsers do nothing with it.
 - A 401 goes before a 400, a 404 or a 409. In v3 a 403 only means "another website"; the one for a missing role arrives in v4.
 

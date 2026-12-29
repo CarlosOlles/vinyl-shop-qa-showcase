@@ -7,13 +7,13 @@
 **Description:** Pact and the OpenAPI baseline freeze the rules of the API, so the ones that v3 needs are agreed before any endpoint changes: how a customer is recognised, who may see a cart or an order, and what an order contains.
 
 **Acceptance criteria:**
-- [ ] `docs/api-conventions.md` has the rules of accounts: paths, the cookie and its attributes, how long it lasts, 401 and 403 with their `detail`, and the same answer for an unknown email and a wrong password.
-- [ ] It says who may use a cart that belongs to a customer, how two carts are joined at login, and that somebody else's cart or order is a 404.
-- [ ] It has the rules of an order: its amounts and their rounding, the price of the shipping, what the shopper sent as the expected total, and every reason to refuse it. It also has the rules of the wishlist.
-- [ ] An ADR records why the login is a JWT in a cookie that scripts cannot read, with its alternatives and limits. The owner has approved the text.
+- [x] `docs/api-conventions.md` has the rules of accounts: paths, the cookie and its attributes, how long it lasts, 401 and 403 with their `detail`, and the same answer for an unknown email and a wrong password.
+- [x] It says who may use a cart that belongs to a customer, how two carts are joined at login, and that somebody else's cart or order is a 404.
+- [x] It has the rules of an order: its amounts and their rounding, the price of the shipping, what the shopper sent as the expected total, and every reason to refuse it. It also has the rules of the wishlist.
+- [x] An ADR records why the login is a JWT in a cookie that scripts cannot read, with its alternatives and limits. The owner has approved the text.
 
 **Verification:**
-- [ ] The examples agree with each other: every amount is recalculated by hand.
+- [x] The examples agree with each other: every amount is recalculated by hand.
 - [ ] `pr-gate` is green.
 
 **Dependencies:** 109
@@ -34,7 +34,7 @@
 - Requests that change something travel with the cookie, so the ADR has to explain the protection against CSRF.
 - Sentences such as "401, 403: not used in v1" are corrected by the cards that change the behaviour.
 
-## Owner question (2026-12-28): NEEDS-OWNER
+## Owner question (2026-12-28): answered
 
 **Do you approve section 11 of [`docs/api-conventions.md`](../../../docs/api-conventions.md#11-rules-of-v3) and [ADR 0012](../../../docs/adr/0012-login-with-a-jwt-in-a-cookie.md)?** They follow the answers of Phase 5 and the four stories. These points were still open, and the text already has the recommended answer:
 
@@ -47,12 +47,14 @@
 | 5 | Is removing a record twice from the wishlist an error? | No, as story #170 says, although it is a 404 in the cart | None: the story is approved |
 | 6 | Both carts hold a record above its stock | The larger of the two quantities stays (4 and 5 with 3 in stock: 5) | The quantity of the account stays |
 
-With your yes, the ADR changes to "Accepted" and the sentence "not approved yet" goes away.
+**Answer of the owner (2026-12-29):** approved, with one change. Point 1 is **BCrypt**, and passwords with accents or emojis are refused. Points 2 to 6 stay as recommended. The rule was written as "printable ASCII only", so the `ñ` and symbols such as `€` are refused too.
+
+The text of story #167 does not name this rule yet. Changing an issue needs the owner's yes.
 
 ## Evidence
 
 - Every amount was recalculated with integers of cents: the four orders, the discount, the total after the code expires (64.92), the seven rows of joined copies, and the date of the example in Madrid.
-- Spring Security 7.2.1, the version of Spring Boot 4.2.1, was read for ADR 0012: the CSRF check that the resource server skips, the 72 bytes of BCrypt and the 60 seconds of margin. The advice on CSRF and passwords is from OWASP.
+- Spring Security 7.2.1, the version of Spring Boot 4.2.1, was read for ADR 0012: the CSRF check that the resource server skips, the 72 bytes of BCrypt, and the 60 seconds of margin. The advice on CSRF and passwords is from OWASP.
 - Not tried, because there is no code yet: that REST Assured, Pact and the browsers send a `Secure` cookie to `http://localhost`. Cards 113 and 115 check it.
 - Cards 112, 113, 115, 116 and 120 have what these rules ask of them. 120 also has the subtotal and the code, which the review of Task 109 missed there.
 

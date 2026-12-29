@@ -1,7 +1,7 @@
 # ADR 0012: Login with a JWT in a cookie that scripts cannot read
 
-- **Status:** Proposed
-- **Date:** 2026-12-28
+- **Status:** Accepted
+- **Date:** 2026-12-29
 - **Related:** plan section 3 (v3), [ADR 0003](0003-single-deployable.md), [ADR 0008](0008-api-conventions.md), [API conventions, section 11](../api-conventions.md#11-rules-of-v3), story [#167](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/issues/167), Tasks 110 to 116
 
 ## Context
@@ -17,7 +17,8 @@ A browser adds a cookie to a request by itself, also when another website starts
 1. **The login is a JWT in a cookie** with `HttpOnly`, `Secure`, `SameSite=Strict` and `Path=/api`. It is signed with HS256 and a key from the environment. The server keeps no sessions. The JWT support of Spring Security creates and checks it, and reads it from the cookie with a `BearerTokenResolver` of our own.
 2. **Two protections against CSRF.** `SameSite=Strict` is the first. The second is a filter that refuses a change when the browser says that it comes from another origin: `Sec-Fetch-Site`, or `Origin` in a browser that does not send that header. [OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html#fetch-metadata-headers) accepts this method, with that second header as a requirement.
 3. **A token that is not valid counts as no token.** Only the requests that need a login answer 401.
-4. **Passwords are stored with PBKDF2** (HMAC-SHA256, 600,000 iterations, the number that [OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) recommends), with `Pbkdf2PasswordEncoder` of Spring Security.
+4. **Passwords are stored with BCrypt**, with `BCryptPasswordEncoder` of Spring Security and a cost of 12 ([OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) asks for at least 10). It is the best known option, and the owner chose it.
+5. **A password only has printable ASCII characters**, so accents, `ñ` and emojis are refused at sign-up. BCrypt takes 72 bytes at most. With this rule a character is always one byte, so the longest password has 64 bytes and the limit is never reached.
 
 The details are in the [API conventions, section 11](../api-conventions.md#11-rules-of-v3).
 
@@ -29,7 +30,8 @@ The details are in the [API conventions, section 11](../api-conventions.md#11-ru
   - Every client would have to read a cookie and send a header for each change, also for the anonymous cart. The pact, the API tests and the pages of today would stop working.
   - The resource server of Spring Security skips that check when its resolver finds a token ([`registerDefaultCsrfOverride`](https://github.com/spring-projects/spring-security/blob/7.2.1/config/src/main/java/org/springframework/security/config/annotation/web/configurers/oauth2/server/resource/OAuth2ResourceServerConfigurer.java#L391)). That is right for a header, but not for a cookie. It would look protected and not be.
 - **Only `SameSite=Strict`.** It does not separate two ports of the same computer: a page on `localhost:3000` is the same site as the shop on `localhost:8080`. The header does separate them.
-- **BCrypt.** It is better known, but it takes 72 bytes at most, and Spring Security refuses a longer password. 64 characters with accents or emojis can be up to 256 bytes, so a password that follows the rule could be refused. **Argon2 and scrypt** need one more library.
+- **PBKDF2** (HMAC-SHA256, 600,000 iterations). It has no limit of 72 bytes, so it would accept accents and emojis. It was the first proposal of Task 110, and the owner preferred BCrypt. **Argon2 and scrypt** are what OWASP recommends first, and it keeps BCrypt for older systems. They need one more library.
+- **BCrypt with any character, and an error above 72 bytes.** Two passwords of the same length could get different answers, and a shopper does not know what a byte is.
 - **A 401 for any request with an old token**, which is what Spring Security does by default. An old cookie would close the catalogue.
 - **A second token to renew the login.** It has to be stored and cancelled, and 2 hours are enough for this shop.
 
@@ -41,5 +43,6 @@ The details are in the [API conventions, section 11](../api-conventions.md#11-ru
 - **Limit: `Secure` needs HTTPS or `localhost`.** Opening the shop from another device with the address of the computer shows the catalogue, but the login does not work.
 - `Secure` cookies on `http://localhost` depend on the client. Task 113 checks the browser of the tests, REST Assured and Pact, and Task 115 the login in a real browser.
 - The filter against CSRF is code of our own, so it needs its own tests: another site, another port, no header, and each method (Task 113).
-- PBKDF2 is slow on purpose. The tests use fewer iterations through configuration (Task 112).
+- **Limit: a password cannot have accents, `ñ` or emojis.** The error says so (Task 112), and the sign-up page says it before the shopper types (Task 115).
+- BCrypt is slow on purpose. The tests use a lower cost through configuration (Task 112).
 - The app does not start without a key, or with one of fewer than 32 bytes (Task 113).

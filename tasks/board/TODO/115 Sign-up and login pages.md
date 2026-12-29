@@ -13,6 +13,7 @@
 - [ ] An error from the API is shown next to the form, is announced to assistive technology, and keeps the email that was typed.
 - [ ] The header shows the right links in both states and still fits a narrow screen with large text (Task 108).
 - [ ] The forms work with the keyboard and with a password manager.
+- [ ] The sign-up form says the length of the password, and that it cannot have accents, `ñ` or emojis, before the shopper types it.
 - [ ] The pact has signing up, logging in, its 401, who is logged in, and logging out. One `@smoke` test signs up and logs in.
 - [ ] Without a page to return to, or with one that is refused, the login leads to the catalogue.
 
