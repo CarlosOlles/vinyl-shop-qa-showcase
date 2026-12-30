@@ -44,3 +44,4 @@ After the merge, outside this card: the analysis of `main` closes the issue. If 
 - **Not run locally:** the other suites, because Docker was not running at launch. The pull request runs them.
 - **Skills used:** `test-driven-development`: the same tests were run before and after the move; there is no red step, because no behaviour changes. `incremental-implementation`: one slice, nothing else touched.
 - **Remaining:** the sentence in `docs/test-strategy.md` (Documenter), and `pr-gate`. The line of 133 in `tasks/plan.md` is not ticked yet: that goes with the move to `Done`. Whether SonarCloud closes the issue is only known after the merge.
+- **PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/176
