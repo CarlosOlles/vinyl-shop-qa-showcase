@@ -154,6 +154,7 @@ Tasks live on the Tasks.md board in [`tasks/board/`](board/) (see [`tasks/README
 - [x] 106 README with the current numbers and Slack messages *(HIGH; asked by the owner, before 97)*
 - [ ] 107 Nightly at 00:45 Madrid time *(MEDIUM; asked by the owner)*
 - [ ] 108 Narrow screen tests pass with a visible browser *(MEDIUM; found by the owner)*
+- [x] 133 SonarCloud sees the tests of CartTest *(MEDIUM; found by SonarCloud, asked by the owner)*
 
 ### Phase 5: v3, accounts and orders
 *Agreed with the owner on 2026-12-28, with the answers to the [questions of Phase 5](#questions-of-phase-5).*

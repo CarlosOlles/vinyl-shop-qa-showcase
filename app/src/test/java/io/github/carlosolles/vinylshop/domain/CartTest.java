@@ -79,17 +79,19 @@ class CartTest {
         return cart;
     }
 
+    // Keep at least one test outside the @Nested classes: SonarCloud analyses without the
+    // JUnit library, does not look inside them, and reports a class without tests (java:S2187).
+    @Test
+    void newCartIsEmptyWithZeroTotal() {
+        Cart cart = new Cart();
+
+        assertThat(cart.getLines()).isEmpty();
+        // toString: an empty cart still shows money with two decimals, "0.00".
+        assertThat(cart.getTotal(NOW).toString()).isEqualTo("0.00");
+    }
+
     @Nested
     class Adding {
-
-        @Test
-        void newCartIsEmptyWithZeroTotal() {
-            Cart cart = new Cart();
-
-            assertThat(cart.getLines()).isEmpty();
-            // toString: an empty cart still shows money with two decimals, "0.00".
-            assertThat(cart.getTotal(NOW).toString()).isEqualTo("0.00");
-        }
 
         @Test
         void addingARecordCreatesALineWithThatQuantity() {
