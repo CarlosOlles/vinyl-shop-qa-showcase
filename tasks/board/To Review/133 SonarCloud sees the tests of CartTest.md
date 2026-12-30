@@ -14,7 +14,7 @@
 - [x] `newCartIsEmptyWithZeroTotal` is directly in `CartTest`, with the same name, body and assertions.
 - [x] A short comment says why at least one test stays outside the `@Nested` classes.
 - [x] No other test, no production code and no Sonar setting changes, and no suppression is added.
-- [ ] `docs/test-strategy.md` says in one or two sentences that a test class with `@Nested` classes keeps at least one direct test, and why (Documenter).
+- [x] `docs/test-strategy.md` says in one or two sentences that a test class with `@Nested` classes keeps at least one direct test, and why (Documenter).
 
 **Verification:**
 - [x] `./gradlew :app:test --tests '*CartTest'` passes, with the same number of `CartTest` tests before and after, none skipped.
@@ -43,5 +43,13 @@ After the merge, outside this card: the analysis of `main` closes the issue. If 
 - **Tests:** `./gradlew :app:test --tests '*CartTest'` ran 53 tests before and 53 after, 0 failed, 0 skipped. `Adding` went from 9 to 8 and the top level from 0 to 1. `traceability-check.mjs` passes.
 - **Not run locally:** the other suites, because Docker was not running at launch. The pull request runs them.
 - **Skills used:** `test-driven-development`: the same tests were run before and after the move; there is no red step, because no behaviour changes. `incremental-implementation`: one slice, nothing else touched.
-- **Remaining:** the sentence in `docs/test-strategy.md` (Documenter), and `pr-gate`. The line of 133 in `tasks/plan.md` is not ticked yet: that goes with the move to `Done`. Whether SonarCloud closes the issue is only known after the merge.
+- **Remaining:** `pr-gate`. The line of 133 in `tasks/plan.md` is not ticked yet: that goes with the move to `Done`. Whether SonarCloud closes the issue is only known after the merge.
 - **PR:** https://github.com/CarlosOlles/vinyl-shop-qa-showcase/pull/176
+
+## Documentation notes (Documenter, round 1, 2026-12-30)
+
+- **Files:** `docs/test-strategy.md` and this card. The body of the pull request no longer lists the note as pending.
+- **Summary:** one sentence added to principle 8 ("Tests document themselves"): a test class with `@Nested` classes keeps at least one direct test, and why. It says the cause comes from reading the rule, because it is not proven yet.
+- **Status impact:** the documentation criterion is met. `pr-gate` is still open.
+- **Missing information:** whether SonarCloud closes the issue. If it stays open after the merge, that sentence and the comment in `CartTest` are wrong and need a correction.
+- **Skills used:** `documentation-and-adrs`: its prose review kept the uncertainty of the cause in the sentence; no ADR, because no architectural decision was made.

@@ -32,7 +32,7 @@ The layers map to the risks they own. A layer higher up keeps only the represent
 5. **A test that catches a real bug is never skipped.** It stays red until the fix lands. Assertions and thresholds are never weakened to get a green build.
 6. **Flaky tests are investigated, not hidden.** Retries exist to detect flakiness. A test that passes only on retry is reported as flaky, logged and fixed.
 7. **No fixed waits.** UI tests wait for conditions (web-first assertions, network events), never for time (`waitForTimeout` is not used).
-8. **Tests document themselves.** Every test class or file has a header stating its pyramid layer, the risk it covers, why it sits at that layer, and what is real and what is mocked. Non-obvious tests name the edge case they check. Comments explain why, not what.
+8. **Tests document themselves.** Every test class or file has a header stating its pyramid layer, the risk it covers, why it sits at that layer, and what is real and what is mocked. Non-obvious tests name the edge case they check. Comments explain why, not what. A test class with `@Nested` classes keeps at least one test directly in the outer class: SonarCloud's automatic analysis runs without the JUnit library, so from reading its rule `java:S2187` we expect it not to look inside the nested classes and to report the class as one without tests.
 
 ## PR fast suite and nightly full regression
 
