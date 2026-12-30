@@ -19,7 +19,7 @@
 **Verification:**
 - [x] `./gradlew :app:test --tests '*CartTest'` passes, with the same number of `CartTest` tests before and after, none skipped.
 - [x] `node .github/scripts/traceability-check.mjs` passes.
-- [ ] `pr-gate` is green.
+- [x] `pr-gate` is green.
 
 After the merge, outside this card: the analysis of `main` closes the issue. If it stays open, the cause above is wrong.
 
@@ -53,3 +53,25 @@ After the merge, outside this card: the analysis of `main` closes the issue. If 
 - **Status impact:** the documentation criterion is met. `pr-gate` is still open.
 - **Missing information:** whether SonarCloud closes the issue. If it stays open after the merge, that sentence and the comment in `CartTest` are wrong and need a correction.
 - **Skills used:** `documentation-and-adrs`: its prose review kept the uncertainty of the cause in the sentence; no ADR, because no architectural decision was made.
+
+## Review report (Reviewer, round 1, 2026-12-30): APPROVED
+
+Reviewed commit: `5dd5625`, base `8898d76` (the current `main`).
+
+**Findings:** none blocking.
+
+- **Nit (not blocking):** the comment in `CartTest.java` states the cause as a fact, while `docs/test-strategy.md` says "we expect". It can stay: the source of the rule supports what the comment says. `isNested` needs to resolve `org.junit.jupiter.api.Nested`, and `isTestFieldOrMethod` accepts an annotation of unknown type. What is not proven is that SonarCloud's analysis behaves like that for this project. If the issue stays open after the merge, correct both texts.
+
+**Checked:**
+
+- **Acceptance criteria:** all met. The test has the same name, body and assertions; ignoring whitespace, only the `Adding` lines move and the comment is new. No production code, Sonar setting or suppression changes.
+- **Scope:** only the owned paths change.
+- **Tests, run by the reviewer:** `./gradlew :app:test --tests '*CartTest' --rerun`: 53 of 53 passed, 0 skipped (1 direct, 8 in `Adding`, 44 in the other nested classes). `traceability-check.mjs` passes.
+- **Not run locally:** the other suites. They passed on the pull request, and `pr-gate` was green on `5dd5625`. The commit with this report starts a new run, which must be green before the merge.
+- **Documentation:** the sentence in principle 8 is accurate and keeps the uncertainty. No ADR is needed. The only other Java test file that mentions `@Nested`, `NoDisabledTestsTest`, already has direct tests.
+- **Worker's skill record:** present, with evidence. No red step is right here, because no behaviour changes.
+- **Security and performance:** nothing in this change affects them.
+
+**Still open, outside this card:** whether the analysis of `main` closes the SonarCloud issue.
+
+**Skills used:** `code-review-and-quality`, `test-driven-development`, `documentation-and-adrs`, `review-test-pr` (0 blocking, 1 not blocking: the nit above).
