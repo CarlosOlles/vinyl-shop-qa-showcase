@@ -11,14 +11,14 @@
 **Decision (owner, 2026-12-30):** move `newCartIsEmptyWithZeroTotal` from `Adding` to the top level of `CartTest`. An empty cart is not about adding. Not chosen: `@SuppressWarnings` (rule F4 of `CONSTRAINTS.md`), and marking the issue as a false positive in SonarCloud.
 
 **Acceptance criteria:**
-- [ ] `newCartIsEmptyWithZeroTotal` is directly in `CartTest`, with the same name, body and assertions.
-- [ ] A short comment says why at least one test stays outside the `@Nested` classes.
-- [ ] No other test, no production code and no Sonar setting changes, and no suppression is added.
+- [x] `newCartIsEmptyWithZeroTotal` is directly in `CartTest`, with the same name, body and assertions.
+- [x] A short comment says why at least one test stays outside the `@Nested` classes.
+- [x] No other test, no production code and no Sonar setting changes, and no suppression is added.
 - [ ] `docs/test-strategy.md` says in one or two sentences that a test class with `@Nested` classes keeps at least one direct test, and why (Documenter).
 
 **Verification:**
-- [ ] `./gradlew :app:test --tests '*CartTest'` passes, with the same number of `CartTest` tests before and after, none skipped.
-- [ ] `node .github/scripts/traceability-check.mjs` passes.
+- [x] `./gradlew :app:test --tests '*CartTest'` passes, with the same number of `CartTest` tests before and after, none skipped.
+- [x] `node .github/scripts/traceability-check.mjs` passes.
 - [ ] `pr-gate` is green.
 
 After the merge, outside this card: the analysis of `main` closes the issue. If it stays open, the cause above is wrong.
@@ -35,3 +35,12 @@ After the merge, outside this card: the analysis of `main` closes the issue. If 
 - `tasks/plan.md` (line of 133)
 
 **Estimated scope:** XS
+
+## Handoff (Software Dev, round 1, 2026-12-30)
+
+- **Change:** `newCartIsEmptyWithZeroTotal` moved from `Adding` to the top level of `CartTest`, only re-indented. A two-line comment above it gives the reason.
+- **Files:** `CartTest.java` and this card.
+- **Tests:** `./gradlew :app:test --tests '*CartTest'` ran 53 tests before and 53 after, 0 failed, 0 skipped. `Adding` went from 9 to 8 and the top level from 0 to 1. `traceability-check.mjs` passes.
+- **Not run locally:** the other suites, because Docker was not running at launch. The pull request runs them.
+- **Skills used:** `test-driven-development`: the same tests were run before and after the move; there is no red step, because no behaviour changes. `incremental-implementation`: one slice, nothing else touched.
+- **Remaining:** the sentence in `docs/test-strategy.md` (Documenter), and `pr-gate`. The line of 133 in `tasks/plan.md` is not ticked yet: that goes with the move to `Done`. Whether SonarCloud closes the issue is only known after the merge.
