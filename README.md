@@ -2,6 +2,7 @@
 
 [![PR pipeline](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/workflows/pr.yml/badge.svg?branch=main)](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/workflows/pr.yml)
 [![Nightly regression](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/workflows/nightly.yml/badge.svg?branch=main)](https://github.com/CarlosOlles/vinyl-shop-qa-showcase/actions/workflows/nightly.yml)
+[![Quality gate status](https://sonarcloud.io/api/project_badges/measure?project=CarlosOlles_vinyl-shop-qa-showcase&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=CarlosOlles_vinyl-shop-qa-showcase)
 
 A small online record shop (Spring Boot, PostgreSQL, REST API, vanilla TypeScript frontend) built as a playground for a complete, realistic quality engineering setup. The shop is intentionally simple. The testing around it is not: a defined test pyramid, contract tests, API and UI end-to-end tests, CI pipelines with nightly regression, and reporting.
 
